@@ -7,7 +7,7 @@
 // `mobs::data::MobData` is private to the client crate, so `land` comes in as an argument. The caller must not use its
 // fallback table, which guesses from the name and collision: see `land_from_mob_data` in the comparison tool.
 
-use baritone_engine::blocks::{Block, Direction, Fluid, Half, SlabType, StairShape, State};
+use ::baritone::engine::blocks::{Block, Direction, Fluid, Half, SlabType, StairShape, State};
 use horizon_items::blocks::{BlockFacts, StateFacts};
 use horizon_world::fluid::FluidKind;
 use horizon_world::level::{data::state_flags, Behaviours};
@@ -85,6 +85,9 @@ pub fn state_from_horizon(src: &Sources<'_>, id: BlockStateId, land: bool) -> St
             FluidKind::FlowingWater => Fluid::FlowingWater,
             FluidKind::Lava => Fluid::Lava,
             FluidKind::FlowingLava => Fluid::FlowingLava,
+            // A mod's fluid is unknown: it is treated as lava, which the pathing keeps out of (the safe answer).
+            FluidKind::Mod(_) => Fluid::Lava,
+            FluidKind::ModFlowing(_) => Fluid::FlowingLava,
         },
         fluid_empty: fluid.kind() == FluidKind::Empty,
         fluid_amount: i32::from(fluid.amount()),

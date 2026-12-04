@@ -7,4 +7,4 @@ publish = false
 description = "Compares upstream's real Java classes with baritone-engine, bit for bit"
 
 [dependencies]
-baritone-engine = { path = "../../mod/engine" }
+baritone-engine = { path = "../../mod/src/engine" }

@@ -1,0 +1,14 @@
+[package]
+name = "baritone"
+version = "0.2.0"
+edition = "2024"
+license = "LGPL-3.0-or-later"
+publish = false
+description = "Baritone for Horizon: a pathfinder that walks, mines, follows and explores."
+
+# The mod's crate. The `[[native.mixin]]` helpers (`src/mixins/`) and the game modules (`src/game/`) are compiled into
+# the game's function copies, not into this crate; they call it as `baritone`.
+[dependencies]
+horizon-mod-api = { path = ".horizon/sdk/api/crates/horizon-mod-api" }
+# Baritone's rules, game-free: tested on its own.
+baritone-engine = { path = "src/engine" }

@@ -11,7 +11,7 @@ description = "Compares what Horizon says about every block state with what Java
 [workspace]
 
 [dependencies]
-baritone-engine = { path = "../../mod/engine" }
+baritone-engine = { path = "../../mod/src/engine" }
 horizon-core = { path = "../../upstream/horizon-nightly/crates/horizon-core" }
 horizon-items = { path = "../../upstream/horizon-nightly/crates/horizon-items" }
 horizon-world = { path = "../../upstream/horizon-nightly/crates/horizon-world" }

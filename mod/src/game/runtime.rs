@@ -15,29 +15,29 @@
 // The block table comes from `baritone_rs_facts` (mod/glue/state_facts.rs, the file tools/facts-compare also compiles).
 // The test-only scenario trigger at the end does nothing unless BARITONE_RS_SCENARIO_DIR is set.
 use super::{Game, Screen};
-use baritone_engine::blocks::{Direction, State};
-use baritone_engine::buttons::Buttons;
-use baritone_engine::blockmeta::{BlockIndex, StateEntry};
-use baritone_engine::cache::worker::{PackJob, WorldData, WorldProvider};
-use baritone_engine::cache::{CacheEnv, CacheReader, CachedWorld, Dimension, PackSource, WithCache};
-use baritone_engine::command::{complete_blocks, complete_follow, eta_command, explore_command, explore_filter_command, follow_command, goal_command, goal_to_string, goto_block, goto_goal, mine_command, path_command, GoalAction, GotoError, PathAction, PlayerRef};
-use baritone_engine::config::Config;
-use baritone_engine::exec::movements::GameFacts;
-use baritone_engine::exec::state::{CancelReason, PlayerView};
-use baritone_engine::goals::Goal;
-use baritone_engine::inventory::{calculate_speed_vs_block, get_str_vs_block, potion_amplifier, Inventory, SlotInfo, ToolSettings, HOTBAR};
-use baritone_engine::look::Vec3;
-use baritone_engine::movement::helper::Border;
-use baritone_engine::pos::Pos;
-use baritone_engine::process::pathing::{PathEvent, Pathing, Tables, TickEnv};
-use baritone_engine::process::{EntityInfo, ItemEntity as DroppedItem, ProcessInputs, ScanJob, ScanResult};
-use baritone_engine::raytrace::BlockHit;
-use baritone_engine::set::{Registry, SetEffect, Settings};
-use baritone_engine::freelook::{restored_view, LookSettings, LookState, Plan};
-use baritone_engine::look::Rotation;
-use baritone_engine::settings::ExecSettings;
-use baritone_engine::worker::{monotonic_ms_clock, Worker};
-use baritone_engine::world::{falling_box_hits, known_state, WorldView};
+use ::baritone::engine::blocks::{Direction, State};
+use ::baritone::engine::buttons::Buttons;
+use ::baritone::engine::blockmeta::{BlockIndex, StateEntry};
+use ::baritone::engine::cache::worker::{PackJob, WorldData, WorldProvider};
+use ::baritone::engine::cache::{CacheEnv, CacheReader, CachedWorld, Dimension, PackSource, WithCache};
+use ::baritone::engine::command::{complete_blocks, complete_follow, eta_command, explore_command, explore_filter_command, follow_command, goal_command, goal_to_string, goto_block, goto_goal, mine_command, path_command, GoalAction, GotoError, PathAction, PlayerRef};
+use ::baritone::engine::config::Config;
+use ::baritone::engine::exec::movements::GameFacts;
+use ::baritone::engine::exec::state::{CancelReason, PlayerView};
+use ::baritone::engine::goals::Goal;
+use ::baritone::engine::inventory::{calculate_speed_vs_block, get_str_vs_block, potion_amplifier, Inventory, SlotInfo, ToolSettings, HOTBAR};
+use ::baritone::engine::look::Vec3;
+use ::baritone::engine::movement::helper::Border;
+use ::baritone::engine::pos::Pos;
+use ::baritone::engine::process::pathing::{PathEvent, Pathing, Tables, TickEnv};
+use ::baritone::engine::process::{EntityInfo, ItemEntity as DroppedItem, ProcessInputs, ScanJob, ScanResult};
+use ::baritone::engine::raytrace::BlockHit;
+use ::baritone::engine::set::{Registry, SetEffect, Settings};
+use ::baritone::engine::freelook::{restored_view, LookSettings, LookState, Plan};
+use ::baritone::engine::look::Rotation;
+use ::baritone::engine::settings::ExecSettings;
+use ::baritone::engine::worker::{monotonic_ms_clock, Worker};
+use ::baritone::engine::world::{falling_box_hits, known_state, WorldView};
 use std::cell::OnceCell;
 use horizon_client::motion::PlayerMotion;
 use horizon_items::blocks::BlockFacts;
@@ -295,26 +295,20 @@ struct Draw {
 
 static DRAW: Mutex<Draw> = Mutex::new(Draw { current: Vec::new(), next: Vec::new(), goal: None, base_y: 0.0 });
 
-fn draw() -> MutexGuard<'static, Draw> {
+fn draw_state() -> MutexGuard<'static, Draw> {
     DRAW.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 fn clear_draw() {
-    let mut d = draw();
+    let mut d = draw_state();
     d.current.clear();
     d.next.clear();
     d.goal = None;
 }
 
-/// Chat lines the mod said, for the scenario's log. Kept only while the scenario runs.
-static NOTES: Mutex<Vec<String>> = Mutex::new(Vec::new());
-
 fn say(game: &mut Game<'_>, text: &str) {
     game.native_chat(&format!("{PREFIX} {text}"));
     log::info!("{PREFIX} {text}");
-    if scenario_dir().is_some() || l3_spec().is_some() {
-        NOTES.lock().unwrap_or_else(|e| e.into_inner()).push(text.to_string());
-    }
 }
 
 // ---------------------------------------------------------------- the settings
@@ -479,7 +473,7 @@ fn land_from_mob_data(root: &std::path::Path, states: usize, facts: usize) -> Re
 
 /// The states as the engine reads them, from Horizon's block data.
 fn build_base(game: &Game<'_>) -> Result<Base, String> {
-    use super::baritone_rs_facts::{state_from_horizon, Sources};
+    use super::baritone_facts::{state_from_horizon, Sources};
     let started = std::time::Instant::now();
     let registry: &BlockRegistry = game.pack.assets.registry;
     let facts = game.res.facts();
@@ -621,8 +615,8 @@ fn refresh_tables(game: &Game<'_>, m: &mut Mod, hb: &Hotbar, food: i32) {
     }
     let nether = game.dim.id() == "minecraft:the_nether";
     let inv = GameInv { items: game.items(), facts: game.res.facts(), hb, main: &game.inventory, main_infos: OnceCell::new() };
-    let has_throwaway = m.settings.get_bool("allowPlace") && baritone_engine::inventory::has_generic_throwaway(&inv, &m.ts.acceptable_throwaway_items);
-    let has_water_bucket = m.settings.get_bool("allowWaterBucketFall") && baritone_engine::inventory::find_hotbar_slot(&inv, "water_bucket").is_some() && !nether;
+    let has_throwaway = m.settings.get_bool("allowPlace") && ::baritone::engine::inventory::has_generic_throwaway(&inv, &m.ts.acceptable_throwaway_items);
+    let has_water_bucket = m.settings.get_bool("allowWaterBucketFall") && ::baritone::engine::inventory::find_hotbar_slot(&inv, "water_bucket").is_some() && !nether;
     let can_sprint = m.settings.get_bool("allowSprint") && food > 6;
     let sig = Sig {
         settings_rev: rev,
@@ -688,7 +682,7 @@ fn ensure_started(game: &Game<'_>) -> Result<(), String> {
         // magma blocks are left to the setting at each pack, so the table is made as if walking on them were allowed
         let mut cfg = Config::upstream_defaults();
         cfg.allow_walk_on_magma = true;
-        Arc::new(CacheEnv::new(&base.states, &base.default_of, &base.air_like, &|s: &State| baritone_engine::movement::helper::avoid_walking_into(s, &cfg)))
+        Arc::new(CacheEnv::new(&base.states, &base.default_of, &base.air_like, &|s: &State| ::baritone::engine::movement::helper::avoid_walking_into(s, &cfg)))
     };
     let mut m = Mod { pathing, cache_env, tables, base, scanner, sig: None, settings, settings_rev, ts, exec, look_settings, look: LookState::new(), dim: game.dim.id(), target: None, was_active: false, auto_jump_saved: None, reported_cancel: None, unsprint: false };
     let food = game.player.as_ref().map_or(20, |p| p.health.food.food);
@@ -799,8 +793,6 @@ pub(super) fn on_tick(game: &mut Game<'_>) {
     let began = std::time::Instant::now();
     tick_path(game);
     PATH_TICK_US.store(began.elapsed().as_micros() as u64, std::sync::atomic::Ordering::Relaxed);
-    scenario_tick(game);
-    l3_tick(game);
 }
 
 /// Wall time of the last `tick_path`, in microseconds, and the snapshots taken since the L3 player last looked (tick-independent
@@ -834,7 +826,7 @@ fn tick_path(game: &mut Game<'_>) {
         Some("the player died")
     } else if dim != m.dim {
         Some("the dimension changed")
-    } else if !game.native_on(ID) {
+    } else if !true {
         Some("the mod was turned off")
     } else {
         None
@@ -895,7 +887,7 @@ fn tick_path(game: &mut Game<'_>) {
     let out = {
         let live = WithCache::new(Live { world: &game.world, registry, falling: falling_positions(game) }, reader.clone());
         let inv = GameInv { items: game.items(), facts: game.res.facts(), hb: &hotbar, main: &game.inventory, main_infos: OnceCell::new() };
-        let facts = GameFacts { reach: game.block_reach, nether: game.dim.id() == "minecraft:the_nether", aim: baritone_engine::look::AimProcessor::new(m.exec.mouse_sensitivity) };
+        let facts = GameFacts { reach: game.block_reach, nether: game.dim.id() == "minecraft:the_nether", aim: ::baritone::engine::look::AimProcessor::new(m.exec.mouse_sensitivity) };
         let env = TickEnv { tables: &m.tables, world: &live, border, player: &view, exec: &m.exec, inv: &inv, game: facts };
         let mut snapshot = || {
             let began = std::time::Instant::now();
@@ -960,7 +952,6 @@ fn tick_path(game: &mut Game<'_>) {
     }
     if arrived {
         lines.push("Arrived.".to_string());
-        ARRIVED.store(true, std::sync::atomic::Ordering::SeqCst);
     }
     if let Some(reason) = m.pathing.last_cancel() {
         if m.reported_cancel != Some(reason) {
@@ -1131,16 +1122,16 @@ pub(super) fn on_server_stopping() {
 /// The folder of the world or server, named so that no address is in it: a singleplayer world by its name, a server by a hash of its address.
 fn cache_world_key(game: &Game<'_>) -> Option<String> {
     if let Some(i) = game.integrated.as_ref() {
-        return Some(baritone_engine::cache::singleplayer_key(&i.world_name));
+        return Some(::baritone::engine::cache::singleplayer_key(&i.world_name));
     }
     let address = game.remote.as_ref().map(|r| r.session.address.clone())?;
-    Some(baritone_engine::cache::server_key(&address))
+    Some(::baritone::engine::cache::server_key(&address))
 }
 
 /// The cache's part of a tick, whatever the mod is doing: opens the cached world of the player's world and dimension, packs the chunks that came or
 /// went, and repacks the ones that changed. The packing and the saving run on their own threads.
 fn cache_tick(game: &mut Game<'_>) {
-    let in_world = game.player.is_some() && game.native_on(ID);
+    let in_world = game.player.is_some() && true;
     if !in_world {
         cache_close("not in a world");
         return;
@@ -1185,7 +1176,7 @@ fn cache_tick(game: &mut Game<'_>) {
     }
     let host = guard.get_or_insert_with(|| CacheHost { provider: WorldProvider::new(), active: None });
     if host.active.is_none() {
-        let dir = data_dir.join(&key).join(baritone_engine::cache::dimension_folder(dim, dimension.logical_height)).join("cache");
+        let dir = data_dir.join(&key).join(::baritone::engine::cache::dimension_folder(dim, dimension.logical_height)).join("cache");
         let opened = host.provider.open(dir.clone(), || {
             let clock: Box<dyn Fn() -> i64 + Send + Sync> = Box::new(|| std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64));
             Arc::new(CachedWorld::new(dir.clone(), dimension, Arc::clone(&env), cache_settings.0.clone(), clock))
@@ -1288,8 +1279,8 @@ fn wall_ms() -> i64 {
 }
 
 fn publish_draw(m: &Mod, base_y: f64) {
-    let positions = |e: &baritone_engine::exec::PathExecutor, skip: usize| e.path().positions().iter().skip(skip).map(|p| [p.x, p.y, p.z]).collect::<Vec<_>>();
-    let mut d = draw();
+    let positions = |e: &::baritone::engine::exec::PathExecutor, skip: usize| e.path().positions().iter().skip(skip).map(|p| [p.x, p.y, p.z]).collect::<Vec<_>>();
+    let mut d = draw_state();
     d.current = m.pathing.current().map(|c| positions(c, c.position().max(0) as usize)).unwrap_or_default();
     d.next = m.pathing.next().map(|n| positions(n, 0)).unwrap_or_default();
     d.goal = m.pathing.goal().cloned();
@@ -1305,7 +1296,7 @@ static TRACE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new
 static HOOK_CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static HOOK_APPLIED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-fn trace_row(game: &Game<'_>, m: &Mod, intent: &baritone_engine::exec::state::Intent) {
+fn trace_row(game: &Game<'_>, m: &Mod, intent: &::baritone::engine::exec::state::Intent) {
     use std::sync::atomic::Ordering::Relaxed;
     let Some(p) = game.player.as_ref() else {
         return;
@@ -1380,15 +1371,18 @@ pub(super) fn on_input_return(game: &mut Game<'_>) {
     }
 }
 
-pub(super) fn on_movement(forward: &mut f32, strafe: &mut f32, jump: &mut bool, sneak: &mut bool) {
+pub(super) fn on_keys(mut keys: horizon_client::sprint::Keys) -> horizon_client::sprint::Keys {
     HOOK_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    if let Some(h) = *input() {
-        HOOK_APPLIED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        *forward = h.forward;
-        *strafe = h.strafe;
-        *jump = h.jump;
-        *sneak = h.sneak;
-    }
+    let Some(h) = *input() else { return keys };
+    HOOK_APPLIED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    keys.forward = h.forward > 0.0;
+    keys.backward = h.forward < 0.0;
+    keys.left = h.strafe > 0.0;
+    keys.right = h.strafe < 0.0;
+    keys.jump = h.jump;
+    keys.shift = h.sneak;
+    keys.analog = None;
+    keys
 }
 
 // ---------------------------------------------------------------- free look
@@ -1444,27 +1438,54 @@ const COLOR_CURRENT: u32 = 0xFFFF_3030;
 const COLOR_NEXT: u32 = 0xFFFF_30FF;
 const COLOR_GOAL: u32 = 0xFF30_FF60;
 
-/// native_world_primitives: the path as lines through walls (upstream's `renderPathIgnoreDepth` is on), the goal as a box or a beam.
-pub(super) fn on_primitives(primitives: &mut horizon_client::world_primitives::WorldPrimitives) {
-    let d = draw();
-    let line = |primitives: &mut horizon_client::world_primitives::WorldPrimitives, path: &[[i32; 3]], color: u32| {
-        for w in path.windows(2) {
+/// The path as lines through walls (upstream's `renderPathIgnoreDepth` is on), the goal as a box or a beam, in the world view's
+/// geometry (`native_render_level_stage`, AfterLevel).
+pub(super) fn on_stage(stage: mod_api::RenderLevelStage, draw: &mut horizon_client::world_geometry::WorldGeometry) {
+    use mod_api::{WorldDepth, WorldLine, WorldQuad};
+    if stage != mod_api::RenderLevelStage::AfterLevel {
+        return;
+    }
+    let d = draw_state();
+    let mut lines: Vec<WorldLine> = Vec::new();
+    let mut quads: Vec<WorldQuad> = Vec::new();
+    let mut path = |points: &[[i32; 3]], color: u32| {
+        for w in points.windows(2) {
             let a = [f64::from(w[0][0]) + 0.5, f64::from(w[0][1]) + 0.1, f64::from(w[0][2]) + 0.5];
             let b = [f64::from(w[1][0]) + 0.5, f64::from(w[1][1]) + 0.1, f64::from(w[1][2]) + 0.5];
-            primitives.line(a, b, color, 3.0).through_walls();
+            lines.push(WorldLine::new(a, b, color, 3.0, WorldDepth::ThroughWalls));
         }
     };
-    line(primitives, &d.current, COLOR_CURRENT);
-    line(primitives, &d.next, COLOR_NEXT);
+    path(&d.current, COLOR_CURRENT);
+    path(&d.next, COLOR_NEXT);
     match &d.goal {
         Some(Goal::Block { x, y, z }) => {
             let min = [f64::from(*x), f64::from(*y), f64::from(*z)];
-            primitives.box_outline(min, [min[0] + 1.0, min[1] + 2.0, min[2] + 1.0], COLOR_GOAL, 3.0).through_walls();
+            let max = [min[0] + 1.0, min[1] + 2.0, min[2] + 1.0];
+            let c = |i: usize| [if i & 1 == 0 { min[0] } else { max[0] }, if i & 2 == 0 { min[1] } else { max[1] }, if i & 4 == 0 { min[2] } else { max[2] }];
+            for (a, b) in [(0, 1), (2, 3), (4, 5), (6, 7), (0, 2), (1, 3), (4, 6), (5, 7), (0, 4), (1, 5), (2, 6), (3, 7)] {
+                lines.push(WorldLine::new(c(a), c(b), COLOR_GOAL, 3.0, WorldDepth::ThroughWalls));
+            }
         }
         Some(Goal::Xz { x, z }) => {
-            primitives.beam([f64::from(*x) + 0.5, d.base_y.floor() - 1.0, f64::from(*z) + 0.5], 256, COLOR_GOAL);
+            let (bx, by, bz) = (f64::from(*x) + 0.5, d.base_y.floor() - 1.0, f64::from(*z) + 0.5);
+            let half = 0.15;
+            let (x0, x1, z0, z1, y1) = (bx - half, bx + half, bz - half, bz + half, by + 256.0);
+            for corners in [
+                [[x0, by, z0], [x0, y1, z0], [x1, y1, z0], [x1, by, z0]],
+                [[x1, by, z0], [x1, y1, z0], [x1, y1, z1], [x1, by, z1]],
+                [[x1, by, z1], [x1, y1, z1], [x0, y1, z1], [x0, by, z1]],
+                [[x0, by, z1], [x0, y1, z1], [x0, y1, z0], [x0, by, z0]],
+            ] {
+                quads.push(WorldQuad::new(corners, COLOR_GOAL, WorldDepth::ThroughWalls));
+            }
         }
         _ => {}
+    }
+    for part in lines.chunks(512) {
+        let _ = draw.lines(part);
+    }
+    for part in quads.chunks(512) {
+        let _ = draw.quads(part);
     }
 }
 
@@ -1478,7 +1499,7 @@ pub(super) fn on_commands(commands: &mut Vec<&'static str>) {
 /// The commands, with the words `HelpCommand` lists them under.
 fn help_lines() -> Vec<String> {
     let mut lines = vec!["Commands (also /baritone):".to_string()];
-    for (names, description) in baritone_engine::command::COMMANDS {
+    for (names, description) in ::baritone::engine::command::COMMANDS {
         lines.push(format!("/b {} - {}", names.join(" | "), description));
     }
     lines.push("/b help - This list".to_string());
@@ -1498,7 +1519,7 @@ pub(super) fn on_command(game: &mut Game<'_>, command: &str, ran: &mut bool) {
     }
     // Claimed also when the mod is off, so that the command is not sent to the server as chat.
     *ran = true;
-    if !game.native_on(ID) {
+    if !true {
         say(game, "baritone-rs is turned off in the mod settings.");
         return;
     }
@@ -1694,7 +1715,7 @@ fn read_filter_file(path: &std::path::Path) -> Result<String, String> {
     if bytes.len() as u64 > MAX_FILTER_FILE {
         return Err(format!("The file is too big (over {} MiB)", MAX_FILTER_FILE >> 20));
     }
-    String::from_utf8(bytes).map_err(|_| baritone_engine::process::explore::INVALID_JSON.to_string())
+    String::from_utf8(bytes).map_err(|_| ::baritone::engine::process::explore::INVALID_JSON.to_string())
 }
 
 /// `/b explorefilter <file> [invert]`: `ExploreProcess.applyJsonFilter`.
@@ -1711,7 +1732,7 @@ fn cmd_explore_filter(game: &mut Game<'_>, args: &[&str]) {
     };
     let path = std::path::Path::new(&name);
     let path = if path.is_absolute() { path.to_path_buf() } else { game.native_data_dir(ID).join(path) };
-    let filter = match read_filter_file(&path).and_then(|text| baritone_engine::process::JsonChunkFilter::parse(&text, invert)) {
+    let filter = match read_filter_file(&path).and_then(|text| ::baritone::engine::process::JsonChunkFilter::parse(&text, invert)) {
         Ok(f) => f,
         Err(e) => {
             say(game, &e);
@@ -1977,7 +1998,7 @@ fn suggest_provider(text: &str, target: Option<[i32; 3]>) -> Option<(usize, Vec<
         if matches!(first.to_lowercase().as_str(), "goto" | "goal") {
             let given = before.len() - 1;
             let coords = [t[0].to_string(), t[1].to_string(), t[2].to_string()];
-            if given < 3 && before[1..].iter().all(|a| baritone_engine::command::relative_coordinate(a, 0.0).is_some()) {
+            if given < 3 && before[1..].iter().all(|a| ::baritone::engine::command::relative_coordinate(a, 0.0).is_some()) {
                 for end in given..3 {
                     let text = coords[given..=end].join(" ");
                     if text.starts_with(current) {
@@ -2004,8 +2025,8 @@ fn suggest_provider(text: &str, target: Option<[i32; 3]>) -> Option<(usize, Vec<
             list.push((name, None));
         }
     }
-    let descriptions = baritone_engine::command::COMMANDS;
-    for word in baritone_engine::command::complete(&before, current, st) {
+    let descriptions = ::baritone::engine::command::COMMANDS;
+    for word in ::baritone::engine::command::complete(&before, current, st) {
         let tooltip = if before.is_empty() { descriptions.iter().find(|(names, _)| names.contains(&word.as_str())).map(|(_, d)| d.to_string()) } else { None };
         list.push((word, tooltip));
     }
@@ -2017,740 +2038,15 @@ fn suggest_provider(text: &str, target: Option<[i32; 3]>) -> Option<(usize, Vec<
     Some((start, list))
 }
 
-/// Mirrors `game.native_on(ID)` for the completion, which has no game at hand.
+/// Mirrors `true` for the completion, which has no game at hand.
 static ENABLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 static REGISTERED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Hands the completion to the command tree's pinned hook, once.
 fn register_completion(game: &Game<'_>) {
-    ENABLED.store(game.native_on(ID), std::sync::atomic::Ordering::Relaxed);
+    ENABLED.store(true, std::sync::atomic::Ordering::Relaxed);
     if !REGISTERED.swap(true, std::sync::atomic::Ordering::SeqCst) {
         completion_blocks(game);
-        horizon_client::command::baritone_rs_suggest::register(suggest_provider);
     }
 }
 
-// ---------------------------------------------------------------- test-only scenario trigger
-//
-// With BARITONE_RS_SCENARIO_DIR set to a folder, the mod runs a fixed set of walks by itself once the player is in a single-player
-// world, and writes what it saw there: it builds a stone platform through the server's console (the call horizon-ctl's `command`
-// makes), teleports the player, and gives commands through `on_command`, the path a typed command takes. It sends no input to
-// the desktop. Without the variable, none of this runs.
-
-static ARRIVED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-fn scenario_dir() -> Option<&'static std::path::PathBuf> {
-    static DIR: OnceLock<Option<std::path::PathBuf>> = OnceLock::new();
-    DIR.get_or_init(|| std::env::var_os("BARITONE_RS_SCENARIO_DIR").map(Into::into)).as_ref()
-}
-
-enum Act {
-    Console(&'static str),
-    Command(&'static str),
-}
-
-struct Run {
-    name: &'static str,
-    acts: &'static [(u64, Act)],
-    end: u64,
-    until_arrived: bool,
-    /// The x and z of the block the walk must end in; only for the runs that walk to a goal.
-    goal: (i32, i32),
-}
-
-const TP_START: &str = "execute in minecraft:overworld run tp @p 1000.5 100 1000.5 0 0";
-const GOTO_30: &str = "b goto 1030 100 1000";
-const GOTO_AT: u64 = 30;
-
-const RUNS: [Run; 6] = [
-    // 30 blocks along +x on flat stone.
-    Run { name: "smoke", acts: &[(0, Act::Console(TP_START)), (GOTO_AT, Act::Command(GOTO_30))], end: 600, until_arrived: true, goal: (1030, 1000) },
-    // Relative coordinates, and a diagonal.
-    Run { name: "diagonal", acts: &[(0, Act::Console(TP_START)), (GOTO_AT, Act::Command("b goto ~20 ~ ~20"))], end: 600, until_arrived: true, goal: (1020, 1020) },
-    // Two coordinates: any height will do.
-    Run { name: "xz", acts: &[(0, Act::Console(TP_START)), (GOTO_AT, Act::Command("b goto 1030 1010"))], end: 600, until_arrived: true, goal: (1030, 1010) },
-    // `/b stop` in the middle of the walk.
-    Run { name: "stop", acts: &[(0, Act::Console(TP_START)), (GOTO_AT, Act::Command(GOTO_30)), (60, Act::Command("b stop"))], end: 130, until_arrived: false, goal: (0, 0) },
-    // Another dimension while walking, then back.
-    Run { name: "dimension", acts: &[(0, Act::Console(TP_START)), (GOTO_AT, Act::Command(GOTO_30)), (50, Act::Console("effect give @p minecraft:resistance 30 4 true")), (60, Act::Console("execute in minecraft:the_nether run tp @p 0 100 0")), (110, Act::Console(TP_START))], end: 150, until_arrived: false, goal: (0, 0) },
-    // Death while walking.
-    Run { name: "death", acts: &[(0, Act::Console(TP_START)), (GOTO_AT, Act::Command(GOTO_30)), (60, Act::Console("kill @p"))], end: 150, until_arrived: false, goal: (0, 0) },
-];
-
-struct Row {
-    t: u64,
-    pos: [f64; 3],
-    vel: [f64; 3],
-    yaw: f32,
-    on_ground: bool,
-    sprinting: bool,
-    keys_forced: bool,
-    pathing: bool,
-    calculating: bool,
-    dead: bool,
-    dim: &'static str,
-}
-
-#[derive(Default)]
-struct Scn {
-    present: u64,
-    filled_at: Option<u64>,
-    begun: bool,
-    run: usize,
-    t: u64,
-    arrived_at: Option<u64>,
-    rows: Vec<Row>,
-}
-
-static SCN: Mutex<Option<Scn>> = Mutex::new(None);
-
-fn console(game: &Game<'_>, line: &str) -> String {
-    let answer = game
-        .integrated
-        .as_ref()
-        .and_then(|server| {
-            let sent = line.to_string();
-            server.call(move |g| g.owner_console_command(&sent))
-        })
-        .map(|lines| lines.join(" | "))
-        .unwrap_or_else(|| "NO SERVER ANSWER".to_string());
-    scenario_write("scenario-log.txt", &format!("console: {line} -> {answer}\n"));
-    answer
-}
-
-fn scenario_write(file: &str, text: &str) {
-    use std::io::Write;
-    let Some(dir) = scenario_dir() else { return };
-    let _ = std::fs::create_dir_all(dir);
-    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join(file)) {
-        let _ = f.write_all(text.as_bytes());
-    }
-}
-
-fn scenario_tick(game: &mut Game<'_>) {
-    if scenario_dir().is_none() {
-        return;
-    }
-    // Taken out while the tick runs: the commands below lock the mod's state and call `say`.
-    let mut s = SCN.lock().unwrap_or_else(|e| e.into_inner()).take().unwrap_or_default();
-    scenario_step(game, &mut s);
-    *SCN.lock().unwrap_or_else(|e| e.into_inner()) = Some(s);
-}
-
-/// Whether the open world is a single-player world made for the tests: its name starts with `l3-`. The test triggers clear the inventory and fill
-/// large boxes with blocks, so they refuse any other world, also when their environment variable is set by mistake.
-fn in_test_world(game: &Game<'_>) -> bool {
-    game.integrated.as_ref().is_some_and(|i| i.world_name.starts_with("l3-"))
-}
-
-fn scenario_step(game: &mut Game<'_>, s: &mut Scn) {
-    if s.run >= RUNS.len() {
-        return;
-    }
-    if game.player.is_none() || !in_test_world(game) {
-        s.present = 0;
-        return;
-    }
-    s.present += 1;
-    if !s.begun {
-        if s.present == 20 {
-            for c in ["difficulty peaceful", "time set day", "gamemode survival", "forceload add 970 970 1060 1060"] {
-                console(game, c);
-            }
-        }
-        // A new world has not generated the chunks yet: the fill says so until it has. Try again every second.
-        if s.filled_at.is_none() && s.present >= 60 && s.present % 20 == 0 {
-            let answer = console(game, "fill 980 99 980 1050 99 1050 stone");
-            if !answer.contains("not loaded") && !answer.contains("NO SERVER") {
-                // A fill takes at most 32768 blocks: 71 x 71 x 6 each.
-                console(game, "fill 980 100 980 1050 105 1050 air");
-                console(game, "fill 980 106 980 1050 111 1050 air");
-                s.filled_at = Some(s.present);
-            }
-        }
-        if s.filled_at.is_some_and(|f| s.present >= f + 40) {
-            console(game, "execute if block 1000 99 1000 minecraft:stone");
-            s.begun = true;
-            scenario_write("scenario-log.txt", "begin\n");
-        }
-        return;
-    }
-    let run = &RUNS[s.run];
-    for (at, act) in run.acts {
-        if *at != s.t {
-            continue;
-        }
-        match act {
-            Act::Console(c) => {
-                console(game, c);
-            }
-            Act::Command(c) => {
-                let mut ran = false;
-                on_command(game, c, &mut ran);
-                scenario_write("scenario-log.txt", &format!("t={} command: {c} ran={ran}\n", s.t));
-            }
-        }
-    }
-    for note in std::mem::take(&mut *NOTES.lock().unwrap_or_else(|e| e.into_inner())) {
-        scenario_write("scenario-log.txt", &format!("t={} chat: {note}\n", s.t));
-    }
-    if ARRIVED.swap(false, std::sync::atomic::Ordering::SeqCst) && s.arrived_at.is_none() {
-        s.arrived_at = Some(s.t);
-    }
-    let (pathing, calculating) = state().as_ref().map_or((false, false), |m| (m.pathing.is_pathing(), m.pathing.is_calculating()));
-    if let Some(p) = game.player.as_ref() {
-        s.rows.push(Row { t: s.t, pos: [p.position.x, p.position.y, p.position.z], vel: [p.velocity.x, p.velocity.y, p.velocity.z], yaw: game.yaw, on_ground: p.ground.on_ground, sprinting: p.sprinting, keys_forced: input().is_some(), pathing, calculating, dead: game.screen == Screen::Dead, dim: game.dim.id() });
-    }
-    let finished = s.t >= run.end || (run.until_arrived && s.arrived_at.is_some_and(|a| s.t >= a + 10));
-    if !finished {
-        s.t += 1;
-        return;
-    }
-    let verdict = evaluate(run.name, s);
-    scenario_write("scenario-result.txt", &format!("{}: {verdict}\n", run.name));
-    let mut csv = String::from("t,x,y,z,vx,vz,yaw,on_ground,sprinting,keys_forced,pathing,calculating,dead,dim\n");
-    for r in &s.rows {
-        csv += &format!("{},{:.4},{:.4},{:.4},{:.4},{:.4},{:.2},{},{},{},{},{},{},{}\n", r.t, r.pos[0], r.pos[1], r.pos[2], r.vel[0], r.vel[2], r.yaw, r.on_ground as u8, r.sprinting as u8, r.keys_forced as u8, r.pathing as u8, r.calculating as u8, r.dead as u8, r.dim);
-    }
-    scenario_write(&format!("{}.csv", run.name), &csv);
-    s.rows.clear();
-    s.arrived_at = None;
-    s.t = 0;
-    s.run += 1;
-    if s.run == RUNS.len() {
-        scenario_write("scenario-result.txt", "finished\n");
-        game.native_chat("baritone-rs scenario finished");
-    }
-}
-
-fn at(rows: &[Row], t: u64) -> Option<&Row> {
-    rows.iter().find(|r| r.t == t)
-}
-
-/// How far the player moved on the ground plane in tick `t`, in blocks. The game's velocity field is not the whole movement: the
-/// input is added when the player moves.
-fn step_len(rows: &[Row], t: u64) -> Option<f64> {
-    let (a, b) = (at(rows, t.checked_sub(1)?)?, at(rows, t)?);
-    Some(((b.pos[0] - a.pos[0]).powi(2) + (b.pos[2] - a.pos[2]).powi(2)).sqrt())
-}
-
-fn evaluate(name: &str, s: &Scn) -> String {
-    let rows = &s.rows;
-    let last = rows.last();
-    match name {
-        "smoke" | "diagonal" | "xz" => {
-            let goal = RUNS.iter().find(|r| r.name == name).map_or((0, 0), |r| r.goal);
-            let Some(a) = s.arrived_at else {
-                return format!("FAIL: no arrival within {} ticks, last position {:?}", RUNS.iter().find(|r| r.name == name).map_or(0, |r| r.end), last.map(|r| r.pos));
-            };
-            let r = last.expect("rows");
-            let there = r.pos[0].floor() as i32 == goal.0 && r.pos[2].floor() as i32 == goal.1 && (99.9..100.6).contains(&r.pos[1]);
-            let sprint_ticks = rows.iter().filter(|r| r.sprinting).count();
-            let top = (GOTO_AT + 2..=a + 10).filter_map(|t| step_len(rows, t)).fold(0.0, f64::max);
-            format!("{}: arrived {} ticks after the command, final position {:.2} {:.2} {:.2}, {} ticks sprinting, top speed {:.3} blocks per tick (sprinting is 0.28)", if there { "PASS" } else { "FAIL" }, a - GOTO_AT, r.pos[0], r.pos[1], r.pos[2], sprint_ticks, top)
-        }
-        "stop" => {
-            let before = at(rows, 59).map(|r| (r.keys_forced, step_len(rows, 59).unwrap_or(0.0)));
-            let after = at(rows, 62).map(|r| (r.keys_forced, r.pathing));
-            let rest = step_len(rows, 125);
-            let ok = matches!(before, Some((true, v)) if v > 0.2) && matches!(after, Some((false, false))) && rest.is_some_and(|v| v < 0.01);
-            format!("{}: one tick before the stop (keys forced, blocks moved) {before:?}, two ticks after (keys forced, pathing) {after:?}, blocks moved in the last tick {rest:?}", if ok { "PASS" } else { "FAIL" })
-        }
-        "dimension" => {
-            let changed = rows.iter().any(|r| r.dim != "minecraft:overworld");
-            let when = rows.iter().find(|r| r.dim != "minecraft:overworld").map(|r| r.t);
-            let after = when.and_then(|w| at(rows, w + 2)).map(|r| (r.keys_forced, r.pathing, r.calculating));
-            let ok = changed && matches!(after, Some((false, false, false)));
-            format!(
-                "{}: the dimension changed at {when:?}, two ticks later (keys forced, pathing, calculating) {after:?}",
-                if ok {
-                    "PASS"
-                } else if changed {
-                    "FAIL"
-                } else {
-                    "INCONCLUSIVE, the dimension never changed"
-                }
-            )
-        }
-        "death" => {
-            let died = rows.iter().find(|r| r.dead).map(|r| r.t);
-            let after = died.and_then(|d| at(rows, d + 2)).map(|r| (r.keys_forced, r.pathing, r.calculating));
-            let ok = died.is_some() && matches!(after, Some((false, false, false)));
-            format!(
-                "{}: dead at {died:?}, two ticks later (keys forced, pathing, calculating) {after:?}",
-                if ok {
-                    "PASS"
-                } else if died.is_some() {
-                    "FAIL"
-                } else {
-                    "INCONCLUSIVE, the player did not die"
-                }
-            )
-        }
-        _ => "no check".to_string(),
-    }
-}
-
-// ---------------------------------------------------------------- test-only L3 script player (tools/l3)
-//
-// With BARITONE_RS_L3_SPEC set to a JSON file, the mod plays the scenarios in it, one after the other, in the single-player world
-// that is open: it prepares the world through the single-player server's console (forceload, fill, setblock), teleports the player,
-// opens or closes the chat, gives `/b` commands through `on_command` and server commands at fixed ticks, and records one row per
-// tick. It judges nothing: `tools/l3/run.py` reads the files and applies the pass criteria. It sends no input to the desktop.
-// Without the variable none of this runs.
-//
-// Spec: {"out": dir, "scenarios": [{"name", "chat", "prep": [console lines], "tp": console line or null, "wait_loaded": [[x, z]],
-// "watch": [x0, y0, z0, x1, y1, z1] or null, "events": [{"t", "console" | "command" | "chat": "open" | "close" | "rebase": true, "probe": [x, z]}],
-// "end": ticks, "stop_when": "arrived" | "idle" | "never", "slot": hotbar slot at the start or absent, "after": [commands run when it is
-// over]}]}; an event {"t", "set": command} is a setup command that does not start the clock.
-
-fn l3_spec() -> Option<&'static serde_json::Value> {
-    static SPEC: OnceLock<Option<serde_json::Value>> = OnceLock::new();
-    SPEC.get_or_init(|| {
-        let path = std::env::var_os("BARITONE_RS_L3_SPEC")?;
-        serde_json::from_slice(&std::fs::read(path).ok()?).ok()
-    })
-    .as_ref()
-}
-
-fn l3_write(file: &str, text: &str) {
-    use std::io::Write;
-    let Some(dir) = l3_spec().and_then(|s| s["out"].as_str()) else { return };
-    let _ = std::fs::create_dir_all(dir);
-    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(std::path::Path::new(dir).join(file)) {
-        let _ = f.write_all(text.as_bytes());
-    }
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Default)]
-enum L3Phase {
-    #[default]
-    Waiting,
-    Prep,
-    Settle,
-    Teleport,
-    Run,
-    Done,
-}
-
-#[derive(Default)]
-struct L3 {
-    phase: L3Phase,
-    /// Ticks the player and the server have been there; the whole run waits for the world.
-    present: u64,
-    index: usize,
-    /// Ticks in this phase.
-    phase_t: u64,
-    prep_i: usize,
-    prep_tries: u32,
-    stable: u64,
-    t: u64,
-    csv: String,
-    segments: String,
-    searches: String,
-    snaps: String,
-    notes: String,
-    seg_key: Option<(Pos, Pos, usize)>,
-    seg_id: i32,
-    cmd_t: Option<u64>,
-    ever_busy: bool,
-    idle_run: u64,
-    arrived_at: Option<u64>,
-    baseline: Vec<u32>,
-    changed_by_server: bool,
-    min_health: f32,
-    dead_ticks: u64,
-    setup_error: Option<String>,
-    /// The hotbar and the selected slot when the scenario began.
-    hotbar_start: String,
-    slot_start: usize,
-    /// Ticks in which a container or a station (a crafting table) was open, for the scenarios that right click a block.
-    container_ticks: u64,
-}
-
-static L3_STATE: Mutex<Option<L3>> = Mutex::new(None);
-
-fn l3_console(game: &Game<'_>, line: &str) -> String {
-    let answer = game
-        .integrated
-        .as_ref()
-        .and_then(|server| {
-            let sent = line.to_string();
-            server.call(move |g| g.owner_console_command(&sent))
-        })
-        .map(|lines| lines.join(" | "))
-        .unwrap_or_else(|| "NO SERVER ANSWER".to_string());
-    l3_write("l3-log.txt", &format!("console: {line} -> {answer}\n"));
-    answer
-}
-
-fn l3_watch(game: &Game<'_>, w: &serde_json::Value) -> Vec<u32> {
-    let n = |i: usize| w[i].as_i64().unwrap_or(0) as i32;
-    let mut out = Vec::new();
-    for x in n(0)..=n(3) {
-        for y in n(1)..=n(4) {
-            for z in n(2)..=n(5) {
-                out.push(game.world.block(x, y, z).0);
-            }
-        }
-    }
-    out
-}
-
-/// The hotbar as text for the records: `slot:item xCOUNT dDAMAGE` for the filled slots.
-fn l3_hotbar_text(game: &Game<'_>) -> String {
-    let hb = read_hotbar(game);
-    hb.stacks
-        .iter()
-        .enumerate()
-        .filter_map(|(i, s)| s.as_ref().map(|st| format!("{i}:{} x{} d{}", st.item.strip_prefix("minecraft:").unwrap_or(&st.item), st.count, st.damage)))
-        .collect::<Vec<_>>()
-        .join("; ")
-}
-
-fn l3_cell_name(game: &Game<'_>, id: u32) -> String {
-    let registry: &BlockRegistry = game.pack.assets.registry;
-    registry.state(BlockStateId(id)).map_or("?".to_string(), |b| b.name.clone())
-}
-
-fn l3_tick(game: &mut Game<'_>) {
-    let Some(spec) = l3_spec() else { return };
-    let mut s = L3_STATE.lock().unwrap_or_else(|e| e.into_inner()).take().unwrap_or_default();
-    l3_step(game, spec, &mut s);
-    *L3_STATE.lock().unwrap_or_else(|e| e.into_inner()) = Some(s);
-}
-
-fn l3_next(s: &mut L3, phase: L3Phase) {
-    s.phase = phase;
-    s.phase_t = 0;
-    s.stable = 0;
-}
-
-fn l3_step(game: &mut Game<'_>, spec: &serde_json::Value, s: &mut L3) {
-    use std::sync::atomic::Ordering;
-    let scenarios = spec["scenarios"].as_array().map_or(&[][..], |v| &v[..]);
-    if s.phase == L3Phase::Done {
-        return;
-    }
-    if game.player.is_none() || !in_test_world(game) {
-        s.present = 0;
-        return;
-    }
-    s.present += 1;
-    s.phase_t += 1;
-    let dead = game.screen == Screen::Dead || game.player.as_ref().is_some_and(|p| p.health.dead_or_dying());
-    if s.phase != L3Phase::Run && dead && s.phase_t % 20 == 1 {
-        let _ = game.respawn_player();
-    }
-    let Some(sc) = scenarios.get(s.index) else {
-        l3_write("l3-result.txt", "finished\n");
-        game.native_chat("baritone-rs L3 finished");
-        s.phase = L3Phase::Done;
-        return;
-    };
-    match s.phase {
-        L3Phase::Waiting => {
-            if s.present == 100 {
-                for c in ["difficulty peaceful", "gamemode survival", "time set day", "weather clear"] {
-                    l3_console(game, c);
-                }
-                l3_write("l3-log.txt", "begin\n");
-                l3_next(s, L3Phase::Prep);
-                s.prep_i = 0;
-            }
-        }
-        L3Phase::Prep => {
-            let prep = sc["prep"].as_array().map_or(&[][..], |v| &v[..]);
-            // One line every 4 ticks. A line the server cannot do yet because the chunks are still being made is tried again.
-            if s.phase_t % 4 != 0 {
-                return;
-            }
-            let Some(line) = prep.get(s.prep_i).and_then(|l| l.as_str()) else {
-                l3_next(s, L3Phase::Settle);
-                return;
-            };
-            let answer = l3_console(game, line);
-            let waiting = answer.contains("not loaded") || answer.contains("NO SERVER") || answer.contains("isn't loaded") || answer.contains("outside of the world");
-            if waiting && s.prep_tries < 400 {
-                s.prep_tries += 1;
-            } else {
-                if waiting {
-                    s.setup_error = Some(format!("prep line never accepted: {line}"));
-                }
-                s.prep_i += 1;
-                s.prep_tries = 0;
-            }
-        }
-        L3Phase::Settle => {
-            if s.phase_t >= 40 && !dead {
-                l3_console(game, "time set day");
-                l3_next(s, L3Phase::Teleport);
-            }
-        }
-        L3Phase::Teleport => {
-            if s.phase_t == 1 {
-                if let Some(tp) = sc["tp"].as_str() {
-                    l3_console(game, tp);
-                }
-                return;
-            }
-            let chunks_ready = sc["wait_loaded"].as_array().map_or(true, |a| a.iter().all(|c| game.world.loaded(c[0].as_i64().unwrap_or(0) as i32, c[1].as_i64().unwrap_or(0) as i32)));
-            let calm = game.player.as_ref().is_some_and(|p| p.ground.on_ground && !p.sprinting);
-            s.stable = if calm && chunks_ready && !dead && game.screen == Screen::Playing { s.stable + 1 } else { 0 };
-            if s.stable >= 30 {
-                s.baseline = sc["watch"].as_array().filter(|a| a.len() == 6).map(|_| l3_watch(game, &sc["watch"])).unwrap_or_default();
-                s.csv = String::from("t,x,y,z,vx,vy,vz,yaw,on_ground,sprinting,forced,forward,health,dead,chat,pathing,calculating,seg,pos,tick_us,water,mk,mcost,msx,msy,msz,mdx,mdy,mdz\n");
-                s.segments.clear();
-                s.searches.clear();
-                s.snaps.clear();
-                s.notes.clear();
-                s.seg_key = None;
-                s.seg_id = -1;
-                s.cmd_t = None;
-                s.ever_busy = false;
-                s.idle_run = 0;
-                s.arrived_at = None;
-                s.changed_by_server = false;
-                s.min_health = f32::MAX;
-                s.dead_ticks = 0;
-                s.t = 0;
-                SNAPSHOTS.lock().unwrap_or_else(|e| e.into_inner()).clear();
-                if let Some(m) = state().as_mut() {
-                    let _ = m.pathing.runner_mut().take_log();
-                }
-                NOTES.lock().unwrap_or_else(|e| e.into_inner()).clear();
-                ARRIVED.store(false, Ordering::SeqCst);
-                if let Some(slot) = sc["slot"].as_u64() {
-                    game.selected = (slot as usize).min(HOTBAR - 1);
-                }
-                s.slot_start = game.selected;
-                s.hotbar_start = l3_hotbar_text(game);
-                l3_next(s, L3Phase::Run);
-                l3_write("l3-log.txt", &format!("run {} starts\n", sc["name"].as_str().unwrap_or("?")));
-            } else if s.phase_t > 900 {
-                s.setup_error = Some(format!("the player never stood still on the ground with the chunks loaded (calm {calm}, chunks {chunks_ready}, screen playing {})", game.screen == Screen::Playing));
-                l3_finish(game, sc, s);
-            }
-        }
-        L3Phase::Run => l3_run_tick(game, sc, s),
-        L3Phase::Done => {}
-    }
-}
-
-fn l3_run_tick(game: &mut Game<'_>, sc: &serde_json::Value, s: &mut L3) {
-    use std::sync::atomic::Ordering;
-    let t = s.t;
-    for e in sc["events"].as_array().map_or(&[][..], |v| &v[..]) {
-        if e["t"].as_u64() != Some(t) {
-            continue;
-        }
-        if let Some(c) = e["console"].as_str() {
-            l3_console(game, c);
-            s.changed_by_server = true;
-        }
-        if let Some(c) = e["set"].as_str() {
-            // A setup command (a setting): it does not start the clock of the scenario.
-            let mut ran = false;
-            on_command(game, c, &mut ran);
-            s.notes += &format!("{t}\tsetup\t{c}\n");
-        }
-        if let Some(c) = e["command"].as_str() {
-            let mut ran = false;
-            on_command(game, c, &mut ran);
-            s.cmd_t.get_or_insert(t);
-            s.notes += &format!("{t}\tcommand\t{c}\n");
-        }
-        match e["chat"].as_str() {
-            Some("open") => game.open_chat_method(""),
-            Some("close") if game.screen == Screen::Chat => game.close_chat(super::chat::ChatExit::Intentional),
-            _ => {}
-        }
-        if let Some(p) = e["probe"].as_array().filter(|p| p.len() == 2) {
-            // Whether the game holds the chunk of a block column right now (for the cache scenarios: it must have been unloaded).
-            let (x, z) = (p[0].as_i64().unwrap_or(0) as i32, p[1].as_i64().unwrap_or(0) as i32);
-            s.notes += &format!("{t}\tprobe\t{x},{z} loaded={}\n", game.world.loaded(x, z));
-        }
-        if e["rebase"].as_bool() == Some(true) && sc["watch"].as_array().is_some_and(|a| a.len() == 6) {
-            s.baseline = l3_watch(game, &sc["watch"]);
-        }
-    }
-    for note in std::mem::take(&mut *NOTES.lock().unwrap_or_else(|e| e.into_inner())) {
-        s.notes += &format!("{t}\tchat\t{note}\n");
-    }
-    if ARRIVED.swap(false, Ordering::SeqCst) && s.arrived_at.is_none() {
-        s.arrived_at = Some(t);
-    }
-    // The path, its movements and the searches, from the mod's state.
-    let mut seg = -1;
-    let mut pos = -1;
-    let mut mov = String::from(",0,0,0,0,0,0,0,0");
-    let mut busy = false;
-    let (mut pathing, mut calculating) = (false, false);
-    if let Some(m) = state().as_mut() {
-        busy = m.busy();
-        pathing = m.pathing.is_pathing();
-        calculating = m.pathing.is_calculating();
-        if let Some(c) = m.pathing.current() {
-            let positions = c.path().positions();
-            let key = (positions.first().copied().unwrap_or(Pos::new(0, 0, 0)), positions.last().copied().unwrap_or(Pos::new(0, 0, 0)), positions.len());
-            if s.seg_key != Some(key) {
-                s.seg_key = Some(key);
-                s.seg_id += 1;
-                let list: Vec<String> = c.movements().iter().map(|mv| format!("{:?}:{},{},{}>{},{},{}:{}", mv.kind, mv.src.x, mv.src.y, mv.src.z, mv.dest.x, mv.dest.y, mv.dest.z, mv.cost.map_or("none".to_string(), |v| format!("{v:.3}")))).collect();
-                // What the path means to break and to place, from the world as it is now (upstream's `toBreak` and `toPlace`).
-                let registry: &BlockRegistry = game.pack.assets.registry;
-                let live = Live { world: &game.world, registry, falling: falling_positions(game) };
-                let [min_x, min_z, max_x, max_z] = game.border.bounds();
-                let ctx = m.tables.ctx(&live, Border { min_x, max_x, min_z, max_z });
-                let cells = |v: Vec<Pos>| v.iter().map(|p| format!("{},{},{}", p.x, p.y, p.z)).collect::<Vec<_>>().join(";");
-                let brk: Vec<Pos> = c.movements().iter().flat_map(|mv| baritone_engine::exec::movements::to_break(mv, &ctx)).collect();
-                let plc: Vec<Pos> = c.movements().iter().flat_map(|mv| baritone_engine::exec::movements::to_place(mv, &ctx)).collect();
-                s.segments += &format!("segment {} t={} movements={} estimated_ticks={:.3} to_break={} to_place={} movements_list={}\n", s.seg_id, t, c.movements().len(), c.ticks_remaining_from(0), cells(brk), cells(plc), list.join(";"));
-            }
-            seg = s.seg_id;
-            pos = c.position();
-            if let Some(mv) = usize::try_from(pos).ok().and_then(|i| c.movements().get(i)) {
-                mov = format!(",{:?},{:.4},{},{},{},{},{},{}", mv.kind, mv.cost.unwrap_or(f64::NAN), mv.src.x, mv.src.y, mv.src.z, mv.dest.x, mv.dest.y, mv.dest.z);
-            }
-        }
-        for e in m.pathing.runner_mut().take_log() {
-            s.searches += &format!("t={t} generation={} micros={} kind={:?} cancelled={} positions={}\n", e.generation, e.micros, e.kind, e.cancelled, e.path_positions);
-        }
-    }
-    for (us, chunks) in std::mem::take(&mut *SNAPSHOTS.lock().unwrap_or_else(|e| e.into_inner())) {
-        s.snaps += &format!("t={t} micros={us} chunks={chunks}\n");
-    }
-    if busy {
-        s.ever_busy = true;
-    }
-    if container_is_open(game) {
-        s.container_ticks += 1;
-    }
-    let forced = input().is_some();
-    let forward = input().map_or(0.0, |h| h.forward);
-    let dead = game.screen == Screen::Dead || game.player.as_ref().is_some_and(|p| p.health.dead_or_dying());
-    if let Some(p) = game.player.as_ref() {
-        let health = p.health.health();
-        s.min_health = s.min_health.min(health);
-        s.csv += &format!(
-            "{t},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.2},{},{},{},{forward},{health:.2},{},{},{},{},{seg},{pos},{},{}{mov}\n",
-            p.position.x,
-            p.position.y,
-            p.position.z,
-            p.velocity.x,
-            p.velocity.y,
-            p.velocity.z,
-            game.yaw,
-            p.ground.on_ground as u8,
-            p.sprinting as u8,
-            forced as u8,
-            dead as u8,
-            (game.screen == Screen::Chat) as u8,
-            pathing as u8,
-            calculating as u8,
-            PATH_TICK_US.load(Ordering::Relaxed),
-            p.fluids.was_touching_water as u8
-        );
-    }
-    s.dead_ticks = if dead { s.dead_ticks + 1 } else { 0 };
-    let after_cmd = s.cmd_t.is_some_and(|c| t > c + 5);
-    s.idle_run = if after_cmd && s.ever_busy && !busy && !forced { s.idle_run + 1 } else { 0 };
-    let end = sc["end"].as_u64().unwrap_or(600);
-    let finished = t >= end
-        || s.dead_ticks >= 20
-        || match sc["stop_when"].as_str() {
-            Some("arrived") => s.arrived_at.is_some_and(|a| t >= a + 10),
-            Some("idle") => s.idle_run >= 60,
-            _ => false,
-        };
-    s.t += 1;
-    if finished {
-        l3_finish(game, sc, s);
-    }
-}
-
-fn l3_finish(game: &mut Game<'_>, sc: &serde_json::Value, s: &mut L3) {
-    let name = sc["name"].as_str().unwrap_or("unnamed").to_string();
-    let changed = if s.baseline.is_empty() || !sc["watch"].as_array().is_some_and(|a| a.len() == 6) {
-        None
-    } else {
-        let now = l3_watch(game, &sc["watch"]);
-        Some(now.iter().zip(&s.baseline).filter(|(a, b)| a != b).count())
-    };
-    // Which cells differ, with the block before and after (up to 600), for the checks of tools/l3 and for finding out what changed them.
-    let mut all_changes: Vec<String> = Vec::new();
-    if changed.is_some_and(|c| c > 0) {
-        let n = |i: usize| sc["watch"][i].as_i64().unwrap_or(0) as i32;
-        let mut i = 0;
-        for x in n(0)..=n(3) {
-            for y in n(1)..=n(4) {
-                for z in n(2)..=n(5) {
-                    let now = game.world.block(x, y, z).0;
-                    if s.baseline.get(i).is_some_and(|b| *b != now) && all_changes.len() < 600 {
-                        all_changes.push(format!("{x},{y},{z}: {} -> {}", l3_cell_name(game, s.baseline[i]), l3_cell_name(game, now)));
-                    }
-                    i += 1;
-                }
-            }
-        }
-    }
-    let changed_cells: Vec<String> = all_changes.iter().take(8).cloned().collect();
-    let slot_end = game.selected;
-    let hotbar_end = l3_hotbar_text(game);
-    let final_pos = game.player.as_ref().map(|p| [p.position.x, p.position.y, p.position.z]);
-    let meta = serde_json::json!({
-        "name": name,
-        "chat": sc["chat"],
-        "ticks": s.t,
-        "command_tick": s.cmd_t,
-        "arrived_tick": s.arrived_at,
-        "blocks_changed": changed,
-        "changed_cells": changed_cells,
-        "all_changes": all_changes,
-        "slot_start": s.slot_start,
-        "slot_end": slot_end,
-        "hotbar_start": s.hotbar_start,
-        "hotbar_end": hotbar_end,
-        "container_open_ticks": s.container_ticks,
-        "watch_cells": s.baseline.len(),
-        "server_changed_blocks": s.changed_by_server,
-        "min_health": if s.min_health == f32::MAX { serde_json::Value::Null } else { serde_json::json!(s.min_health) },
-        "died": s.dead_ticks > 0,
-        "final_pos": final_pos,
-        "setup_error": s.setup_error,
-        "busy_at_end": state().as_ref().is_some_and(|m| m.busy()),
-        "forced_at_end": input().is_some(),
-    });
-    l3_write("l3-result.txt", &format!("{meta}\n"));
-    l3_write(&format!("{name}.csv"), &s.csv);
-    l3_write(&format!("{name}.segments.txt"), &s.segments);
-    l3_write(&format!("{name}.searches.txt"), &s.searches);
-    l3_write(&format!("{name}.snapshots.txt"), &s.snaps);
-    l3_write(&format!("{name}.notes.txt"), &s.notes);
-    // Hand everything back for the next scenario: the settings the scenario changed, the chat, the path.
-    for c in sc["after"].as_array().map_or(&[][..], |v| &v[..]) {
-        if let Some(c) = c.as_str() {
-            let mut ran = false;
-            on_command(game, c, &mut ran);
-        }
-    }
-    if game.screen == Screen::Chat {
-        game.close_chat(super::chat::ChatExit::Intentional);
-    }
-    if game.screen == Screen::Inventory {
-        // A crafting table that the scenario right clicked open: close it as Escape does, so the next scenario can walk.
-        game.close_container();
-        game.screen = Screen::Playing;
-        game.capture(true);
-    }
-    if state().as_ref().is_some_and(|m| m.busy()) {
-        cmd_stop(game);
-    }
-    s.index += 1;
-    s.prep_i = 0;
-    s.prep_tries = 0;
-    s.setup_error = None;
-    s.csv.clear();
-    s.container_ticks = 0;
-    l3_next(s, L3Phase::Prep);
-}

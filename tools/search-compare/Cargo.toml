@@ -7,4 +7,4 @@ publish = false
 description = "Compares upstream's real searches with baritone-engine, node by node (L2)"
 
 [dependencies]
-baritone-engine = { path = "../../mod/engine" }
+baritone-engine = { path = "../../mod/src/engine" }

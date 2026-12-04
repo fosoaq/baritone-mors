@@ -10,4 +10,4 @@ description = "Times baritone-engine's search on the worlds the Java side of the
 [workspace]
 
 [dependencies]
-baritone-engine = { path = "../../mod/engine" }
+baritone-engine = { path = "../../mod/src/engine" }

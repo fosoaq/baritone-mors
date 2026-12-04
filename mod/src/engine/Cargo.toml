@@ -7,5 +7,3 @@ publish = false
 description = "Baritone's pathing rules in plain Rust, with no game"
 
 [dependencies]
-# The cache files are gzip. The same version and crate as Horizon (which has it in its Cargo.lock), pure Rust.
-miniz_oxide = "0.8"

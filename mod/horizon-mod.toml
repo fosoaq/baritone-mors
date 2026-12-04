@@ -1,0 +1,108 @@
+id = "baritone"
+name = "Baritone"
+version = "0.2.0"
+description = "Baritone for Horizon: a pathfinder that walks, mines, follows and explores. /b goto, mine, follow, explore, stop."
+authors = ["fosoaq"]
+license = "LGPL-3.0-or-later"
+api = "0.2"
+side = "client"
+capabilities = ["registries"]
+
+# The mod reads private `Game` state (the player, the hotbar, the world, the view, the screen) and pins the game's
+# commit: it builds on the fork's commit the same way Mors does.
+[native]
+game = "26.3"
+horizon = "07e0b8c7b92dd2d00fa97f548661af008b0df160"
+mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
+
+# The glue that turns Horizon's block data into the engine's block table.
+[[native.module]]
+id = "facts"
+file = "crates/horizon-client/src/game.rs"
+name = "baritone_facts"
+source = "src/game/facts.rs"
+
+# State, snapshots, the tick, the commands.
+[[native.module]]
+id = "runtime"
+file = "crates/horizon-client/src/game.rs"
+name = "baritone_runtime"
+source = "src/game/runtime.rs"
+
+[[native.mixin]]
+id = "tick"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::client_tick_post::Game<'_>::native_client_tick_post"
+helper = "src/mixins/tick.rs"
+bindings = [{ name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" }]
+
+[[native.mixin]]
+id = "movement"
+kind = "RETURN"
+target = "horizon_client::game::native_hooks::movement_input::Game<'_>::mod_movement_keys"
+helper = "src/mixins/movement.rs"
+bindings = [{ name = "keys", ty = "horizon_client::sprint::Keys", value = "$value" }]
+
+[[native.mixin]]
+id = "command"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_command"
+helper = "src/mixins/command.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "command", ty = "&str", value = "command" },
+  { name = "ran", ty = "&mut bool", value = "&mut *ran" },
+]
+
+[[native.mixin]]
+id = "stage"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::render_level_stage::Game<'_>::native_render_level_stage"
+helper = "src/mixins/stage.rs"
+bindings = [
+  { name = "stage", ty = "mod_api::RenderLevelStage", value = "stage" },
+  { name = "draw", ty = "&mut horizon_client::world_geometry::WorldGeometry", value = "&mut *draw" },
+]
+
+# The level is dropped: leaving the server, or changing dimension.
+[[native.mixin]]
+id = "level_unload"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_client_level_unload"
+helper = "src/mixins/unload.rs"
+bindings = [{ name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" }]
+
+# The connection is about to be discarded.
+[[native.mixin]]
+id = "disconnecting"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::client_services::Game<'_>::native_client_disconnecting"
+helper = "src/mixins/disconnecting.rs"
+bindings = [{ name = "game", ty = "&crate::game::Game<'_>", value = "self" }]
+
+# The server begins an orderly stop (quitting a single player world): the chunk cache is saved while the process lives.
+[[native.mixin]]
+id = "server_stopping"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_server_stopping"
+helper = "src/mixins/stopping.rs"
+bindings = [{ name = "dedicated", ty = "bool", value = "dedicated" }]
+
+# The game's input step turns `game.left` and `game.right` into mining and use, but only with `Screen::Playing`. These two
+# hooks set the buttons for the executor and, with the chat open, show it `Playing` for that one call.
+[[native.mixin]]
+id = "input_head"
+kind = "HEAD"
+target = "horizon_client::game::remote::Game<'_>::remote_handle_input"
+helper = "src/mixins/input_head.rs"
+bindings = [{ name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" }]
+
+[[native.mixin]]
+id = "input_return"
+kind = "RETURN"
+target = "horizon_client::game::remote::Game<'_>::remote_handle_input"
+helper = "src/mixins/input_return.rs"
+bindings = [
+  { name = "value", ty = "()", value = "$value" },
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+]
