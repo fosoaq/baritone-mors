@@ -17,5 +17,19 @@ struct Mod;
 #[mod_api::horizon_mod]
 impl mod_api::Hooks for Mod {
     fn movement_input(&self, _host: &dyn mod_api::ClientHost, _event: &mut mod_api::MovementInputEvent) {}
+    /// The chat box colours and completes `/b ...` and `/baritone ...`: each command is a word, then the rest of the line (what
+    /// follows is Baritone's own to read, as before: the line still reaches the mod's command hook first).
+    fn register_client_commands(&self, _host: &mut dyn mod_api::ClientHost, event: &mut mod_api::RegisterClientCommandsEvent<'_>) {
+        for root in ["b", "baritone"] {
+            for (names, _) in engine::command::COMMANDS {
+                for name in *names {
+                    event.commands.push(mod_api::Command::new(&format!("{root} {name} [args:text]")));
+                }
+            }
+            for name in ["help", "trace"] {
+                event.commands.push(mod_api::Command::new(&format!("{root} {name} [args:text]")));
+            }
+        }
+    }
     fn render_level_stage(&self, _host: &dyn mod_api::ClientHost, _event: &mut mod_api::RenderLevelStageEvent<'_>) {}
 }
