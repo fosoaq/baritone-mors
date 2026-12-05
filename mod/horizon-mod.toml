@@ -12,7 +12,7 @@ capabilities = ["registries"]
 # commit: it builds on the fork's commit the same way Mors does.
 [native]
 game = "26.3"
-horizon = "07e0b8c7b92dd2d00fa97f548661af008b0df160"
+horizon = "1c7d0b294f63a02f1444d7b1d475e9ae18e273e4"
 mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
 
 # The glue that turns Horizon's block data into the engine's block table.
