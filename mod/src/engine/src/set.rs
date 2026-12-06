@@ -266,6 +266,12 @@ fn table() -> Vec<Setting> {
         s("allowBreakAnyway", blocks(&[])),
         s("allowPlace", Bool(true)),
         s("allowSprint", Bool(true)),
+        s("randomLooking", Double(0.01)),
+        s("randomLooking113", Double(2.0)),
+        s("headHitters", Bool(false)),
+        s("headHittersDiagonal", Bool(true)),
+        s("sprintJumping", Bool(false)),
+        s("sprintJumpingDiagonals", Bool(true)),
         s("allowParkour", Bool(false)),
         s("allowParkourPlace", Bool(false)),
         s("allowParkourAscend", Bool(true)),
@@ -330,6 +336,72 @@ fn table() -> Vec<Setting> {
         s("walkWhileBreaking", Bool(true)),
         s("pauseMiningForFallingBlocks", Bool(true)),
         s("remainWithExistingLookDirection", Bool(true)),
+        // the elytra flight: `ElytraSettings`
+        s("elytraFreeLook", Bool(true)),
+        s("elytraSmoothLook", Bool(false)),
+        s("elytraSimulationTicks", Int(20)),
+        s("elytraPitchRange", Int(25)),
+        s("elytraFireworkSpeed", Double(1.2)),
+        s("elytraFireworkSetbackUseDelay", Int(15)),
+        s("elytraMinimumAvoidance", Double(0.2)),
+        s("elytraConserveFireworks", Bool(false)),
+        s("elytraRenderRaytraces", Bool(false)),
+        s("elytraRenderHitboxRaytraces", Bool(false)),
+        s("elytraRenderSimulation", Bool(true)),
+        s("elytraAutoJump", Bool(false)),
+        s("elytraNetherSeed", Long(146008555100680)),
+        s("elytraPredictTerrain", Bool(false)),
+        s("elytraAutoSwap", Bool(true)),
+        s("elytraMinimumDurability", Int(5)),
+        s("elytraMinFireworksBeforeLanding", Int(5)),
+        s("elytraAllowEmergencyLand", Bool(true)),
+        s("elytraTimeBetweenCacheCullSecs", Long(180)),
+        s("elytraCacheCullDistance", Int(5000)),
+        s("elytraAllowLandOnNetherFortress", Bool(false)),
+        s("elytraTermsAccepted", Bool(false)),
+        s("elytraChatSpam", Bool(false)),
+        s("elytraAllowTightSpaces", Bool(false)),
+        s("elytraAllowAboveRoof", Bool(false)),
+        s("elytraUseCache", Bool(true)),
+        s("elytraAllowAboveBuildLimit", Bool(true)),
+        s("elytraLongDistanceThreshold", Int(500)),
+        s("ticksBetweenInventoryMoves", Int(1)),
+        s("notificationOnPathComplete", Bool(true)),
+        s("disconnectOnArrival", Bool(false)),
+        // the farm process: `FarmSettings`; the waypoints
+        s("replantCrops", Bool(true)),
+        s("replantNetherWart", Bool(false)),
+        s("farmMaxScanSize", Int(256)),
+        s("farmWaitForGrowth", Bool(false)),
+        s("doDeathWaypoints", Bool(true)),
+        s("doBedWaypoints", Bool(true)),
+        // the builder: `BuildSettings`. The maps (`buildSubstitutes`, `buildValidSubstitutes`), `buildRepeat`, `buildIgnoreProperties`,
+        // `buildSchematicMirror` and `buildSchematicRotation` are not settings here (docs/deviations.md D45).
+        s("buildInLayers", Bool(false)),
+        s("mapArtMode", Bool(false)),
+        s("buildOnlySelection", Bool(false)),
+        s("layerOrder", Bool(false)),
+        s("layerHeight", Int(1)),
+        s("startAtLayer", Int(0)),
+        s("skipFailedLayers", Bool(false)),
+        s("buildRepeatCount", Int(-1)),
+        s("buildRepeatSneaky", Bool(true)),
+        s("breakFromAbove", Bool(false)),
+        s("goalBreakFromAbove", Bool(false)),
+        s("okIfWater", Bool(false)),
+        s("incorrectSize", Int(100)),
+        s("breakCorrectBlockPenaltyMultiplier", Double(10.0)),
+        s("placeIncorrectBlockPenaltyMultiplier", Double(2.0)),
+        s("schematicOrientationX", Bool(false)),
+        s("schematicOrientationY", Bool(false)),
+        s("schematicOrientationZ", Bool(false)),
+        s("builderTickScanRadius", Int(5)),
+        s("distanceTrim", Bool(true)),
+        s("buildIgnoreBlocks", blocks(&[])),
+        s("buildSkipBlocks", blocks(&[])),
+        s("okIfAir", blocks(&[])),
+        s("buildIgnoreExisting", Bool(false)),
+        s("buildIgnoreDirection", Bool(false)),
         // the mine and get-to-block processes: `MineSettings`
         s("mineGoalUpdateInterval", Int(5)),
         s("mineMaxOreLocationsCount", Int(64)),
@@ -675,6 +747,12 @@ impl Settings {
         e.sprint_in_water = self.get_bool("sprintInWater");
         e.cancel_on_goal_invalidation = self.get_bool("cancelOnGoalInvalidation");
         e.allow_place = self.get_bool("allowPlace");
+        e.random_looking = self.get_double("randomLooking");
+        e.random_looking_113 = self.get_double("randomLooking113");
+        e.head_hitters = self.get_bool("headHitters");
+        e.head_hitters_diagonal = self.get_bool("headHittersDiagonal");
+        e.sprint_jumping = self.get_bool("sprintJumping");
+        e.sprint_jumping_diagonals = self.get_bool("sprintJumpingDiagonals");
         e.assume_safe_walk = self.get_bool("assumeSafeWalk");
         e.walk_while_breaking = self.get_bool("walkWhileBreaking");
         e.pause_mining_for_falling_blocks = self.get_bool("pauseMiningForFallingBlocks");
@@ -683,6 +761,9 @@ impl Settings {
         e.mine = self.mine_settings();
         e.follow = self.follow_settings();
         e.explore = self.explore_settings();
+        e.farm = self.farm_settings();
+        e.elytra = self.elytra_settings();
+        e.build = self.build_settings();
     }
 
     /// The settings of the explore process.
@@ -698,6 +779,74 @@ impl Settings {
     /// The settings of the persistent chunk cache.
     pub fn cache_settings(&self) -> crate::cache::CacheSettings {
         crate::cache::CacheSettings { chunk_caching: self.get_bool("chunkCaching"), prune_regions_from_ram: self.get_bool("pruneRegionsFromRAM"), chunk_packer_queue_max_size: self.get_int("chunkPackerQueueMaxSize"), cached_chunks_expiry_seconds: self.get_long("cachedChunksExpirySeconds"), repack_on_any_block_change: self.get_bool("repackOnAnyBlockChange") }
+    }
+
+    /// The settings of the farm process.
+    /// The settings of the elytra flight.
+    pub fn elytra_settings(&self) -> crate::settings::ElytraSettings {
+        crate::settings::ElytraSettings {
+            simulation_ticks: self.get_int("elytraSimulationTicks"),
+            pitch_range: self.get_int("elytraPitchRange"),
+            firework_speed: self.get_double("elytraFireworkSpeed"),
+            firework_setback_use_delay: self.get_int("elytraFireworkSetbackUseDelay"),
+            minimum_avoidance: self.get_double("elytraMinimumAvoidance"),
+            conserve_fireworks: self.get_bool("elytraConserveFireworks"),
+            auto_jump: self.get_bool("elytraAutoJump"),
+            nether_seed: self.get_long("elytraNetherSeed"),
+            predict_terrain: self.get_bool("elytraPredictTerrain"),
+            auto_swap: self.get_bool("elytraAutoSwap"),
+            minimum_durability: self.get_int("elytraMinimumDurability"),
+            min_fireworks_before_landing: self.get_int("elytraMinFireworksBeforeLanding"),
+            allow_emergency_land: self.get_bool("elytraAllowEmergencyLand"),
+            time_between_cache_cull_secs: self.get_long("elytraTimeBetweenCacheCullSecs"),
+            cache_cull_distance: self.get_int("elytraCacheCullDistance"),
+            allow_land_on_nether_fortress: self.get_bool("elytraAllowLandOnNetherFortress"),
+            terms_accepted: self.get_bool("elytraTermsAccepted"),
+            chat_spam: self.get_bool("elytraChatSpam"),
+            allow_tight_spaces: self.get_bool("elytraAllowTightSpaces"),
+            allow_above_roof: self.get_bool("elytraAllowAboveRoof"),
+            allow_above_build_limit: self.get_bool("elytraAllowAboveBuildLimit"),
+            long_distance_threshold: self.get_int("elytraLongDistanceThreshold"),
+            ticks_between_inventory_moves: self.get_int("ticksBetweenInventoryMoves"),
+            notification_on_path_complete: self.get_bool("notificationOnPathComplete"),
+            disconnect_on_arrival: self.get_bool("disconnectOnArrival"),
+        }
+    }
+
+    pub fn farm_settings(&self) -> crate::settings::FarmSettings {
+        crate::settings::FarmSettings { replant_crops: self.get_bool("replantCrops"), replant_nether_wart: self.get_bool("replantNetherWart"), farm_wait_for_growth: self.get_bool("farmWaitForGrowth"), farm_max_scan_size: self.get_int("farmMaxScanSize") }
+    }
+
+    /// The settings of the builder. The ones that are maps or vectors upstream keep their defaults.
+    pub fn build_settings(&self) -> crate::settings::BuildSettings {
+        crate::settings::BuildSettings {
+            build_in_layers: self.get_bool("buildInLayers"),
+            map_art_mode: self.get_bool("mapArtMode"),
+            build_only_selection: self.get_bool("buildOnlySelection"),
+            layer_height: self.get_int("layerHeight"),
+            layer_order: self.get_bool("layerOrder"),
+            start_at_layer: self.get_int("startAtLayer"),
+            ok_if_water: self.get_bool("okIfWater"),
+            ok_if_air: self.get_list("okIfAir").to_vec(),
+            build_ignore_blocks: self.get_list("buildIgnoreBlocks").to_vec(),
+            build_skip_blocks: self.get_list("buildSkipBlocks").to_vec(),
+            build_ignore_existing: self.get_bool("buildIgnoreExisting"),
+            build_ignore_direction: self.get_bool("buildIgnoreDirection"),
+            build_repeat_count: self.get_int("buildRepeatCount"),
+            build_repeat_sneaky: self.get_bool("buildRepeatSneaky"),
+            incorrect_size: self.get_int("incorrectSize"),
+            builder_tick_scan_radius: self.get_int("builderTickScanRadius"),
+            goal_break_from_above: self.get_bool("goalBreakFromAbove"),
+            break_from_above: self.get_bool("breakFromAbove"),
+            skip_failed_layers: self.get_bool("skipFailedLayers"),
+            place_incorrect_block_penalty_multiplier: self.get_double("placeIncorrectBlockPenaltyMultiplier"),
+            break_correct_block_penalty_multiplier: self.get_double("breakCorrectBlockPenaltyMultiplier"),
+            distance_trim: self.get_bool("distanceTrim"),
+            schematic_orientation_x: self.get_bool("schematicOrientationX"),
+            schematic_orientation_y: self.get_bool("schematicOrientationY"),
+            schematic_orientation_z: self.get_bool("schematicOrientationZ"),
+            ..crate::settings::BuildSettings::default()
+        }
     }
 
     /// The settings of the mine and get-to-block processes.

@@ -30,6 +30,16 @@ pub fn cos(angle: f64) -> f32 {
     table()[((angle * SCALE + 16384.0) as i64 & 65535) as usize]
 }
 
+/// Upstream's `Mth.sin(float)`: the table entry at `(int) (value * 10430.378F) & 65535`, in `float` arithmetic.
+pub fn sin_f32(value: f32) -> f32 {
+    table()[((value * 10430.378f32) as i32 & 65535) as usize]
+}
+
+/// Upstream's `Mth.cos(float)`: the same table a quarter turn on, in `float` arithmetic.
+pub fn cos_f32(value: f32) -> f32 {
+    table()[((value * 10430.378f32 + 16384.0f32) as i32 & 65535) as usize]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

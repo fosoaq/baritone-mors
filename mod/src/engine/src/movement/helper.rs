@@ -255,9 +255,48 @@ pub struct Ctx<'a, W: WorldView> {
     pub min_y: i32,
     pub max_y: i32,
     height: i32,
+    /// The BuilderProcess.BuilderCalculationContext subclass overrides `costOfPlacingAt` and `breakCostMultiplierAt`; here those two are hooks.
+    pub hooks: Option<&'a dyn CostHooks>,
+}
+
+/// The two methods `BuilderProcess.BuilderCalculationContext` overrides. `None` means "not overridden here": the default runs.
+pub trait CostHooks: Send + Sync {
+    /// `costOfPlacingAt(x, y, z, current)`.
+    fn cost_of_placing_at(&self, x: i32, y: i32, z: i32, current_id: usize) -> f64;
+    /// `breakCostMultiplierAt(x, y, z, current)`.
+    fn break_cost_multiplier_at(&self, x: i32, y: i32, z: i32, current_id: usize) -> f64;
+    /// The constructor of `BuilderCalculationContext`: `jumpPenalty += 10` and `backtrackCostFavoringCoefficient = 1`.
+    fn patch_config(&self, _cfg: &mut Config) {}
+    /// upstream's allowFallIntoLava field: false, but `ElytraProcess.WalkOffCalculationContext` sets it.
+    fn allow_fall_into_lava(&self) -> bool {
+        false
+    }
+    /// upstream's minFallHeight field: 3, and 8 in `WalkOffCalculationContext`.
+    fn min_fall_height(&self) -> i32 {
+        3
+    }
+    /// `CalculationContext.placeBucketCost`: `None` is the default (`placeBlockCost`, here `place_penalty`).
+    fn place_bucket_cost(&self) -> Option<f64> {
+        None
+    }
 }
 
 impl<'a, W: WorldView> Ctx<'a, W> {
+    /// `CalculationContext.allowFallIntoLava`.
+    pub fn allow_fall_into_lava(&self) -> bool {
+        self.hooks.is_some_and(|h| h.allow_fall_into_lava())
+    }
+
+    /// `CalculationContext.minFallHeight`.
+    pub fn min_fall_height(&self) -> i32 {
+        self.hooks.map_or(3, |h| h.min_fall_height())
+    }
+
+    /// `CalculationContext.placeBucketCost`: `placeBlockCost` unless a subclass says otherwise.
+    pub fn place_bucket_cost(&self) -> f64 {
+        self.hooks.and_then(|h| h.place_bucket_cost()).unwrap_or(self.cfg.place_penalty)
+    }
+
     /// `CalculationContext.<init>(IBaritone,boolean,Level,WorldData,BlockStateInterface,ToolSet,boolean,boolean,boolean,int,float)`: only the `waterWalkSpeed` computation, with float arithmetic as in Java. The other fields come from `Config`.
     pub fn new(world: &'a W, states: &'a [State], pre: &'a Precomputed, cfg: &'a Config, border: Border, tool_strength: &'a [f64]) -> Self {
         // `1 - waterSpeedMultiplier` is float arithmetic in Java, and only then widened
@@ -268,7 +307,7 @@ impl<'a, W: WorldView> Ctx<'a, W> {
         }
         let min_y = world.min_y();
         let height = world.height();
-        Ctx { world, states, pre, cfg, border, tool_strength, water_walk_speed: water_speed, min_y, max_y: min_y + height - 1, height }
+        Ctx { world, states, pre, cfg, border, tool_strength, water_walk_speed: water_speed, min_y, max_y: min_y + height - 1, height, hooks: None }
     }
 
     /// `CalculationContext.get(int,int,int)`: the state at a position. Above and below the world it is air, as in `BlockStateInterface.get0`.
@@ -425,7 +464,10 @@ impl<'a, W: WorldView> Ctx<'a, W> {
     }
 
     /// `CalculationContext.breakCostMultiplierAt`: `isPossiblyProtected` is always false upstream.
-    fn break_cost_multiplier(&self, s: &State) -> f64 {
+    fn break_cost_multiplier(&self, x: i32, y: i32, z: i32, id: usize, s: &State) -> f64 {
+        if let Some(h) = self.hooks {
+            return h.break_cost_multiplier_at(x, y, z, id);
+        }
         if !self.cfg.allow_break && !self.cfg.allow_break_anyway.contains(&s.name) {
             return COST_INF;
         }
@@ -439,7 +481,7 @@ impl<'a, W: WorldView> Ctx<'a, W> {
             if !b.fluid_empty {
                 return COST_INF;
             }
-            let mult = self.break_cost_multiplier(b.s);
+            let mult = self.break_cost_multiplier(x, y, z, b.id, b.s);
             if mult >= COST_INF {
                 return COST_INF;
             }
@@ -527,7 +569,11 @@ impl<'a, W: WorldView> Ctx<'a, W> {
     }
 
     /// `CalculationContext.costOfPlacingAt`: `isPossiblyProtected` is always false upstream.
-    pub fn cost_of_placing_at(&self, x: i32, z: i32, current: &State) -> f64 {
+    pub fn cost_of_placing_at(&self, x: i32, y: i32, z: i32, cur: &Bs<'_>) -> f64 {
+        if let Some(h) = self.hooks {
+            return h.cost_of_placing_at(x, y, z, cur.id);
+        }
+        let current: &State = cur.s;
         if !self.cfg.has_throwaway {
             return COST_INF;
         }

@@ -19,7 +19,8 @@ pub enum FollowFilter {
     Types(Vec<String>),
     /// `follow player <name...>`: these entities (`entities::contains`, which is `Entity.equals`: the same id).
     Entities(Vec<u32>),
-    /// What `FollowProcess.pickup` follows: a dropped item whose stack is one of these items.
+    /// What `FollowProcess.pickup` follows: a dropped item whose stack is one of these items, or any dropped item when the list is empty (`pickup`
+    /// with no items gives upstream the predicate that is always true).
     Items(Vec<String>),
 }
 
@@ -31,7 +32,7 @@ impl FollowFilter {
             FollowFilter::Players => e.kind == "minecraft:player",
             FollowFilter::Types(types) => types.contains(&e.kind),
             FollowFilter::Entities(ids) => ids.contains(&e.id),
-            FollowFilter::Items(items) => e.kind == "minecraft:item" && e.item.as_ref().is_some_and(|i| items.contains(i)),
+            FollowFilter::Items(items) => e.kind == "minecraft:item" && e.item.as_ref().is_some_and(|i| items.is_empty() || items.contains(i)),
         }
     }
 }

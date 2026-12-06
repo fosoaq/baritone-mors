@@ -21,6 +21,12 @@ pub struct PlayerView {
     pub on_ground: bool,
     pub in_water: bool,
     pub swimming: bool,
+    /// `isSprinting`.
+    pub sprinting: bool,
+    /// `isInLava`.
+    pub in_lava: bool,
+    /// What a sprint jump plan reads of the player (`sprintJumping`); the glue fills it only while the setting is on.
+    pub sprint_facts: Option<super::sprint_jump::SprintFacts>,
     pub crouching: bool,
     /// `horizontalCollision`.
     pub horizontal_collision: bool,
@@ -30,6 +36,13 @@ pub struct PlayerView {
     pub food_level: i32,
     /// Upstream's `getEyeHeight`: 1.62 standing, 1.27 sneaking.
     pub eye_height: f64,
+    /// `isUnderWater`: the eyes are in water.
+    pub under_water: bool,
+    /// `getAirSupply` and `getMaxAirSupply` (300).
+    pub air_supply: i32,
+    pub max_air_supply: i32,
+    /// `getFluidHeight(FluidTags.WATER)`: how far the water reaches up the body's box, 0 outside water.
+    pub water_height: f64,
     /// The block at the raw feet position (the height plus 0.1251) is a slab of any type: `playerFeet` then answers the block above.
     pub feet_in_slab: bool,
     /// Upstream's `objectMouseOver` when it is a block: what the crosshair is on now, as the game says (`IPlayerContext.getSelectedBlock`
@@ -41,7 +54,7 @@ pub struct PlayerView {
 impl PlayerView {
     /// A player standing still on the ground at a position, looking south, with a full stomach.
     pub fn standing(x: f64, y: f64, z: f64) -> PlayerView {
-        PlayerView { x, y, z, vx: 0.0, vy: 0.0, vz: 0.0, yaw: 0.0, pitch: 0.0, on_ground: true, in_water: false, swimming: false, crouching: false, horizontal_collision: false, in_wall: false, food_level: 20, eye_height: 1.62, feet_in_slab: false, looking_at: None }
+        PlayerView { x, y, z, vx: 0.0, vy: 0.0, vz: 0.0, yaw: 0.0, pitch: 0.0, on_ground: true, in_water: false, swimming: false, sprinting: false, in_lava: false, sprint_facts: None, crouching: false, horizontal_collision: false, in_wall: false, food_level: 20, eye_height: 1.62, under_water: false, air_supply: 300, max_air_supply: 300, water_height: 0.0, feet_in_slab: false, looking_at: None }
     }
 
     /// Upstream's `IPlayerContext.playerFeet`: the block the feet are in. 0.1251 is added to the height so soul sand and farmland count as the block above them,
@@ -97,7 +110,7 @@ impl MoveStatus {
 pub enum MoveFailure {
     /// `allowSwimming` is on: the swimming rules (`holdWaterline`, `preTurnIntoTheBend`) are not ported.
     Swimming,
-    /// A parkour movement: `allowParkour` is off by default and its executor is not ported.
+    /// A parkour movement (no longer used: the executor is ported).
     Parkour,
 }
 

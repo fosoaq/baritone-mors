@@ -38,8 +38,19 @@ pub struct ExecSettings {
     pub sprint_in_water: bool,
     /// `cancelOnGoalInvalidation`, default true. Only `REVALIDATE_GOAL_AND_PATH` reads it, which the mine and get-to-block processes send.
     pub cancel_on_goal_invalidation: bool,
-    /// `randomLooking` and `randomLooking113`: both are 0 here, see `look.rs`. Upstream's defaults are 0.01 and 2.
+    /// `randomLooking`, default 0.01: the random offset of the aim, in degrees.
+    pub random_looking: f64,
+    /// `randomLooking113`, default 2: the larger yaw jitter.
+    pub random_looking_113: f64,
     pub mouse_sensitivity: f64,
+    /// `headHitters`, default false: sprint jump under a low ceiling.
+    pub head_hitters: bool,
+    /// `headHittersDiagonal`, default true.
+    pub head_hitters_diagonal: bool,
+    /// `sprintJumping`, default false: simulated sprint jumps along straight stretches of the path.
+    pub sprint_jumping: bool,
+    /// `sprintJumpingDiagonals`, default true.
+    pub sprint_jumping_diagonals: bool,
     /// `allowPlace`, default true. `Config::has_throwaway` is this and a block to place; the executor places nothing when it is off.
     pub allow_place: bool,
     /// `assumeSafeWalk`, default false: the player does not fall off an edge when walking, so bridging neither sneaks nor backs up.
@@ -56,8 +67,75 @@ pub struct ExecSettings {
     pub mine: MineSettings,
     /// The settings of the follow process.
     pub follow: FollowSettings,
+    pub build: BuildSettings,
+    /// The settings of the farm process.
+    pub farm: FarmSettings,
+    /// The settings of the elytra flight.
+    pub elytra: ElytraSettings,
     /// The settings of the explore process.
     pub explore: ExploreSettings,
+}
+
+/// The settings the elytra flight reads (`elytra*` of `Settings.java` at 1b8e87c). Defaults are upstream's.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ElytraSettings {
+    pub simulation_ticks: i32,
+    pub pitch_range: i32,
+    pub firework_speed: f64,
+    pub firework_setback_use_delay: i32,
+    pub minimum_avoidance: f64,
+    pub conserve_fireworks: bool,
+    pub auto_jump: bool,
+    pub nether_seed: i64,
+    pub predict_terrain: bool,
+    pub auto_swap: bool,
+    pub minimum_durability: i32,
+    pub min_fireworks_before_landing: i32,
+    pub allow_emergency_land: bool,
+    pub time_between_cache_cull_secs: i64,
+    pub cache_cull_distance: i32,
+    pub allow_land_on_nether_fortress: bool,
+    pub terms_accepted: bool,
+    pub chat_spam: bool,
+    pub allow_tight_spaces: bool,
+    pub allow_above_roof: bool,
+    pub allow_above_build_limit: bool,
+    pub long_distance_threshold: i32,
+    pub ticks_between_inventory_moves: i32,
+    pub notification_on_path_complete: bool,
+    pub disconnect_on_arrival: bool,
+}
+
+impl Default for ElytraSettings {
+    fn default() -> Self {
+        ElytraSettings {
+            simulation_ticks: 20,
+            pitch_range: 25,
+            firework_speed: 1.2,
+            firework_setback_use_delay: 15,
+            minimum_avoidance: 0.2,
+            conserve_fireworks: false,
+            auto_jump: false,
+            nether_seed: 146008555100680,
+            predict_terrain: false,
+            auto_swap: true,
+            minimum_durability: 5,
+            min_fireworks_before_landing: 5,
+            allow_emergency_land: true,
+            time_between_cache_cull_secs: 180,
+            cache_cull_distance: 5000,
+            allow_land_on_nether_fortress: false,
+            terms_accepted: false,
+            chat_spam: false,
+            allow_tight_spaces: false,
+            allow_above_roof: false,
+            allow_above_build_limit: true,
+            long_distance_threshold: 500,
+            ticks_between_inventory_moves: 1,
+            notification_on_path_complete: true,
+            disconnect_on_arrival: false,
+        }
+    }
 }
 
 /// The settings `ExploreProcess` reads. Defaults are upstream's (`Settings.java` at 1b8e87c).
@@ -90,6 +168,106 @@ pub struct FollowSettings {
     pub follow_offset_direction: f32,
     /// `followTargetMaxDistance`, default 0: entities further than this are not followed. 0 is no limit.
     pub follow_target_max_distance: i32,
+}
+
+/// The settings `FarmProcess` reads. Defaults are upstream's (`Settings.java` at 1b8e87c).
+#[derive(Clone, Debug, PartialEq)]
+pub struct FarmSettings {
+    /// `replantCrops`, default true.
+    pub replant_crops: bool,
+    /// `replantNetherWart`, default false.
+    pub replant_nether_wart: bool,
+    /// `farmWaitForGrowth`, default false.
+    pub farm_wait_for_growth: bool,
+    /// `farmMaxScanSize`, default 256.
+    pub farm_max_scan_size: i32,
+}
+
+impl Default for FarmSettings {
+    fn default() -> Self {
+        FarmSettings { replant_crops: true, replant_nether_wart: false, farm_wait_for_growth: false, farm_max_scan_size: 256 }
+    }
+}
+
+/// The settings `BuilderProcess` and the schematic wrappers read. Defaults are upstream's (`Settings.java` at 1b8e87c). Block lists hold block names as
+/// `BlockIndex` keeps them (`minecraft:` left off).
+#[derive(Clone, Debug, PartialEq)]
+pub struct BuildSettings {
+    pub build_in_layers: bool,
+    /// `mapArtMode`: only the blocks from the lowest one of each column up are built (`MapArtSchematic`).
+    pub map_art_mode: bool,
+    /// `buildOnlySelection`: only what is inside a selection is built (`SelectionSchematic`).
+    pub build_only_selection: bool,
+    pub layer_height: i32,
+    /// `layerOrder`: true builds top to bottom.
+    pub layer_order: bool,
+    pub start_at_layer: i32,
+    pub ok_if_water: bool,
+    pub ok_if_air: Vec<String>,
+    pub build_ignore_blocks: Vec<String>,
+    pub build_skip_blocks: Vec<String>,
+    pub build_ignore_existing: bool,
+    pub build_ignore_direction: bool,
+    pub build_ignore_properties: Vec<String>,
+    pub build_valid_substitutes: std::collections::HashMap<String, Vec<String>>,
+    pub build_substitutes: std::collections::HashMap<String, Vec<String>>,
+    /// `buildRepeat`, default (0, 0, 0).
+    pub build_repeat: (i32, i32, i32),
+    pub build_repeat_count: i32,
+    pub build_repeat_sneaky: bool,
+    pub incorrect_size: i32,
+    pub builder_tick_scan_radius: i32,
+    pub goal_break_from_above: bool,
+    pub break_from_above: bool,
+    pub skip_failed_layers: bool,
+    pub place_incorrect_block_penalty_multiplier: f64,
+    pub break_correct_block_penalty_multiplier: f64,
+    pub distance_trim: bool,
+    pub schematic_orientation_x: bool,
+    pub schematic_orientation_y: bool,
+    pub schematic_orientation_z: bool,
+    /// `buildSchematicMirror`: 0 none, 1 left-right, 2 front-back.
+    pub build_schematic_mirror: u8,
+    /// `buildSchematicRotation`: quarter turns clockwise.
+    pub build_schematic_rotation: usize,
+}
+
+impl Default for BuildSettings {
+    fn default() -> Self {
+        BuildSettings {
+            build_in_layers: false,
+            map_art_mode: false,
+            build_only_selection: false,
+            layer_height: 1,
+            layer_order: false,
+            start_at_layer: 0,
+            ok_if_water: false,
+            ok_if_air: vec![],
+            build_ignore_blocks: vec![],
+            build_skip_blocks: vec![],
+            build_ignore_existing: false,
+            build_ignore_direction: false,
+            build_ignore_properties: vec![],
+            build_valid_substitutes: Default::default(),
+            build_substitutes: Default::default(),
+            build_repeat: (0, 0, 0),
+            build_repeat_count: -1,
+            build_repeat_sneaky: true,
+            incorrect_size: 100,
+            builder_tick_scan_radius: 5,
+            goal_break_from_above: false,
+            break_from_above: false,
+            skip_failed_layers: false,
+            place_incorrect_block_penalty_multiplier: 2.0,
+            break_correct_block_penalty_multiplier: 10.0,
+            distance_trim: true,
+            schematic_orientation_x: false,
+            schematic_orientation_y: false,
+            schematic_orientation_z: false,
+            build_schematic_mirror: 0,
+            build_schematic_rotation: 0,
+        }
+    }
 }
 
 impl Default for FollowSettings {
@@ -172,6 +350,12 @@ impl Default for ExecSettings {
     fn default() -> Self {
         ExecSettings {
             allow_sprint: true,
+            random_looking: 0.01,
+            random_looking_113: 2.0,
+            head_hitters: false,
+            head_hitters_diagonal: true,
+            sprint_jumping: false,
+            sprint_jumping_diagonals: true,
             sprint_ascends: true,
             cost_verification_lookahead: 5,
             max_cost_increase: 10.0,
@@ -194,6 +378,9 @@ impl Default for ExecSettings {
             tool: ToolSettings::default(),
             mine: MineSettings::default(),
             follow: FollowSettings::default(),
+            build: BuildSettings::default(),
+            farm: FarmSettings::default(),
+            elytra: ElytraSettings::default(),
             explore: ExploreSettings::default(),
         }
     }

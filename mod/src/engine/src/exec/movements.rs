@@ -36,11 +36,13 @@ pub struct MoveRuntime {
     pub force_safe_mode: bool,
     /// `Movement.getValidPositions`, computed once.
     pub valid: Vec<Pos>,
+    /// `current.getPath().positions().get(current.getPosition() + 2)`, which swimming turns into early; the executor sets it each tick.
+    pub path_after: Option<Pos>,
 }
 
 impl MoveRuntime {
     pub fn new(mv: &Movement) -> MoveRuntime {
-        MoveRuntime { state: MoveState::new(), num_ticks: 0, ticks_without_placement: 0, was_the_bridge_block_always_there: true, force_safe_mode: false, valid: valid_positions(mv) }
+        MoveRuntime { state: MoveState::new(), num_ticks: 0, ticks_without_placement: 0, was_the_bridge_block_always_there: true, force_safe_mode: false, valid: valid_positions(mv), path_after: None }
     }
 
     /// `Movement.reset`:
@@ -189,12 +191,6 @@ fn move_towards<W: WorldView>(env: &Env<'_, W>, st: &mut MoveState, pos: Pos) {
     st.keys.forward = true;
 }
 
-/// Ends the movement because it needs something this version does not do.
-fn fail(st: &mut MoveState, why: MoveFailure) {
-    st.failure = Some(why);
-    st.status = MoveStatus::Failed;
-}
-
 /// The right click on a door or gate: `MovementHelper.openDoors` and the gate branch of `MovementTraverse.updateState` set a
 /// forced target at the block and `CLICK_RIGHT`. For a door the aim is the middle of the block (upstream: the middle of its collision
 /// shape, `VecUtils.calculateBlockCenter`, D15); a gate takes the rotation `RotationUtils.reachable` found.
@@ -305,6 +301,7 @@ pub fn position_to_place(mv: &Movement) -> Option<Pos> {
 /// `MovementAscend.calculateValidPositions`: `valid_positions`, by kind.
 /// `MovementDescend.calculateValidPositions`: `valid_positions`, by kind.
 /// `MovementDiagonal.calculateValidPositions`: `valid_positions`, by kind.
+/// `MovementParkour.calculateValidPositions`: `valid_positions`, by kind.
 /// `MovementDownward.calculateValidPositions`: `valid_positions`, by kind.
 /// `MovementFall.calculateValidPositions`: `valid_positions`, by kind.
 /// `MovementPillar.calculateValidPositions`: `valid_positions`, by kind.
@@ -312,7 +309,9 @@ pub fn position_to_place(mv: &Movement) -> Option<Pos> {
 pub fn valid_positions(mv: &Movement) -> Vec<Pos> {
     let (src, dest) = (mv.src, mv.dest);
     match mv.kind {
-        MovementKind::Traverse | MovementKind::Pillar | MovementKind::Downward | MovementKind::Parkour { .. } => vec![src, dest],
+        MovementKind::Traverse | MovementKind::Pillar | MovementKind::Downward => vec![src, dest],
+        // MovementParkour.calculateValidPositions: the two cells of each column from the source to the destination
+        MovementKind::Parkour { direction: d, dist, .. } => (0..=dist).flat_map(|i| (0..2).map(move |y| src.relative(d, i).above(y))).collect(),
         MovementKind::Ascend => {
             // sometimes we back up to place the block, also sprint ascends, also skip descend to straight ascend
             let prior = src.subtract(direction(mv)).above(1);
@@ -371,6 +370,7 @@ pub fn to_walk_into<W: WorldView>(mv: &Movement, ctx: &Ctx<'_, W>) -> Vec<Pos> {
 
 /// `Movement.safeToCancel()`: By kind.
 /// `Movement.safeToCancel(MovementState)`: True unless the kind says otherwise.
+/// `MovementParkour.safeToCancel`: not while the jump is running.
 /// `MovementTraverse.safeToCancel`:
 /// `MovementAscend.safeToCancel`: not once a block had to be placed.
 /// `MovementFall.safeToCancel`:
@@ -385,6 +385,8 @@ pub fn safe_to_cancel<W: WorldView>(mv: &Movement, rt: &MoveRuntime, env: &Env<'
         MovementKind::Diagonal => diagonal_safe_to_cancel(mv, env),
         // MovementFall.safeToCancel
         MovementKind::Fall => env.p.feet() == mv.src || !running,
+        // MovementParkour.safeToCancel: since we don't really know anything about momentum, it can only be cancelled on the 0th tick
+        MovementKind::Parkour { .. } => !running,
         _ => true,
     }
 }
@@ -538,12 +540,19 @@ pub fn update<W: WorldView>(mv: &Movement, rt: &mut MoveRuntime, env: &Env<'_, W
     update_state(mv, rt, env);
     let feet = env.p.feet();
     if env.is_liquid(feet) || env.p.in_water {
-        if env.ctx.cfg.allow_swimming && env.p.in_water {
-            // upstream: shouldSwim, holdWaterline and preTurnIntoTheBend
-            fail(&mut rt.state, MoveFailure::Swimming);
+        if should_swim(rt, env) {
+            // sprint is what enters and keeps the swim state
+            rt.state.keys.sprint = true;
+            if rt.state.status == MoveStatus::Running && env.p.swimming && !env.p.on_ground {
+                hold_waterline(mv, rt, env);
+                pre_turn_into_the_bend(mv, rt, env);
+            } else if !env.p.swimming && env.p.on_ground && env.p.y < mv.dest.y as f64 + 0.6 {
+                // swim state hasn't latched yet and we're on the bottom: the old bob, for one tick
+                rt.state.keys.jump = true;
+            }
         } else {
             if env.ctx.cfg.allow_swimming && env.p.swimming {
-                // standing up to breathe
+                // standing up to breathe (see `should_swim`)
                 rt.state.keys.sprint = false;
             }
             if env.p.y < mv.dest.y as f64 + 0.6 {
@@ -578,6 +587,109 @@ pub fn update<W: WorldView>(mv: &Movement, rt: &mut MoveRuntime, env: &Env<'_, W
     rt.state.status
 }
 
+/// Where the feet sit below the water surface while swimming along it (`Movement.WATERLINE_DEPTH`).
+const WATERLINE_DEPTH: f64 = 0.15;
+/// How far above a destination's block the feet aim when that would be higher than the waterline (`Movement.DEST_CLEARANCE`).
+const DEST_CLEARANCE: f64 = 0.3;
+/// Air ticks at which a swimmer crawling along the bottom of shallow water stands up to breathe (`Movement.SURFACE_AT_AIR`).
+const SURFACE_AT_AIR: i32 = 100;
+const SWIM_JUMP_BOOST: f64 = 0.04;
+const SWIM_PULL: f64 = 0.06;
+const SWIM_PULL_STEEP: f64 = 0.085;
+const SWIM_STEEP_LOOK: f64 = -0.2;
+const WATER_DRAG_Y: f64 = 0.8;
+const WATERLINE_GAIN: f64 = 0.3;
+const WATERLINE_DAMPING: f64 = 0.9;
+const WATER_COAST_TICKS: f64 = 5.0;
+
+/// `Movement.shouldSwim`: swimming is only on the table when we are in water, sprinting is allowed, and we have the hunger to sprint.
+fn should_swim<W: WorldView>(rt: &MoveRuntime, env: &Env<'_, W>) -> bool {
+    if !env.ctx.cfg.allow_swimming || !env.p.in_water || !env.set.allow_sprint || env.p.food_level <= 6 {
+        return false;
+    }
+    if rt.state.status == MoveStatus::Prepping {
+        // something's in the way and prepared() is mining it: stand up instead
+        return false;
+    }
+    if !env.p.on_ground {
+        // floating: holdWaterline keeps the eye out, so air is never a problem out here
+        return true;
+    }
+    // shallow water: crawl until the air runs low, then stand up, and stay standing until it's full
+    if env.p.under_water {
+        return env.p.air_supply >= SURFACE_AT_AIR;
+    }
+    env.p.swimming || env.p.air_supply >= env.p.max_air_supply
+}
+
+/// `Movement.holdWaterline`: sit exactly on the waterline while swimming, head in the air, body in the water. Pitch is the throttle with jump held.
+fn hold_waterline<W: WorldView>(mv: &Movement, rt: &mut MoveRuntime, env: &Env<'_, W>) {
+    let feet_y = env.p.y;
+    let surface_y = feet_y + env.p.water_height;
+    // the waterline, unless the movement is taking us higher (climbing out onto land)
+    let target_y = (surface_y - WATERLINE_DEPTH).max(f64::from(mv.dest.y) + DEST_CLEARANCE);
+    let wanted = WATERLINE_GAIN * (target_y - feet_y) - WATERLINE_DAMPING * env.p.vy;
+    let mut pitch = pitch_for_swim_velocity(wanted);
+    if pitch == env.p.pitch {
+        // same convention as RotationUtils.reachable: equal to the current pitch means "don't care"
+        pitch += 0.0001;
+    }
+    if let Some(t) = rt.state.target {
+        rt.state.target = Some(Target { rotation: t.rotation.with_pitch(pitch), force: false });
+    }
+    rt.state.keys.jump = true;
+}
+
+/// `Movement.preTurnIntoTheBend`: water momentum coasts past a bend, so aim at the block after the corner once the coast would reach it.
+fn pre_turn_into_the_bend<W: WorldView>(mv: &Movement, rt: &mut MoveRuntime, env: &Env<'_, W>) {
+    let (src, dest) = (mv.src, mv.dest);
+    if !is_water(&env.get(dest)) {
+        // climbing out onto land wants the speed
+        return;
+    }
+    if dest.x == src.x && dest.z == src.z {
+        // vertical (pillar, downward), no corner in the horizontal plane
+        return;
+    }
+    let Some(next) = rt.path_after else {
+        return; // path is over, nothing to aim the early turn at
+    };
+    let (ax, az) = (f64::from(dest.x - src.x), f64::from(dest.z - src.z));
+    let (bx, bz) = (f64::from(next.x - dest.x), f64::from(next.z - dest.z));
+    if bx == 0.0 && bz == 0.0 {
+        return; // next leg is vertical (a descend), no corner to cut either
+    }
+    if ax * bx + az * bz >= 0.99 * ax.hypot(az) * bx.hypot(bz) {
+        return; // straight chains share their heading exactly, anything else is a corner
+    }
+    let speed = env.p.vx.hypot(env.p.vz);
+    let dist = (f64::from(dest.x) + 0.5 - env.p.x).hypot(f64::from(dest.z) + 0.5 - env.p.z);
+    if dist < speed * WATER_COAST_TICKS {
+        let yaw = calc_rotation_from_vec3d(env.p.head(), block_pos_center(next), env.p.rotations()).yaw;
+        if let Some(t) = rt.state.target {
+            rt.state.target = Some(Target { rotation: Rotation::new(yaw, t.rotation.pitch), force: false });
+        }
+    }
+}
+
+/// `Movement.pitchForSwimVelocity`: the pitch that, with jump held, makes vanilla settle at the given vertical speed.
+pub(crate) fn pitch_for_swim_velocity(velocity: f64) -> f32 {
+    let mut look = look_for_swim_velocity(velocity, SWIM_PULL);
+    if look < SWIM_STEEP_LOOK {
+        // the stronger pull kicks in past this look, so the map is piecewise
+        look = SWIM_STEEP_LOOK.min(look_for_swim_velocity(velocity, SWIM_PULL_STEEP));
+    }
+    look = look.clamp(-1.0, 1.0);
+    // look vector y is -sin(pitch)
+    (-look.asin().to_degrees()) as f32
+}
+
+/// `Movement.lookForSwimVelocity`: steady state of `v = drag * ((1 - pull) * (v + boost) + pull * look)`, solved for look.
+fn look_for_swim_velocity(velocity: f64, pull: f64) -> f64 {
+    let carry = WATER_DRAG_Y * (1.0 - pull);
+    (velocity * (1.0 - carry) - carry * SWIM_JUMP_BOOST) / (WATER_DRAG_Y * pull)
+}
+
 /// `updateState` of each movement.
 fn update_state<W: WorldView>(mv: &Movement, rt: &mut MoveRuntime, env: &Env<'_, W>) {
     match mv.kind {
@@ -588,9 +700,76 @@ fn update_state<W: WorldView>(mv: &Movement, rt: &mut MoveRuntime, env: &Env<'_,
         MovementKind::Fall => fall(mv, rt, env),
         MovementKind::Pillar => pillar(mv, rt, env),
         MovementKind::Downward => downward(mv, rt, env),
-        MovementKind::Parkour { .. } => {
-            base_update_state(mv, rt, env);
-            fail(&mut rt.state, MoveFailure::Parkour);
+        MovementKind::Parkour { direction, dist, ascend } => parkour(mv, rt, env, direction, dist, ascend),
+    }
+}
+
+/// `MovementParkour.updateState`: sprints up to the edge, jumps from the source (or a block before it), and lands. For a 2 block gap the jump waits until the player
+/// is at least 0.7 from the middle of the source, so the jump is not too early.
+fn parkour<W: WorldView>(mv: &Movement, rt: &mut MoveRuntime, env: &Env<'_, W>, direction: Direction, dist: i32, ascend: bool) {
+    let (src, dest) = (mv.src, mv.dest);
+    base_update_state(mv, rt, env);
+    if rt.state.status != MoveStatus::Running {
+        return;
+    }
+    let feet = env.p.feet();
+    if feet.y < src.y {
+        // we have fallen
+        rt.state.status = MoveStatus::Unreachable;
+        return;
+    }
+    let st = &mut rt.state;
+    if !open_doors(env, st, src, src.relative(direction, 1)) {
+        return;
+    }
+    if dist >= 4 || ascend {
+        st.keys.sprint = true;
+    }
+    if env.ctx.cfg.allow_walk_on_magma && env.get(feet.below(1)).block == Block::MagmaBlock {
+        st.keys.sneak = true;
+    }
+
+    move_towards(env, st, dest);
+    if feet == dest {
+        let d = env.get(dest).block;
+        if d == Block::Vine || d == Block::Ladder {
+            // it physically hurt me to add support for parkour jumping onto a vine, but i did it anyway
+            st.status = MoveStatus::Success;
+            return;
+        }
+        if env.p.y - f64::from(feet.y) < 0.094 {
+            // lilypads
+            st.status = MoveStatus::Success;
+        }
+    } else if feet != src {
+        if feet == src.relative(direction, 1) || env.p.y - f64::from(src.y) > 0.0001 {
+            if env.set.allow_place // see PR #3775
+                && crate::inventory::has_generic_throwaway(env.inv, &env.set.tool.acceptable_throwaway_items)
+                && !env.can_walk_on(dest.below(1))
+                && !env.p.on_ground
+                && attempt_to_place_a_block(env, st, dest.below(1), true, false) == PlaceResult::ReadyToPlace
+            {
+                // go in the opposite order to check DOWN before all horizontals -- down is preferable because you don't have to look to the side while in midair, which could mess up the trajectory
+                st.keys.click_right = true;
+            }
+            // prevent jumping too late by checking for ascend
+            if dist == 3 && !ascend {
+                // this is a 2 block gap, dest = src + direction * 3
+                let x_diff = (f64::from(src.x) + 0.5) - env.p.x;
+                let z_diff = (f64::from(src.z) + 0.5) - env.p.z;
+                let dist_from_start = x_diff.abs().max(z_diff.abs());
+                if dist_from_start < 0.7 {
+                    return;
+                }
+            }
+            st.keys.jump = true;
+        } else if feet != dest.relative(direction, -1) {
+            st.keys.sprint = false;
+            if feet == src.relative(direction, -1) {
+                move_towards(env, st, src);
+            } else {
+                move_towards(env, st, src.relative(direction, -1));
+            }
         }
     }
 }

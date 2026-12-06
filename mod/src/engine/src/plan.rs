@@ -10,7 +10,10 @@ use crate::pos::Pos;
 use crate::search::{AStarPathFinder, Avoidance, Favoring, Path};
 use crate::world::WorldView;
 
-/// The position of a goal that has one to draw, which is upstream's `IGoalRenderPos`: the goals with a single block as target.
+/// `GoalBlock.getGoalPos`:
+/// `GoalGetToBlock.getGoalPos`:
+/// `GoalNear.getGoalPos`:
+/// `GoalTwoBlocks.getGoalPos`: the position of a goal that has one to draw, which is upstream's `IGoalRenderPos`: the goals with a single block as target.
 pub fn goal_render_pos(goal: &Goal) -> Option<Pos> {
     match goal {
         Goal::Block { x, y, z } | Goal::TwoBlocks { x, y, z } | Goal::GetToBlock { x, y, z } | Goal::Near { x, y, z, .. } => Some(Pos::new(*x, *y, *z)),

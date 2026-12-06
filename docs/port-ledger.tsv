@@ -1,6 +1,10 @@
 class	method	status	commit	hash	covered_by	note
 AStarPathFinder	<init>	redesign	1b8e87c	6c63beb1dc416301		`AStarPathFinder::new`. The finder holds the context, the favoring and a node arena.
 AStarPathFinder	calculate0	port	1b8e87c	ff1cb876659fb955	search-compare	The limits are the caller's: a node cap, a clock closure and a cancel flag. slowPath, the printing and the debug log are dropped. A bad cost, destination or heuristic is a `SearchError`.
+AbstractMask	<init>	redesign	1b8e87c	a494b2c5245a3a80		Folded into the Rust type (fields of the struct).
+AbstractMask	heightY	redesign	1b8e87c	e2e814e9f77a7abe		Folded into the Rust type (fields of the struct).
+AbstractMask	lengthZ	redesign	1b8e87c	08dd17c425cb0a04		Folded into the Rust type (fields of the struct).
+AbstractMask	widthX	redesign	1b8e87c	5c7b139ea56c6f94		Folded into the Rust type (fields of the struct).
 AbstractNodeCostSearch	<init>	redesign	1b8e87c	186065221c2d7af3		`AStarPathFinder::new`. The cell map is a std HashMap of 16 x 8 x 16 cells; the sizes and load factor settings are not used.
 AbstractNodeCostSearch	bestPathSoFar	port	1b8e87c	f273828c8cc02918	search-compare	
 AbstractNodeCostSearch	bestSoFar	port	1b8e87c	9a46f85941037245	search-compare	Printing and logging dropped. Path costs are read from the nodes at the time.
@@ -14,6 +18,11 @@ AbstractNodeCostSearch	getStart	port	1b8e87c	106a4659193ca569	search-compare
 AbstractNodeCostSearch	isFinished	port	1b8e87c	c6335fd30a6ac66c	search-compare	
 AbstractNodeCostSearch	mapSize	port	1b8e87c	3d8c1eefa89c140c	search-compare	
 AbstractNodeCostSearch	pathToMostRecentNodeConsidered	port	1b8e87c	0520764f85fc79bb	search-compare	
+AbstractSchematic	<init>()	redesign	1b8e87c	5da526c1636de843		Folded into the Rust type (fields of the struct).
+AbstractSchematic	<init>(int,int,int)	redesign	1b8e87c	917c5f288def6a46		Folded into the Rust type (fields of the struct).
+AbstractSchematic	heightY	redesign	1b8e87c	0f0bfd5af577c2bb		Folded into the Rust type (fields of the struct).
+AbstractSchematic	lengthZ	redesign	1b8e87c	e7e786ff5919182c		Folded into the Rust type (fields of the struct).
+AbstractSchematic	widthX	redesign	1b8e87c	d26de1e5aef01516		Folded into the Rust type (fields of the struct).
 ActionCosts	distanceToTicks	port	1b8e87c	66539f392ef9e3df	cost-compare	
 ActionCosts	generateFallNBlocksCost	port	1b8e87c	0a9e50921b3c966b	cost-compare	Built once and cached in a OnceLock.
 ActionCosts	oldFormula	drop	1b8e87c	0dbc7f355b38467b		Unused in upstream main code; only a formula kept for reference.
@@ -23,6 +32,15 @@ Avoidance	<init>(int,int,int,double,int)	redesign	1b8e87c	ab2bcc4ba12084ab		`Avo
 Avoidance	applySpherical	port	1b8e87c	1346212a473546f4	search-compare	
 Avoidance	coefficient	port	1b8e87c	6c85fd6056604052	search-compare	
 Avoidance	create	port	1b8e87c	c35bf90560618381	search-compare	Takes the spawner and mob positions. Which mobs count (spiders by light, piglins by anger, endermen by stare) and the spawner lookup are the glue's job, at S4.
+BaritoneRegion	<init>	drop	1b8e87c	6988e8d63513bf6a		Not needed: no native library, no region files, no debug drawing (docs/deviations.md D48).
+BaritoneRegion	dimensionOf	drop	1b8e87c	78b25d34bde0056f		Not needed: no native library, no region files, no debug drawing (docs/deviations.md D48).
+BaritoneRegion	get2Bits	drop	1b8e87c	459fa44bd1fd5298		Not needed: no native library, no region files, no debug drawing (docs/deviations.md D48).
+BaritoneRegion	load	drop	1b8e87c	0a65146de1da0908		Not needed: no native library, no region files, no debug drawing (docs/deviations.md D48).
+BaritoneRegion	parse	drop	1b8e87c	0038b34d68c57495		Not needed: no native library, no region files, no debug drawing (docs/deviations.md D48).
+BaritoneRegion	parseChunk	drop	1b8e87c	2eb99ffc0acddeb4		Not needed: no native library, no region files, no debug drawing (docs/deviations.md D48).
+BaritoneRegion	positionIndex	drop	1b8e87c	a435de1f39313888		Not needed: no native library, no region files, no debug drawing (docs/deviations.md D48).
+BaritoneRegion	regionFile	drop	1b8e87c	bd0c140e556e39f0		Not needed: no native library, no region files, no debug drawing (docs/deviations.md D48).
+BaritoneRegion.ChunkSink	accept	drop	1b8e87c	388543e334f3348b		Not needed: no native library, no region files, no debug drawing (docs/deviations.md D48).
 BetterWorldBorder	<init>	redesign	1b8e87c	c801738720d0b7d9	cost-compare	`Border` holds the limits.
 BetterWorldBorder	canPlaceAt	port	1b8e87c	40bebb2ed52c7b25	cost-compare	
 BetterWorldBorder	entirelyContains	port	1b8e87c	020955157dc84691		`x + 1` wraps as int before the comparison.
@@ -34,6 +52,17 @@ BinaryHeapOpenSet	removeLowest	port	1b8e87c	4cc67b3e28f567da	search-compare	An e
 BinaryHeapOpenSet	siftUp	port	1b8e87c	e55f80167b7a8549	search-compare	
 BinaryHeapOpenSet	size	port	1b8e87c	22996621ae0759a4	search-compare	
 BinaryHeapOpenSet	update	port	1b8e87c	98fbae3ac199902a	search-compare	
+BinaryOperatorMask	<init>	redesign	1b8e87c	b57db49f36b10049		`schematic/mask.rs`: one `StaticMask` enum.
+BinaryOperatorMask	partOfMask(Mask,int,int,int,BlockState)	redesign	1b8e87c	d23d11395f3de193	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+BinaryOperatorMask	partOfMask(int,int,int,BlockState)	redesign	1b8e87c	e5272408f7b79b71	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+BinaryOperatorMask.Static	<init>	redesign	1b8e87c	3f40fa926c7cc65f		`schematic/mask.rs`: one `StaticMask` enum.
+BinaryOperatorMask.Static	partOfMask(StaticMask,int,int,int)	redesign	1b8e87c	65e7825788c1a00d	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+BinaryOperatorMask.Static	partOfMask(int,int,int)	redesign	1b8e87c	20947b71e1602b36	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+BlacklistCommand	<init>	drop	1b8e87c	7d26a6e4240d1e35		Commands are matched by name in the glue.
+BlacklistCommand	execute	redesign	1b8e87c	ec4ff541f574a35c		`Pathing::blacklist_closest` and the glue (`cmd_blacklist`).
+BlacklistCommand	getLongDesc	drop	1b8e87c	061d5b24dc2e7cdf		The help text is the glue's own, short.
+BlacklistCommand	getShortDesc	drop	1b8e87c	bd6d9b7974198607		The help text is the glue's own, short.
+BlacklistCommand	tabComplete	drop	1b8e87c	076dd37ff5c01abe		Takes no arguments.
 BlockOptionalMeta	<init>(Block)	redesign	1b8e87c	4dabdf8f70b54ac3		`BlockOptionalMeta::from_block`. The glue gives the blocks in a `BlockIndex`.
 BlockOptionalMeta	<init>(String)	redesign	1b8e87c	a9144cfbb6496976		`BlockOptionalMeta::parse`. Same pattern and same texts for an invalid selector, name or pair; an unknown property is a message instead of a `NullPointerException` (D37).
 BlockOptionalMeta	castToIProperty	drop	1b8e87c	ea4f92941a53fc83		Java generics.
@@ -68,20 +97,92 @@ BlockOptionalMetaLookup	has(Block)	port	1b8e87c	a33beb0435c59a31		By name.
 BlockOptionalMetaLookup	has(BlockState)	port	1b8e87c	ca11d5933ad0f455		By state id.
 BlockOptionalMetaLookup	has(ItemStack)	port	1b8e87c	65304dc4f5f5809a		By item path.
 BlockOptionalMetaLookup	toString	port	1b8e87c	eaf8231c6193edeb		`Display`.
-BlockStateInterface	<init>(BetterWorldBorder,int,int)	missing	1b8e87c	1eda20ba48aae6ec		
-BlockStateInterface	<init>(IPlayerContext)	missing	1b8e87c	0539aaf67088d815		
-BlockStateInterface	<init>(IPlayerContext,boolean)	missing	1b8e87c	527c461524f246fa		
-BlockStateInterface	claimCache	missing	1b8e87c	c485ff16a60c6292		
-BlockStateInterface	get	missing	1b8e87c	4684538a73125906		
-BlockStateInterface	get0(BlockPos)	missing	1b8e87c	cfa53512fd84bce6		
-BlockStateInterface	get0(int,int,int)	missing	1b8e87c	4e908620206a7c99		
-BlockStateInterface	getBlock	missing	1b8e87c	03bdbff6f1a0ed4e		
-BlockStateInterface	getFromChunk(LevelChunk,int,int,int)	missing	1b8e87c	958980b714941679		
-BlockStateInterface	getFromChunk(LevelChunkSection[],int,int,int)	missing	1b8e87c	432785696527061b		
+BlockStateInterface	<init>(BetterWorldBorder,int,int)	redesign	1b8e87c	1eda20ba48aae6ec		Redesigned: the engine reads blocks through `WorldView` and the movements through `Ctx` (`movement/helper.rs`); the per-tick chunk cache is the glue snapshot.
+BlockStateInterface	<init>(IPlayerContext)	redesign	1b8e87c	0539aaf67088d815		Redesigned: the engine reads blocks through `WorldView` and the movements through `Ctx` (`movement/helper.rs`); the per-tick chunk cache is the glue snapshot.
+BlockStateInterface	<init>(IPlayerContext,boolean)	redesign	1b8e87c	527c461524f246fa		Redesigned: the engine reads blocks through `WorldView` and the movements through `Ctx` (`movement/helper.rs`); the per-tick chunk cache is the glue snapshot.
+BlockStateInterface	claimCache	redesign	1b8e87c	c485ff16a60c6292		Redesigned: the engine reads blocks through `WorldView` and the movements through `Ctx` (`movement/helper.rs`); the per-tick chunk cache is the glue snapshot.
+BlockStateInterface	get	redesign	1b8e87c	4684538a73125906		Redesigned: the engine reads blocks through `WorldView` and the movements through `Ctx` (`movement/helper.rs`); the per-tick chunk cache is the glue snapshot.
+BlockStateInterface	get0(BlockPos)	redesign	1b8e87c	cfa53512fd84bce6		Redesigned: the engine reads blocks through `WorldView` and the movements through `Ctx` (`movement/helper.rs`); the per-tick chunk cache is the glue snapshot.
+BlockStateInterface	get0(int,int,int)	redesign	1b8e87c	4e908620206a7c99		Redesigned: the engine reads blocks through `WorldView` and the movements through `Ctx` (`movement/helper.rs`); the per-tick chunk cache is the glue snapshot.
+BlockStateInterface	getBlock	redesign	1b8e87c	03bdbff6f1a0ed4e		Redesigned: the engine reads blocks through `WorldView` and the movements through `Ctx` (`movement/helper.rs`); the per-tick chunk cache is the glue snapshot.
+BlockStateInterface	getFromChunk(LevelChunk,int,int,int)	redesign	1b8e87c	958980b714941679		Redesigned: the engine reads blocks through `WorldView` and the movements through `Ctx` (`movement/helper.rs`); the per-tick chunk cache is the glue snapshot.
+BlockStateInterface	getFromChunk(LevelChunkSection[],int,int,int)	redesign	1b8e87c	432785696527061b		Redesigned: the engine reads blocks through `WorldView` and the movements through `Ctx` (`movement/helper.rs`); the per-tick chunk cache is the glue snapshot.
 BlockStateInterface	getUncached	redesign	1b8e87c	2077484bf5878c40		`cache::view::WithCache::state_id`: a loaded chunk first, then the cached region, then the live answer (air). `pathThroughCachedOnly` is `cached_only` there, not a setting.
 BlockStateInterface	isLoaded	redesign	1b8e87c	cea78bc4c6b82cb7		`cache::view::WithCache::is_loaded`: loaded, or held by the cache.
-BlockStateInterface	releaseCache	missing	1b8e87c	57e630960605fef8		
+BlockStateInterface	releaseCache	redesign	1b8e87c	57e630960605fef8		Redesigned: the engine reads blocks through `WorldView` and the movements through `Ctx` (`movement/helper.rs`); the per-tick chunk cache is the glue snapshot.
 BlockStateInterface	worldContainsLoadedChunk	redesign	1b8e87c	9a51597ac6b0d5b9	cost-compare	`WorldView::contains_loaded_chunk`; S4 connects it to the live world.
+BlockStateOctreeInterface	<init>	redesign	1b8e87c	46f15652ef7e30b5	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+BlockStateOctreeInterface	get0	redesign	1b8e87c	433bc36189abc732	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+BuildLimitPathFinder	<init>	redesign	1b8e87c	e06cc1f39aaf4e04	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+BuildLimitPathFinder	blockingPathFind	redesign	1b8e87c	25f3e853dc889341	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+BuildLimitPathFinder	generateDirectPath	redesign	1b8e87c	e047a5e7bf87aa2d	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+BuildLimitPathFinder	generateTransitionDown	redesign	1b8e87c	262145d9c2ebf777	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+BuildLimitPathFinder	generateTransitionUp	redesign	1b8e87c	a446261ba0e95f05	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+BuildLimitPathFinder	incompletePathfind	redesign	1b8e87c	7d562b793733eb64	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+BuildLimitPathFinder	isSkyClear	redesign	1b8e87c	125107842d60f7a0	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+BuildLimitPathFinder	pathFindAsync	redesign	1b8e87c	2b52fad970222ac2	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+BuilderProcess	<init>	redesign	1b8e87c	9617b89b056fb893		`BuilderProcess::new`; the block index comes from the glue (`set_index`).
+BuilderProcess	aabbSideMultipliers	port	1b8e87c	f2ce9d93222c7e93	unit tests	`process/build.rs`.
+BuilderProcess	applyMapArtAndSelection	port	1b8e87c	a5e8d4db431b3c6d		Map art and selections are not ported yet.
+BuilderProcess	approxPlaceable	redesign	1b8e87c	254c7ea694b38d2f		`approx_placeable`: the state an item would place comes from the placement model (D45).
+BuilderProcess	assemble(BuilderCalculationContext,List)	port	1b8e87c	66e165a6cf3f0f73	unit tests	`process/build.rs`.
+BuilderProcess	assemble(BuilderCalculationContext,List,boolean)	port	1b8e87c	37271193ca10fa23	unit tests	`process/build.rs`.
+BuilderProcess	breakGoal	port	1b8e87c	25b8c4094a60cb68	unit tests	`process/build.rs`.
+BuilderProcess	build(String,File,Vec3i)	port	1b8e87c	942bff763f6a1c30		File formats are not ported yet.
+BuilderProcess	build(String,ISchematic,Vec3i)	port	1b8e87c	19e3491cf4b5e845	unit tests	`process/build.rs`.
+BuilderProcess	buildOpenLitematic	drop	1b8e87c	06a2a69862546f07		Litematica is not part of this game.
+BuilderProcess	buildOpenSchematic	drop	1b8e87c	6558ce01d927daf6		Schematica is not part of this game.
+BuilderProcess	clearArea	port	1b8e87c	aa7cf65b3719f1c3	unit tests	`process/build.rs`.
+BuilderProcess	containsBlockState	port	1b8e87c	b7de3072ca2d3a50	unit tests	`process/build.rs`.
+BuilderProcess	displayName0	port	1b8e87c	8de2a25ac5d25b94	unit tests	`process/build.rs`.
+BuilderProcess	fullRecalc	port	1b8e87c	ccd744815e6bee88	unit tests	`process/build.rs`.
+BuilderProcess	getApproxPlaceable	redesign	1b8e87c	bd19437bb08c05a0		The process keeps `approx` itself.
+BuilderProcess	getMaxLayer	drop	1b8e87c	8266d570c7bb9dca		Only the Schematica renderer reads it.
+BuilderProcess	getMinLayer	drop	1b8e87c	732133b3352d18d7		Only the Schematica renderer reads it.
+BuilderProcess	hasAnyItemThatWouldPlace	port	1b8e87c	8b44c08f00c0dd85	unit tests	`process/build.rs`.
+BuilderProcess	isActive	port	1b8e87c	1d508af44568d058	unit tests	`process/build.rs`.
+BuilderProcess	isPaused	port	1b8e87c	5bedbc48c4f7bb2c	unit tests	`process/build.rs`.
+BuilderProcess	onLostControl	port	1b8e87c	6164a65855cbc4cc	unit tests	`process/build.rs`.
+BuilderProcess	onTick(boolean,boolean)	port	1b8e87c	dd0cfc7cbbb575b2	unit tests	`process/build.rs`.
+BuilderProcess	onTick(boolean,boolean,int)	port	1b8e87c	874044469463a255	unit tests	`process/build.rs`.
+BuilderProcess	pause	port	1b8e87c	85da57133b4422b4	unit tests	`process/build.rs`.
+BuilderProcess	placeAt	port	1b8e87c	14ccd750844c896f	unit tests	`process/build.rs`.
+BuilderProcess	placementGoal	port	1b8e87c	9a441bf8a6db061b	unit tests	`process/build.rs`.
+BuilderProcess	placementPlausible	redesign	1b8e87c	2403dca9fc49f703		`placement_plausible`: only the player's box is asked, not other entities (D45).
+BuilderProcess	possibleToPlace	port	1b8e87c	d48333852ed36513	unit tests	`process/build.rs`.
+BuilderProcess	recalc	port	1b8e87c	8a190730dcf78120	unit tests	`process/build.rs`.
+BuilderProcess	recalcNearby	port	1b8e87c	e70e67e635548338	unit tests	`process/build.rs`.
+BuilderProcess	resume	port	1b8e87c	50c36925819c59d0	unit tests	`process/build.rs`.
+BuilderProcess	sameBlockstate	port	1b8e87c	7f8ab164a089ca74	unit tests	`process/build.rs`.
+BuilderProcess	searchForPlacables	port	1b8e87c	15fbeb604f4295f4	unit tests	`process/build.rs`.
+BuilderProcess	toBreakNearPlayer	port	1b8e87c	8b89fe4397f97f99	unit tests	`process/build.rs`.
+BuilderProcess	trim	port	1b8e87c	2140d5446d78d26d	unit tests	`process/build.rs`.
+BuilderProcess	valid	port	1b8e87c	6d2f52247aac1fab	unit tests	`process/build.rs`.
+BuilderProcess.BuilderCalculationContext	<init>	redesign	1b8e87c	0a1e8c086d26e99c		`Bcc` with the `CostHooks` trait; the constructor is `patch_config`.
+BuilderProcess.BuilderCalculationContext	breakCostMultiplierAt	port	1b8e87c	c7d0007729d37d7d	unit tests	`Bcc` implements `CostHooks`.
+BuilderProcess.BuilderCalculationContext	costOfPlacingAt	port	1b8e87c	bdf825cfec67525d	unit tests	`Bcc` implements `CostHooks`.
+BuilderProcess.BuilderCalculationContext	getSchematic	port	1b8e87c	6e346dbcf8879fd6	unit tests	`Bcc` implements `CostHooks`.
+BuilderProcess.GoalAdjacent	<init>	drop	1b8e87c	d28b055fb4978aa9		Dropped as for the other goals: the variant of `Goal` derives equality; no hash or string.
+BuilderProcess.GoalAdjacent	equals	drop	1b8e87c	e653ce6636a6333f		Dropped as for the other goals: the variant of `Goal` derives equality; no hash or string.
+BuilderProcess.GoalAdjacent	hashCode	drop	1b8e87c	723150be834fa728		Dropped as for the other goals: the variant of `Goal` derives equality; no hash or string.
+BuilderProcess.GoalAdjacent	heuristic	port	1b8e87c	d964173f7eebf49e	unit tests	A variant of `Goal` (`goals.rs`).
+BuilderProcess.GoalAdjacent	isInGoal	port	1b8e87c	ef5e612fe00247dc	unit tests	A variant of `Goal` (`goals.rs`).
+BuilderProcess.GoalAdjacent	toString	drop	1b8e87c	e6fef32dc5b2fa12		Dropped as for the other goals: the variant of `Goal` derives equality; no hash or string.
+BuilderProcess.GoalBreak	<init>	drop	1b8e87c	466b8993e1a5ca7c		Dropped as for the other goals: the variant of `Goal` derives equality; no hash or string.
+BuilderProcess.GoalBreak	hashCode	drop	1b8e87c	c4f4a23af2ab469e		Dropped as for the other goals: the variant of `Goal` derives equality; no hash or string.
+BuilderProcess.GoalBreak	isInGoal	port	1b8e87c	9a4f83ca1c98811c	unit tests	A variant of `Goal` (`goals.rs`).
+BuilderProcess.GoalBreak	toString	drop	1b8e87c	cf0aeeee4e7f38ae		Dropped as for the other goals: the variant of `Goal` derives equality; no hash or string.
+BuilderProcess.GoalPlace	<init>	drop	1b8e87c	170fad1a2a04e94e		Dropped as for the other goals: the variant of `Goal` derives equality; no hash or string.
+BuilderProcess.GoalPlace	hashCode	drop	1b8e87c	a9c047726a8cd05d		Dropped as for the other goals: the variant of `Goal` derives equality; no hash or string.
+BuilderProcess.GoalPlace	heuristic	port	1b8e87c	d964173f7eebf49e	unit tests	A variant of `Goal` (`goals.rs`).
+BuilderProcess.GoalPlace	toString	drop	1b8e87c	8d81ee576d2c0d51		Dropped as for the other goals: the variant of `Goal` derives equality; no hash or string.
+BuilderProcess.JankyGoalComposite	<init>	drop	1b8e87c	3d48df4607543e4b		Dropped as for the other goals: the variant of `Goal` derives equality; no hash or string.
+BuilderProcess.JankyGoalComposite	equals	drop	1b8e87c	19c6089f994166a1		Dropped as for the other goals: the variant of `Goal` derives equality; no hash or string.
+BuilderProcess.JankyGoalComposite	hashCode	drop	1b8e87c	02a971148792b969		Dropped as for the other goals: the variant of `Goal` derives equality; no hash or string.
+BuilderProcess.JankyGoalComposite	heuristic	port	1b8e87c	3bb6584717db16ab	unit tests	A variant of `Goal` (`goals.rs`).
+BuilderProcess.JankyGoalComposite	isInGoal	port	1b8e87c	51f509d7cdacae6b	unit tests	A variant of `Goal` (`goals.rs`).
+BuilderProcess.JankyGoalComposite	toString	drop	1b8e87c	c13856a57a2e5861		Dropped as for the other goals: the variant of `Goal` derives equality; no hash or string.
+BuilderProcess.Placement	<init>	redesign	1b8e87c	d83454861bf6e9d7		`Placement` struct in `process/build.rs`.
 CacheFiles	<init>	drop	1b8e87c	abf1c65f1e3327c6		Static class.
 CacheFiles	moveIntoPlace	port	1b8e87c	bf17c50a6cb47f23		`CachedWorld::save_region`: the temporary file is renamed over the old one; `std::fs::rename` replaces atomically on the file systems the game runs on.
 CachedChunk	<init>	redesign	1b8e87c	eb24195f9a2d5dfa		`cache::chunk::CachedChunk::new`. Takes the dimension; the special blocks are keyed by the Y they are looked up with (D1). A block name the game does not know is an error, as `stringToBlockRequired` throws.
@@ -128,27 +229,66 @@ CachedWorld	tryLoadFromDisk	port	1b8e87c	766e71d0611b41f8		`CachedWorld::try_loa
 CachedWorld	tryLoadFromDiskAsync	port	1b8e87c	ede917a9fb6ad660		`CachedWorld::try_load_from_disk_async`: a thread per region read, one at a time per region (`pendingLoads`), where upstream uses its executor.
 CachedWorld	updateCachedChunk	port	1b8e87c	c75e3dd6a2acf8fe		`CachedWorld::update_cached_chunk`.
 CachedWorld.PackerThread	run	port	1b8e87c	ce55a3cfc29553ad		`cache::worker::packer`: the oldest chunks are dropped when the queue is over `chunkPackerQueueMaxSize`; a panic in one pack does not stop the thread.
-CalculationContext	<init>(IBaritone)	missing	1b8e87c	f791e3815f131fcf		
-CalculationContext	<init>(IBaritone,boolean)	missing	1b8e87c	2871e2e611c1dbf6		
+CalculationContext	<init>(IBaritone)	redesign	1b8e87c	f791e3815f131fcf		Redesigned as `Ctx` and `CostHooks` (`movement/helper.rs`), built from the settings and the tables each search.
+CalculationContext	<init>(IBaritone,boolean)	redesign	1b8e87c	2871e2e611c1dbf6		Redesigned as `Ctx` and `CostHooks` (`movement/helper.rs`), built from the settings and the tables each search.
 CalculationContext	<init>(IBaritone,boolean,Level,WorldData,BlockStateInterface,ToolSet,boolean,boolean,boolean,int,float)	redesign	1b8e87c	40c99304f837bec9	cost-compare	Settings arrive as Config. Only the waterWalkSpeed computation is translated, in Ctx::new.
 CalculationContext	breakCostMultiplierAt	port	1b8e87c	f1276c9905702bf9	cost-compare	isPossiblyProtected is always false upstream.
-CalculationContext	claimSearchCaches	missing	1b8e87c	72c1f047da5b064d		
+CalculationContext	claimSearchCaches	redesign	1b8e87c	72c1f047da5b064d		Redesigned as `Ctx` and `CostHooks` (`movement/helper.rs`), built from the settings and the tables each search.
 CalculationContext	costOfPlacingAt	port	1b8e87c	d784b144a3644243	cost-compare	isPossiblyProtected is always false upstream.
 CalculationContext	frostWalkerLevel	redesign	1b8e87c	ee744656c835b279	cost-compare	The enchantment lookup is not translated; the level arrives as Config.frost_walker.
-CalculationContext	get(BlockPos)	missing	1b8e87c	b838fc1560d5f2b6		
+CalculationContext	get(BlockPos)	redesign	1b8e87c	b838fc1560d5f2b6		Redesigned as `Ctx` and `CostHooks` (`movement/helper.rs`), built from the settings and the tables each search.
 CalculationContext	get(int,int,int)	port	1b8e87c	61c5a8a956d8d1d6	cost-compare	Outside the world the state is air; BlockStateInterface.get0 is not translated.
 CalculationContext	getBaritone	drop	1b8e87c	08de1327a8ac60af		Multi-instance Java API layer.
-CalculationContext	getBlock	missing	1b8e87c	ff9b056508b1e63b		
+CalculationContext	getBlock	redesign	1b8e87c	ff9b056508b1e63b		Redesigned as `Ctx` and `CostHooks` (`movement/helper.rs`), built from the settings and the tables each search.
 CalculationContext	isLoaded	port	1b8e87c	6116ae9c8a508ae9		`WorldView::is_loaded`.
 CalculationContext	isPossiblyProtected	drop	1b8e87c	1948731765551e24		Always false upstream.
-CalculationContext	newMiningKeys	missing	1b8e87c	4434c52d5c8de6b0		
+CalculationContext	newMiningKeys	redesign	1b8e87c	4434c52d5c8de6b0		Redesigned as `Ctx` and `CostHooks` (`movement/helper.rs`), built from the settings and the tables each search.
 CalculationContext	placeBucketCost	redesign	1b8e87c	16684b5f7de384fa	cost-compare	Returns placeBlockCost upstream; Config.place_penalty serves both.
-CalculationContext	releaseSearchCaches	missing	1b8e87c	0075d1545b6ceace		
+CalculationContext	releaseSearchCaches	redesign	1b8e87c	0075d1545b6ceace		Redesigned as `Ctx` and `CostHooks` (`movement/helper.rs`), built from the settings and the tables each search.
 CalculationContext	waterSpeedMultiplier	redesign	1b8e87c	0a6e6f423e18b25c	cost-compare	The enchantment lookup is not translated; the multiplier arrives as Config.water_mult.
+Chunk	<init>()	redesign	1b8e87c	51b563393821e7a1	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Chunk	<init>(boolean)	redesign	1b8e87c	4065b3cee6c53fcf	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Chunk	allZero	redesign	1b8e87c	6883fcd32ab54e9e	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Chunk	bitIndex	redesign	1b8e87c	32ee082d49034b1f	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Chunk	byteAt	redesign	1b8e87c	4eedb04ade221dc7	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Chunk	fillSection	redesign	1b8e87c	f7c8cd03b5a2aa03	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Chunk	filled	redesign	1b8e87c	93015290a4233424	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Chunk	isEmpty	redesign	1b8e87c	70806594fed72ca4	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Chunk	isEmptyX16	redesign	1b8e87c	99ea6ad09dccf2e8	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Chunk	isEmptyX2	redesign	1b8e87c	1f4e04f888418ba5	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Chunk	isEmptyX4	redesign	1b8e87c	afa8dc6100bf8ddd	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Chunk	isEmptyX8	redesign	1b8e87c	bcd0c85139b64523	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Chunk	isSolid	redesign	1b8e87c	fc62655dc041aa7d	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Chunk	section	redesign	1b8e87c	291c4ab84c380509	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Chunk	setBlock	redesign	1b8e87c	07bbf169b56a49a5	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Chunk	toBytes	redesign	1b8e87c	809a0bd7cdf69b71	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Chunk	x2Index	redesign	1b8e87c	8757d544c38af2f5	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Chunk	x2Offset	redesign	1b8e87c	e1fe100696b84f76	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Chunk	x4Index	redesign	1b8e87c	4252d5b134e1300c	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Chunk	x8Index	redesign	1b8e87c	e6dc87670c45fa7a	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ChunkGeneratorHell	<init>	redesign	1b8e87c	7a038f8c633c3be3	unit tests	Ported in mod/src/engine/src/elytra/hell.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ChunkGeneratorHell	fromSeed	redesign	1b8e87c	3c7102285ed3ddea	unit tests	Ported in mod/src/engine/src/elytra/hell.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ChunkGeneratorHell	generateChunk(int,int)	redesign	1b8e87c	db588bbfbfa940e0	unit tests	Ported in mod/src/engine/src/elytra/hell.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ChunkGeneratorHell	generateChunk(int,int,Chunk)	redesign	1b8e87c	547cb175b6c04447	unit tests	Ported in mod/src/engine/src/elytra/hell.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ChunkGeneratorHell	getHeights	redesign	1b8e87c	ffc5be44a4282737	unit tests	Ported in mod/src/engine/src/elytra/hell.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ChunkGeneratorHell	prepareHeights	redesign	1b8e87c	b8c00a5abd2395bc	unit tests	Ported in mod/src/engine/src/elytra/hell.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
 ChunkPacker	<init>	drop	1b8e87c	a3f1fd36dead1050		Static class.
 ChunkPacker	getPathingBlockType	port	1b8e87c	4a65e6e31454cfc3		`cache::chunk::pathing_block_type`. The flow test at the chunk edge is not inverted (D3).
 ChunkPacker	pack	port	1b8e87c	5851b3cea208d4dc		`cache::chunk::pack`. The chunk comes through `PackSource`; a section is read whole instead of cell by cell.
 ChunkPacker	pathingTypeToBlock	port	1b8e87c	b961cfc04aad98b2		`cache::chunk::path_type_to_block`.
+ComeCommand	<init>	drop	1b8e87c	dd88870774af18ee		Commands are matched by name in the glue.
+ComeCommand	execute	redesign	1b8e87c	7fbb42eff191a0fc		The glue (`cmd_come`): the goal is the player's block; Mors' Freecam sends `/b goto` with the camera's block instead (D44.2).
+ComeCommand	getLongDesc	drop	1b8e87c	67c34f84ab2630a3		The help text is the glue's own, short.
+ComeCommand	getShortDesc	drop	1b8e87c	05db792f8d35ac32		The help text is the glue's own, short.
+ComeCommand	tabComplete	drop	1b8e87c	076dd37ff5c01abe		Takes no arguments.
+CompositeSchematic	<init>	redesign	1b8e87c	2f9835927a46ba59		`schematic/mod.rs`.
+CompositeSchematic	desiredState	redesign	1b8e87c	4b86cb0c7b797401	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+CompositeSchematic	getSchematic	redesign	1b8e87c	dfc2a7a3510c5395	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+CompositeSchematic	inSchematic	redesign	1b8e87c	355e864f2684e9c2	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+CompositeSchematic	put	port	1b8e87c	767973a5f796799a	unit tests	`schematic/mod.rs`; rotation and mirroring go by property names (`schematic/transform.rs`).
+CompositeSchematic	recalcArr	redesign	1b8e87c	78c62f6156bee637	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+CompositeSchematic	reset	redesign	1b8e87c	1698050b9db8f1b6	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+CompositeSchematicEntry	<init>	redesign	1b8e87c	1757cc412af618d9		Folded into the Rust type (fields of the struct).
 CustomGoalProcess	<init>	redesign	1b8e87c	abce76fb4c4963cf		`CustomGoalProcess::new`.
 CustomGoalProcess	displayName0	drop	1b8e87c	e53eb30222b7b304		Display name for the chat.
 CustomGoalProcess	getGoal	port	1b8e87c	b54c19de1948e51d		
@@ -164,6 +304,139 @@ CutoffPath	getGoal	port	1b8e87c	50a9d398a5a822ff	search-compare	One `Path` struc
 CutoffPath	getNumNodesConsidered	port	1b8e87c	4657048dd65c49a6	search-compare	One `Path` struct stands for Path, CutoffPath and SplicedPath.
 CutoffPath	movements	port	1b8e87c	9ff71a2ec2408a25	search-compare	One `Path` struct stands for Path, CutoffPath and SplicedPath.
 CutoffPath	positions	port	1b8e87c	b7e64f7afa055602	search-compare	One `Path` struct stands for Path, CutoffPath and SplicedPath.
+CylinderMask	<init>	redesign	1b8e87c	16e6981d535ba961		`schematic/mask.rs`: one `StaticMask` enum.
+CylinderMask	getA	redesign	1b8e87c	33170a00ff4f2703		`schematic/mask.rs`: one `StaticMask` enum.
+CylinderMask	getB	redesign	1b8e87c	7b2f000e45c67226		`schematic/mask.rs`: one `StaticMask` enum.
+CylinderMask	outside	redesign	1b8e87c	338fa3aa64fea3bc		`schematic/mask.rs`: one `StaticMask` enum.
+CylinderMask	partOfMask	redesign	1b8e87c	0fac2097d776b704	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+DefaultSchematicFormats	<init>	redesign	1b8e87c	f1d34c09d13cad1d		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+DefaultSchematicFormats	getFileExtensions	redesign	1b8e87c	5583e50cf6370bd7		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+DefaultSchematicFormats	isFileType	redesign	1b8e87c	9cf9290ab2ade794		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+DefaultSchematicFormats.LITEMATICA	parse	redesign	1b8e87c	a465543082e012f6		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+DefaultSchematicFormats.MCEDIT	parse	redesign	1b8e87c	feabbc04112475a2		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+DefaultSchematicFormats.SPONGE	parse	redesign	1b8e87c	b5fce475eaeb5651		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+ElytraBehavior	<init>	redesign	1b8e87c	ac69c9be46e37773	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior	clearView	redesign	1b8e87c	c2d33d67c7e36570	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior	destinationFixed	redesign	1b8e87c	aed109d9eb73101f	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior	destroy	redesign	1b8e87c	270a8c3fe423158b	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior	findGoodElytra	redesign	1b8e87c	8aa9b90bc0d4b10b	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior	fixDestination	redesign	1b8e87c	21f582130ba4e858	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior	getAttachedFirework	redesign	1b8e87c	ed484317cd391d24	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+ElytraBehavior	getFireworkBoost	redesign	1b8e87c	0a3b46ab1da27eb7	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+ElytraBehavior	isBoostingFireworks	redesign	1b8e87c	cb79c05e940431c7	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior	isFireworks	redesign	1b8e87c	ba0f865ea197c8e6	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+ElytraBehavior	isHitboxClear	redesign	1b8e87c	4bc310595a63a63a	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior	logVerbose	drop	1b8e87c	b78a4f834a041fce		Not needed: no native library, no region files, no debug drawing (docs/deviations.md D48).
+ElytraBehavior	onBlockChange	redesign	1b8e87c	36ffcfc3f313a564	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+ElytraBehavior	onChunkEvent	redesign	1b8e87c	86c3a87ce313226f	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+ElytraBehavior	onPostTick	redesign	1b8e87c	b0280e5ca2e3282c	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+ElytraBehavior	onReceivePacket	redesign	1b8e87c	0ce34256a9f1485e	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+ElytraBehavior	onRenderPass	drop	1b8e87c	610e6ea52957c074		Not needed: no native library, no region files, no debug drawing (docs/deviations.md D48).
+ElytraBehavior	onTick	redesign	1b8e87c	5d9009c2e7d9879e	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior	onTick0	redesign	1b8e87c	d42baaeb8aca842c	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior	passable(int,int,int)	redesign	1b8e87c	e4e24f5b08d178ef	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior	passable(int,int,int,boolean)	redesign	1b8e87c	cdb7410a3a186386	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior	pathTo	redesign	1b8e87c	9ca170000bfdaa82	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior	pitchesToSolveFor	redesign	1b8e87c	21d40f2304deee66	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior	queueWindowClick	redesign	1b8e87c	4f07a9297c2565d5	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+ElytraBehavior	raytrace(Vec3,Vec3)	redesign	1b8e87c	c1737875b0119441	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior	raytrace(double,double,double,double,double,double)	redesign	1b8e87c	7b0f1e454c13c930	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior	raytrace(int,double[],double[],int)	redesign	1b8e87c	6e5033d39b7ad004	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior	simulate	redesign	1b8e87c	6d531278f6251bf3	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior	solveAngles	redesign	1b8e87c	63c86cec94a591be	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior	solvePitch(SolverContext,Vec3,int)	redesign	1b8e87c	84d8c441c0bccf7a	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+ElytraBehavior	solvePitch(SolverContext,Vec3,int,FloatIterator,int,int,int)	redesign	1b8e87c	808b846835d39b08	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+ElytraBehavior	step	redesign	1b8e87c	e4fb7d978e5b6c36	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior	tick	redesign	1b8e87c	f252648efcc40bd1	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior	tickInventoryTransactions	redesign	1b8e87c	928afa7eda606789	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+ElytraBehavior	tickUseFireworks	redesign	1b8e87c	42e5c508eb0ffae0	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior	trySwapElytra	redesign	1b8e87c	36acbb060b5151eb	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+ElytraBehavior.FireworkBoost	<init>	redesign	1b8e87c	72d07afb3283d8ee	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior.FireworkBoost	equals	redesign	1b8e87c	a709ac7f97741044	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior.FireworkBoost	getGuaranteedBoostTicks	redesign	1b8e87c	9e908cdbbe894e32	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior.FireworkBoost	getMaximumBoostTicks	redesign	1b8e87c	06987942f71de32c	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior.FireworkBoost	isBoosted	redesign	1b8e87c	74417bc5d834585a	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior.IntTriFunction	apply	redesign	1b8e87c	6adcfe2c6bc50410	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior.IntTriple	<init>	redesign	1b8e87c	5d8ff555cb53c1bd	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior.PathManager	<init>	redesign	1b8e87c	ea1fe38d7a61fecd	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior.PathManager	attemptNextSegment	redesign	1b8e87c	186eb4d96cef957b	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior.PathManager	clear	redesign	1b8e87c	b4f038e0eb968349	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior.PathManager	getNear	redesign	1b8e87c	e02f0f1aabc68532	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior.PathManager	getPath	redesign	1b8e87c	a4ed7c555a5e2346	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior.PathManager	isComplete	redesign	1b8e87c	e3eb45930599f808	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior.PathManager	path0	redesign	1b8e87c	1ab5021ca9b9d5bc	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior.PathManager	pathNextSegment	redesign	1b8e87c	a85d23877a6d2c24	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior.PathManager	pathRecalcSegment	redesign	1b8e87c	2890e16d4870be95	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior.PathManager	pathToDestination()	redesign	1b8e87c	03783a7195ffc82b	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior.PathManager	pathToDestination(BlockPos)	redesign	1b8e87c	cb92b36107e85b0e	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior.PathManager	pathfindAroundObstacles	redesign	1b8e87c	fa17e97ff6885a92	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior.PathManager	setPath	redesign	1b8e87c	2bdd5e6fcca9bb01	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior.PathManager	tick	redesign	1b8e87c	fdeedb523411c801	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior.PathManager	updatePlayerNear	redesign	1b8e87c	e67c392e1e87b068	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior.PitchResult	<init>	redesign	1b8e87c	abeee253dbc63be8	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior.Solution	<init>	redesign	1b8e87c	4a482600f40ee916	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior.SolverContext	<init>	redesign	1b8e87c	0d4c53c28a844145	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraBehavior.SolverContext	equals	redesign	1b8e87c	efb90a0fbc7c7794	unit tests	Ported in mod/src/engine/src/elytra/behavior.rs, elytra/flight.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraCommand	<init>	redesign	1b8e87c	86dbe9b506462b6e	unit tests	Ported in mod/src/game/runtime.rs.
+ElytraCommand	detectOn2b2t	redesign	1b8e87c	7007942c0a76fa7c	unit tests	Ported in mod/src/game/runtime.rs.
+ElytraCommand	execute	redesign	1b8e87c	b51f0df6ff2c26da	unit tests	Ported in mod/src/game/runtime.rs.
+ElytraCommand	gatekeep	redesign	1b8e87c	6e0248cfa7dc22c7	unit tests	Ported in mod/src/game/runtime.rs.
+ElytraCommand	getLongDesc	redesign	1b8e87c	602ca310ee3c378c	unit tests	Ported in mod/src/game/runtime.rs.
+ElytraCommand	getShortDesc	redesign	1b8e87c	74bfe6a145b28f4b	unit tests	Ported in mod/src/game/runtime.rs.
+ElytraCommand	suggest2b2tSeeds	redesign	1b8e87c	11b1a499306f5cfc	unit tests	Ported in mod/src/game/runtime.rs.
+ElytraCommand	tabComplete	redesign	1b8e87c	71c77b2c39fd74fb	unit tests	Ported in mod/src/game/runtime.rs.
+ElytraCommand	unsupportedSystemMessage	redesign	1b8e87c	cf4cff7f27e04767	unit tests	Ported in mod/src/game/runtime.rs.
+ElytraCommand	warn2b2t	redesign	1b8e87c	5458e453e926cad9	unit tests	Ported in mod/src/game/runtime.rs.
+ElytraProcess	<init>	redesign	1b8e87c	ec694e467884f8d9	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess	checkLandingSpot	redesign	1b8e87c	cd97ae4a22328d7c	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess	create	drop	1b8e87c	c1bc158083d377c7		Not needed: no native library, no region files, no debug drawing (docs/deviations.md D48).
+ElytraProcess	currentDestination	redesign	1b8e87c	ad8897eb9ec387c4	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess	destroyBehaviorAsync	redesign	1b8e87c	c42162b495c84631	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+ElytraProcess	destroyNpfContextAsync	redesign	1b8e87c	2d3ccee1915cf5ce	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+ElytraProcess	displayName0	redesign	1b8e87c	cb7f4946f7851ba7	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess	findSafeLandingSpot	redesign	1b8e87c	2862d080800a9052	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess	getNpfContext	redesign	1b8e87c	1e00585ae278870b	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+ElytraProcess	getPath	redesign	1b8e87c	55211070a66e6c65	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess	hasAirBubble	redesign	1b8e87c	c54215b3bbce48d5	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess	isActive	redesign	1b8e87c	043561f530de6b37	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess	isAtEdge	port	1b8e87c	3954fdcc34c99a97		`process/elytra.rs` and `process/walk_off.rs`: the walk to a ledge (D49).
+ElytraProcess	isChunkLoaded	redesign	1b8e87c	1b0fd91b0974d98a	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess	isColumnAir	redesign	1b8e87c	7b8200b858adf82a	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess	isInBounds	redesign	1b8e87c	337b0b7c1b143326	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess	isLoaded	drop	1b8e87c	e42295a036362096		Not needed: no native library, no region files, no debug drawing (docs/deviations.md D48).
+ElytraProcess	isSafeBlock(Block)	redesign	1b8e87c	3d4ac029ae495f19	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess	isSafeBlock(BlockPos)	redesign	1b8e87c	6c3a5fd55f897821	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess	isSafeToCancel	redesign	1b8e87c	b8438b49467aa562	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess	isSupportedPos	redesign	1b8e87c	cf171f3e0c1c0f53	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess	landingSpotIsBad	redesign	1b8e87c	b7b227c13df7ed8b	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess	onBlockChange	redesign	1b8e87c	c29faa1f7e0e3d1f	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+ElytraProcess	onChunkEvent	redesign	1b8e87c	93b6ca0cf1aa7d9e	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+ElytraProcess	onLostControl()	redesign	1b8e87c	1b8bf2422e35668f	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess	onLostControl(boolean)	redesign	1b8e87c	7f96e904960b68d3	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess	onPostTick	redesign	1b8e87c	c1bb79c094d0a6ea	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+ElytraProcess	onReceivePacket	redesign	1b8e87c	8e4254a41765a9c1	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+ElytraProcess	onRenderPass	drop	1b8e87c	fb47ab7d3050efe6		Not needed: no native library, no region files, no debug drawing (docs/deviations.md D48).
+ElytraProcess	onTick	redesign	1b8e87c	479e9c831f8ea140	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess	onWorldEvent	redesign	1b8e87c	949fd9df3d0c6bf2	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+ElytraProcess	pathTo(BlockPos)	redesign	1b8e87c	d41ff3686e9e4d80	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess	pathTo(Goal)	redesign	1b8e87c	46a6b1617e8fde3c	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess	pathTo0	redesign	1b8e87c	0c401751f367fc84	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess	priority	redesign	1b8e87c	f000416a01303c35	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess	repackChunks	redesign	1b8e87c	7ed4c38a2c460a8f	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+ElytraProcess	resetState	redesign	1b8e87c	079c18c01a34d839	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess	shouldLandForSafety	redesign	1b8e87c	28f53db10726a50b	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess.LandingSearchState	<init>	redesign	1b8e87c	f52f04f2aa322c21	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess.LandingSearchState	advance	redesign	1b8e87c	ce7ecd798c739fea	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess.LandingSearchState	advanceHeightmap	redesign	1b8e87c	3710b7d97871f927	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess.LandingSearchState	advanceUnderground	redesign	1b8e87c	d7384e3b0ebaa1d8	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess.LandingSearchState	isCompatible	redesign	1b8e87c	aaa67126d2ce5207	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess.LandingSearchState	updateStartPosition	redesign	1b8e87c	e8bcafface18cefd	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess.State	<init>	redesign	1b8e87c	03f49ce8ec1534b4	unit tests	Ported in mod/src/engine/src/process/elytra.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+ElytraProcess.WalkOffCalculationContext	<init>	redesign	1b8e87c	6a6403000a96a2a9		`process/walk_off.rs` `WalkOffHooks`: the same rules as `CostHooks` (D49).
+ElytraProcess.WalkOffCalculationContext	breakCostMultiplierAt	redesign	1b8e87c	45149841226d3a77		`process/walk_off.rs` `WalkOffHooks`: the same rules as `CostHooks` (D49).
+ElytraProcess.WalkOffCalculationContext	costOfPlacingAt	redesign	1b8e87c	df4fc6574c2413dc		`process/walk_off.rs` `WalkOffHooks`: the same rules as `CostHooks` (D49).
+ElytraProcess.WalkOffCalculationContext	placeBucketCost	redesign	1b8e87c	fc53f9d0ab6852aa		`process/walk_off.rs` `WalkOffHooks`: the same rules as `CostHooks` (D49).
+ExecutionControlCommands	<init>	redesign	1b8e87c	8cea8876ca97da47		`Pathing::set_paused`: the pause process is `ProcId::Pause`, priority above the rest and temporary. The commands are in the glue (`cmd_pause`, `cmd_resume`, `cmd_paused`, `cmd_stop`); `resume` has no builder to resume.
 ExploreProcess	<init>	redesign	1b8e87c	51c9f51cc44c1095		`ExploreProcess::new`.
 ExploreProcess	applyJsonFilter	port	1b8e87c	ada0b134c95bc29d		`ExploreProcess::apply_json_filter`. The file is read by the glue (D42) and the filter is made by `JsonChunkFilter::parse`; the `Loaded N positions` line is the process's.
 ExploreProcess	calcFilter	port	1b8e87c	200fe40bf3ea908c		The either-filter is not built: `is_already_explored` and `count_remain` look at the filter and then at the cache.
@@ -184,6 +457,23 @@ ExploreProcess.IChunkFilter	isAlreadyExplored	redesign	1b8e87c	dc670bf5d24b3a66	
 ExploreProcess.JsonChunkFilter	<init>	redesign	1b8e87c	8866e4d1f070f2b7		`JsonChunkFilter::parse` reads the text, with its own small JSON reader (D42); the glue reads the file.
 ExploreProcess.JsonChunkFilter	countRemain	port	1b8e87c	01f45c8c68717029		`JsonChunkFilter::count_remain`.
 ExploreProcess.JsonChunkFilter	isAlreadyExplored	port	1b8e87c	ab870a6ee4f61fc2		`JsonChunkFilter::is_already_explored`. Alone it answers `Unknown` for a chunk it is not sure about, as upstream's does.
+FarmProcess	<init>	redesign	1b8e87c	73bbb94b2916426e		`farm.rs`: the table of crops and the item lists are constants, the state is the struct.
+FarmProcess	displayName0	redesign	1b8e87c	91fcc586e87b0a27		`farm.rs`: the table of crops and the item lists are constants, the state is the struct.
+FarmProcess	farm	port	1b8e87c	340c608f6a14d1f7		
+FarmProcess	isActive	redesign	1b8e87c	a877860539e75064		`farm.rs`: the table of crops and the item lists are constants, the state is the struct.
+FarmProcess	isBoneMeal	redesign	1b8e87c	e6573bddb2cdba9b		`farm.rs`: the table of crops and the item lists are constants, the state is the struct.
+FarmProcess	isCocoa	redesign	1b8e87c	21438b3d4af7b740		`farm.rs`: the table of crops and the item lists are constants, the state is the struct.
+FarmProcess	isNetherWart	redesign	1b8e87c	a36d96992cf63c89		`farm.rs`: the table of crops and the item lists are constants, the state is the struct.
+FarmProcess	isPlantable	redesign	1b8e87c	76aba368a3f58625		`farm.rs`: the table of crops and the item lists are constants, the state is the struct.
+FarmProcess	onLostControl	redesign	1b8e87c	20eeda4fafd46b16		`farm.rs`: the table of crops and the item lists are constants, the state is the struct.
+FarmProcess	onTick	port	1b8e87c	06ce73091426c68e		The scan runs on a thread (D37); an item drop is not asked whether it is on the ground; a beetroot bone meal always succeeds.
+FarmProcess	readyForHarvest	port	1b8e87c	7f7a5e8bcab9bbbd		
+FarmProcess.Harvest	<init>(Block,Predicate)	redesign	1b8e87c	3144d485dc8bfc16		`farm.rs`: the table of crops and the item lists are constants, the state is the struct.
+FarmProcess.Harvest	<init>(CropBlock)	redesign	1b8e87c	01ae7546e4d9e4e3		`farm.rs`: the table of crops and the item lists are constants, the state is the struct.
+FarmProcess.Harvest	readyToHarvest	redesign	1b8e87c	10b3ae3e93e42156		`farm.rs`: the table of crops and the item lists are constants, the state is the struct.
+FarmProcess.Harvest.BAMBOO	readyToHarvest	redesign	1b8e87c	0833317cfdfe7b12		`farm.rs`: the table of crops and the item lists are constants, the state is the struct.
+FarmProcess.Harvest.CACTUS	readyToHarvest	redesign	1b8e87c	61b1fe8779e327d4		`farm.rs`: the table of crops and the item lists are constants, the state is the struct.
+FarmProcess.Harvest.SUGARCANE	readyToHarvest	redesign	1b8e87c	6beacb526387ca0d		`farm.rs`: the table of crops and the item lists are constants, the state is the struct.
 FasterWorldScanner	collectChunkSections	port	1b8e87c	b467b8d1491697f6		`scan::scan_chunk_internal`. The sections from the player's outwards, at most `max` hits (D39).
 FasterWorldScanner	getChunkRange	port	1b8e87c	c64e1dd8b35c8186		`scan::get_chunk_range`.
 FasterWorldScanner	getIncludedFilterIndices	drop	1b8e87c	d70cbed037b46a68		A speed-up over the palette; the engine matches state ids cell by cell.
@@ -191,7 +481,7 @@ FasterWorldScanner	getIncludedFilterIndicesFromRegistry	drop	1b8e87c	e930cb79683
 FasterWorldScanner	getPalette	drop	1b8e87c	10417afddc534f7f		Palette access; the engine reads cells (D39).
 FasterWorldScanner	repack(IPlayerContext)	drop	1b8e87c	02ace948cef59822		The cached world is not ported (D37).
 FasterWorldScanner	repack(IPlayerContext,int)	drop	1b8e87c	00113c50527d6227		The cached world is not ported (D37).
-FasterWorldScanner	scanChunk	later	1b8e87c	d205b000c4a83700		Used by the builder and the cache; `scan_chunk_radius` is the scan the mine process makes.
+FasterWorldScanner	scanChunk	redesign	1b8e87c	d205b000c4a83700		`scan.rs` `scan_chunk_internal`: the same scan, over the snapshot.
 FasterWorldScanner	scanChunkInternal	redesign	1b8e87c	440936c38256da80		One function with `collectChunkSections`: `scan::scan_chunk_internal` (unloaded chunk: nothing).
 FasterWorldScanner	scanChunkRadius	port	1b8e87c	a02b01667142f119		`scan::scan_chunk_radius`. The same first `max` hits in the same order, walked in order instead of in parallel (D39).
 FasterWorldScanner	scanChunksInternal	redesign	1b8e87c	447a2ebf7f58d3fd		Inside `scan::scan_chunk_radius`: the chunks in order until `max` hits are in, instead of a parallel stream with `limit`.
@@ -200,6 +490,10 @@ Favoring	<init>(IPath,CalculationContext)	redesign	1b8e87c	3fd5b204257288a8		`Fa
 Favoring	<init>(IPlayerContext,IPath,CalculationContext)	redesign	1b8e87c	fb0a2c449d12b6a0		`Favoring::new`. The avoidances come from `Avoidance::create`, which the caller feeds.
 Favoring	calculate	port	1b8e87c	c595a8db6f667123	search-compare	
 Favoring	isEmpty	port	1b8e87c	cdc858519f608efe	search-compare	
+FillSchematic	<init>(int,int,int,BlockOptionalMeta)	redesign	1b8e87c	ae9f71643111cb9c		`schematic/mod.rs`.
+FillSchematic	<init>(int,int,int,BlockState)	redesign	1b8e87c	3181f20b6437233a		`schematic/mod.rs`.
+FillSchematic	desiredState	redesign	1b8e87c	12131a2f9a93b849	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+FillSchematic	getBom	redesign	1b8e87c	def978fd83da4dee	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
 FollowProcess	<init>	redesign	1b8e87c	a40e4d6735efcaa2		`FollowProcess::new`.
 FollowProcess	currentFilter	port	1b8e87c	5c113f6d2fa838c1		The filter is a `FollowFilter`, the commands' predicates as data.
 FollowProcess	displayName0	port	1b8e87c	0398b34e877c6f1f		`display_name`. The entities print through `entity_to_string`, which cannot know the game's class names (D40).
@@ -212,6 +506,11 @@ FollowProcess	onTick	port	1b8e87c	e774687a82c9e44c		`RevalidateGoalAndPath` with
 FollowProcess	pickup	port	1b8e87c	75d823431af51119		The `Predicate<ItemStack>` is a list of items (`FollowFilter::Items`). No command uses it, as upstream's.
 FollowProcess	scanWorld	port	1b8e87c	a794a49d26b7a5c0		Pure: returns the list, which upstream stores in `cache`. `distinct` is by entity id.
 FollowProcess	towards	port	1b8e87c	c9e548474908ecae		`GoalXZ.fromDirection` through the game's sine table (D40).
+ForceCancelCommand	<init>	drop	1b8e87c	dcffabfdc3da538f		Commands are matched by name in the glue.
+ForceCancelCommand	execute	redesign	1b8e87c	e486e7d7a3e8e11b		The glue (`cmd_force_cancel`): `/b stop` is the same force cancel, see deviations.md.
+ForceCancelCommand	getLongDesc	drop	1b8e87c	b1715f9b202b2181		The help text is the glue's own, short.
+ForceCancelCommand	getShortDesc	drop	1b8e87c	94d110444f2f4bcd		The help text is the glue's own, short.
+ForceCancelCommand	tabComplete	drop	1b8e87c	076dd37ff5c01abe		Takes no arguments.
 GetToBlockProcess	<init>	redesign	1b8e87c	e1462b0576e82003		`GetToBlockProcess::new`.
 GetToBlockProcess	areAdjacent	port	1b8e87c	35bb2c42eff4417f		
 GetToBlockProcess	blacklistClosest	port	1b8e87c	1fb33c1ee9b790a1		
@@ -242,7 +541,7 @@ GoalBlock	<init>(BlockPos)	redesign	1b8e87c	827b853b496c5b0f	cost-compare	A vari
 GoalBlock	<init>(int,int,int)	redesign	1b8e87c	60a156b0b312c657	cost-compare	A variant of the `Goal` enum, with plain coordinates.
 GoalBlock	calculate	port	1b8e87c	48d7886976ef1462	cost-compare	
 GoalBlock	equals	drop	1b8e87c	aef2d764da53896c		`Goal` derives PartialEq.
-GoalBlock	getGoalPos	later	1b8e87c	d854dd4afa577a93		Goal drawing, with the glue: S4.
+GoalBlock	getGoalPos	port	1b8e87c	d854dd4afa577a93		`goal_render_pos` in `plan.rs`.
 GoalBlock	hashCode	drop	1b8e87c	571f31cf7db32b0d		No goal is hashed.
 GoalBlock	heuristic	port	1b8e87c	c2e6f60c74e12d51	cost-compare	
 GoalBlock	isInGoal	port	1b8e87c	0f155247a12f7e26	cost-compare	
@@ -257,7 +556,7 @@ GoalComposite	isInGoal	port	1b8e87c	80aaeefb9cbd27e0	cost-compare
 GoalComposite	toString	drop	1b8e87c	0bca67444d7644cd		Only for display; commands (S4) can format their own text.
 GoalGetToBlock	<init>	redesign	1b8e87c	a5da83548d906c91	cost-compare	A variant of the `Goal` enum, with plain coordinates.
 GoalGetToBlock	equals	drop	1b8e87c	750586549fc629bf		`Goal` derives PartialEq.
-GoalGetToBlock	getGoalPos	later	1b8e87c	d854dd4afa577a93		Goal drawing, with the glue: S4.
+GoalGetToBlock	getGoalPos	port	1b8e87c	d854dd4afa577a93		`goal_render_pos` in `plan.rs`.
 GoalGetToBlock	hashCode	drop	1b8e87c	bbf76c944cf75528		No goal is hashed.
 GoalGetToBlock	heuristic	port	1b8e87c	378f97e4a823e5cb	cost-compare	
 GoalGetToBlock	isInGoal	port	1b8e87c	4600ccf006ef1164	cost-compare	
@@ -271,7 +570,7 @@ GoalInverted	isInGoal	port	1b8e87c	8f8b1da1ffdb2ba8	cost-compare
 GoalInverted	toString	drop	1b8e87c	67128c77adaa155d		Only for display; commands (S4) can format their own text.
 GoalNear	<init>	redesign	1b8e87c	4df47743f40832c1	cost-compare	`goal_near`.
 GoalNear	equals	drop	1b8e87c	1276005d81cede62		`Goal` derives PartialEq.
-GoalNear	getGoalPos	later	1b8e87c	d854dd4afa577a93		Goal drawing, with the glue: S4.
+GoalNear	getGoalPos	port	1b8e87c	d854dd4afa577a93		`goal_render_pos` in `plan.rs`.
 GoalNear	hashCode	drop	1b8e87c	dec59103536b3c6a		No goal is hashed.
 GoalNear	heuristic()	port	1b8e87c	e794a7c11c498842	cost-compare	
 GoalNear	heuristic(int,int,int)	port	1b8e87c	f8131e1214f5c0e1	cost-compare	
@@ -295,7 +594,7 @@ GoalStrictDirection	toString	drop	1b8e87c	8d346fc6bc86ffab		Only for display; co
 GoalTwoBlocks	<init>(BlockPos)	redesign	1b8e87c	bfc05d62b4a8c31e	cost-compare	A variant of the `Goal` enum, with plain coordinates.
 GoalTwoBlocks	<init>(int,int,int)	redesign	1b8e87c	ea4211d233da68a3	cost-compare	A variant of the `Goal` enum, with plain coordinates.
 GoalTwoBlocks	equals	drop	1b8e87c	bd1b9b8872de9728		`Goal` derives PartialEq.
-GoalTwoBlocks	getGoalPos	later	1b8e87c	d854dd4afa577a93		Goal drawing, with the glue: S4.
+GoalTwoBlocks	getGoalPos	port	1b8e87c	d854dd4afa577a93		`goal_render_pos` in `plan.rs`.
 GoalTwoBlocks	hashCode	drop	1b8e87c	f32a45f5b0ad0a2a		No goal is hashed.
 GoalTwoBlocks	heuristic	port	1b8e87c	378f97e4a823e5cb	cost-compare	
 GoalTwoBlocks	isInGoal	port	1b8e87c	5f6e0a18457d135e	cost-compare	
@@ -323,6 +622,7 @@ GotoCommand	execute	redesign	1b8e87c	ff4a9da3ef30f6c1		`command.rs`. The coordin
 GotoCommand	getLongDesc	drop	1b8e87c	533dd20783ca4377		The help text is the glue's own, short.
 GotoCommand	getShortDesc	drop	1b8e87c	5e8148d32265be1b		See getLongDesc.
 GotoCommand	tabComplete	drop	1b8e87c	45def654c089e386		No tab completion.
+IElytraPathFinder	pathFindAsync	redesign	1b8e87c	f921786a37a908c4	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
 IOpenSet	insert	redesign	1b8e87c	b4deb9bf2f10037e		No interface: the pathfinder uses `BinaryHeapOpenSet` only.
 IOpenSet	isEmpty	redesign	1b8e87c	69c4fc8c60b25dbd		No interface: the pathfinder uses `BinaryHeapOpenSet` only.
 IOpenSet	removeLowest	redesign	1b8e87c	2a263e3e13d4483f		No interface: the pathfinder uses `BinaryHeapOpenSet` only.
@@ -339,6 +639,29 @@ IPath	postProcess	redesign	1b8e87c	3fcb8cdc08553d69		`Path::post_process`.
 IPath	sanityCheck	port	1b8e87c	6c9b5496674aff55	search-compare	
 IPath	staticCutoff	redesign	1b8e87c	dc27d0e5f23b1553		`Path::static_cutoff`.
 IPath	ticksRemainingFrom	port	1b8e87c	79d91911d5c8be31		`PathExecutor::ticks_remaining_from`.
+ISchematic	desiredState	port	1b8e87c	e890f5c9803cccc0	unit tests	`schematic/mod.rs`; rotation and mirroring go by property names (`schematic/transform.rs`).
+ISchematic	heightY	redesign	1b8e87c	aadf2169b5e91bf9	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+ISchematic	inSchematic	port	1b8e87c	7194a9b41ef9cd9b	unit tests	`schematic/mod.rs`; rotation and mirroring go by property names (`schematic/transform.rs`).
+ISchematic	lengthZ	redesign	1b8e87c	1595f56e3d0c4c8a	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+ISchematic	reset	redesign	1b8e87c	0f8a3f6e61fc080a	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+ISchematic	size	redesign	1b8e87c	6ea90288bb874a3d	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+ISchematic	widthX	redesign	1b8e87c	c76ab7c39e0f6ae9	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+ISchematicFormat	getFileExtensions	redesign	1b8e87c	f0ba699ce61a5da4		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+ISchematicFormat	isFileType	redesign	1b8e87c	ee6560f181986226		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+ISchematicFormat	parse	redesign	1b8e87c	ab04b66419bec7d8		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+ISchematicSystem	getByFile	redesign	1b8e87c	b686a144cd9f8fac		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+ISchematicSystem	getFileExtensions	redesign	1b8e87c	f0ba699ce61a5da4		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+ISchematicSystem	getRegistry	redesign	1b8e87c	2e2fe34174ad2584		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+IStaticSchematic	getColumn	port	1b8e87c	880facc1c0c32fca	unit tests	`schematic/mod.rs`; rotation and mirroring go by property names (`schematic/transform.rs`).
+IStaticSchematic	getDirect	redesign	1b8e87c	2f7e70c8403af28a	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+IWaypoint	getCreationTimestamp	redesign	1b8e87c	da674d9f618eb79f		`waypoints.rs`: a plain struct and its functions.
+IWaypoint	getLocation	redesign	1b8e87c	2da8e9ddebf84975		`waypoints.rs`: a plain struct and its functions.
+IWaypoint	getName	redesign	1b8e87c	5b0d3e7e4cb9885f		`waypoints.rs`: a plain struct and its functions.
+IWaypoint	getTag	redesign	1b8e87c	8ec7b662a15b9780		`waypoints.rs`: a plain struct and its functions.
+IWaypoint.Tag	<init>	redesign	1b8e87c	33de6cc94a822d2a		`waypoints.rs`: a plain struct and its functions.
+IWaypoint.Tag	getAllNames	redesign	1b8e87c	eaa4bef9b1ed3edb		`waypoints.rs`: a plain struct and its functions.
+IWaypoint.Tag	getByName	redesign	1b8e87c	f2ba40079b596845		`waypoints.rs`: a plain struct and its functions.
+IWaypoint.Tag	getName	redesign	1b8e87c	4eee4d2d36239838		`waypoints.rs`: a plain struct and its functions.
 InputOverrideHandler	<init>	drop	1b8e87c	83ac5d53c5456d6b		The block break and place helpers are later.
 InputOverrideHandler	clearAllKeys	port	1b8e87c	d0e2c41528c77b15		
 InputOverrideHandler	getBlockBreakHelper	drop	1b8e87c	abc272a91324687c		The block break and place helpers are later.
@@ -346,10 +669,39 @@ InputOverrideHandler	inControl	redesign	1b8e87c	a4534235ac06f46c		`Intent::activ
 InputOverrideHandler	isInputForcedDown	redesign	1b8e87c	8251719ec0b517bf		`Keys`, plain flags.
 InputOverrideHandler	onTick	redesign	1b8e87c	b0e4908457c6b7df		`Pathing::build_intent`: the left button wins over the right one, and a click waits for the tick after a slot change (D26).
 InputOverrideHandler	setInputForceState	redesign	1b8e87c	126fc0a3d8ffe822		`Keys`, plain flags.
+InvertCommand	<init>	drop	1b8e87c	f54b5177dc0e1c0b		Commands are matched by name in the glue.
+InvertCommand	execute	redesign	1b8e87c	f06b379023b720a7		`command::invert_command`.
+InvertCommand	getLongDesc	drop	1b8e87c	32d4f9749f7d3786		The help text is the glue's own, short.
+InvertCommand	getShortDesc	drop	1b8e87c	9f00126d833b43c5		The help text is the glue's own, short.
+InvertCommand	tabComplete	drop	1b8e87c	076dd37ff5c01abe		Takes no arguments.
 LinkedListOpenSet	insert	drop	1b8e87c	e260b2a42a79b253		Not used by the pathfinder; upstream keeps it for its open set test.
 LinkedListOpenSet	isEmpty	drop	1b8e87c	8c346ecac3df27a6		Not used by the pathfinder; upstream keeps it for its open set test.
 LinkedListOpenSet	removeLowest	drop	1b8e87c	a6b78cce5a55d37b		Not used by the pathfinder; upstream keeps it for its open set test.
 LinkedListOpenSet	update	drop	1b8e87c	9a4a68372cb97d66		Not used by the pathfinder; upstream keeps it for its open set test.
+LitematicaHelper	getPlacement	drop	1b8e87c	8b9822d59de52e57		Schematica and Litematica are mods of the Java game; this game has neither.
+LitematicaHelper	getSchematic	drop	1b8e87c	ce069dc67ed7dce2		Schematica and Litematica are mods of the Java game; this game has neither.
+LitematicaHelper	hasLoadedSchematic	drop	1b8e87c	1a720d6b3a816a2c		Schematica and Litematica are mods of the Java game; this game has neither.
+LitematicaHelper	isLitematicaPresent	drop	1b8e87c	a2d5024f29355e4b		Schematica and Litematica are mods of the Java game; this game has neither.
+LitematicaHelper	transform	drop	1b8e87c	e8e06c7535036740		Schematica and Litematica are mods of the Java game; this game has neither.
+LitematicaHelper.LitematicaPlacementSchematic	<init>	drop	1b8e87c	d67900117ae1cc25		Schematica and Litematica are mods of the Java game; this game has neither.
+LitematicaHelper.LitematicaPlacementSchematic	getDirect	drop	1b8e87c	6a0802bf3b94b72b		Schematica and Litematica are mods of the Java game; this game has neither.
+LitematicaHelper.LitematicaPlacementSchematic	toString	drop	1b8e87c	d4786f0bf9e5ed73		Schematica and Litematica are mods of the Java game; this game has neither.
+LitematicaSchematic	<init>	redesign	1b8e87c	a80d53ec4dc1e2f3		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+LitematicaSchematic	fillInSchematic	redesign	1b8e87c	7885f7b782a46dbf		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+LitematicaSchematic	getBitsPerBlock	redesign	1b8e87c	e7cce7f3cf56acbb		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+LitematicaSchematic	getBlockList	redesign	1b8e87c	6d50048b20177efe		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+LitematicaSchematic	getBlockState	redesign	1b8e87c	7213002d31822df6		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+LitematicaSchematic	getDirect	redesign	1b8e87c	34078c35bc9bb316		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+LitematicaSchematic	getMinOfSchematic	redesign	1b8e87c	21bece042129cde3		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+LitematicaSchematic	getMinOfSubregion	redesign	1b8e87c	bc1dda01ed0d5b48		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+LitematicaSchematic	getRegions	redesign	1b8e87c	77520780bf913749		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+LitematicaSchematic	getVolume	redesign	1b8e87c	12436d81d46db7bb		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+LitematicaSchematic	setPropertyValue	redesign	1b8e87c	720736a1da862de3		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+LitematicaSchematic	writeSubregionIntoSchematic	redesign	1b8e87c	ffe0a48a23cb0f4c		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+LitematicaSchematic.LitematicaBitArray	<init>	redesign	1b8e87c	ab6e8d3011eadcd6		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+LitematicaSchematic.LitematicaBitArray	getAt	redesign	1b8e87c	41c68a50d00e4e44		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+LitematicaSchematic.LitematicaBitArray	roundUp	redesign	1b8e87c	a798f68407ea43dd		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+LitematicaSchematic.LitematicaBitArray	size	redesign	1b8e87c	3030f39cbd6e7e0a		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
 LookBehavior	<init>	drop	1b8e87c	dd0f6a2f5b59ea19		Free look is `freelook::LookState`.
 LookBehavior	getAimProcessor	drop	1b8e87c	4dd326b65fa404d2		`look::AimProcessor`, used by `Pathing`.
 LookBehavior	getEffectiveRotation	port	1b8e87c	4f0681935f22aa95		
@@ -360,22 +712,40 @@ LookBehavior	onTick	drop	1b8e87c	26c5bd7446d04111		The random offsets (`randomLo
 LookBehavior	onWorldEvent	redesign	1b8e87c	b7241aa897b0d4c0		`LookState::clear`.
 LookBehavior	pig	drop	1b8e87c	78a1a9c317663c9f		Only for a ridden pig.
 LookBehavior	updateTarget	redesign	1b8e87c	ea4ae106d35df1d7		`Controls::look`.
-LookBehavior.AbstractAimProcessor	<init>(AbstractAimProcessor)	later	1b8e87c	2eda6ab93a04c81f		The random offsets (`randomLooking`) and the forked processor of the elytra code are not ported.
-LookBehavior.AbstractAimProcessor	<init>(IPlayerContext)	later	1b8e87c	50fb9a2d93282586		The random offsets (`randomLooking`) and the forked processor of the elytra code are not ported.
-LookBehavior.AbstractAimProcessor	advance	later	1b8e87c	220c81f4a41b6eda		The random offsets (`randomLooking`) and the forked processor of the elytra code are not ported.
+LookBehavior.AbstractAimProcessor	<init>(AbstractAimProcessor)	redesign	1b8e87c	2eda6ab93a04c81f		`AimProcessor::new`/`seeded`; `fork` is a copy of the struct.
+LookBehavior.AbstractAimProcessor	<init>(IPlayerContext)	redesign	1b8e87c	50fb9a2d93282586		`AimProcessor::new`/`seeded`; `fork` is a copy of the struct.
+LookBehavior.AbstractAimProcessor	advance	port	1b8e87c	220c81f4a41b6eda		`look.rs` `AimProcessor`, with `randomLooking`.
 LookBehavior.AbstractAimProcessor	angleToMouse	port	1b8e87c	a0e6685d33119b2f		
 LookBehavior.AbstractAimProcessor	calculateMouseMove	port	1b8e87c	6e093e71af6560ee		
-LookBehavior.AbstractAimProcessor	fork	later	1b8e87c	15ff3c141e29a1e7		The random offsets (`randomLooking`) and the forked processor of the elytra code are not ported.
-LookBehavior.AbstractAimProcessor	getPrevRotation	later	1b8e87c	ea117701eb25a4a6		The random offsets (`randomLooking`) and the forked processor of the elytra code are not ported.
+LookBehavior.AbstractAimProcessor	fork	port	1b8e87c	15ff3c141e29a1e7		`look.rs` `AimProcessor`, with `randomLooking`.
+LookBehavior.AbstractAimProcessor	getPrevRotation	port	1b8e87c	ea117701eb25a4a6		`look.rs` `AimProcessor`, with `randomLooking`.
 LookBehavior.AbstractAimProcessor	mouseToAngle	port	1b8e87c	b55e4243c318dd68		
-LookBehavior.AbstractAimProcessor	nextRotation	later	1b8e87c	570b4ab4c54ce874		The random offsets (`randomLooking`) and the forked processor of the elytra code are not ported.
+LookBehavior.AbstractAimProcessor	nextRotation	port	1b8e87c	570b4ab4c54ce874		`look.rs` `AimProcessor`, with `randomLooking`.
 LookBehavior.AbstractAimProcessor	nudgeToLevel	port	1b8e87c	c41d90b49915ec46		
 LookBehavior.AbstractAimProcessor	peekRotation	port	1b8e87c	de1a69eaf1ab1da1		
-LookBehavior.AbstractAimProcessor	tick	later	1b8e87c	6883d573c94e39b0		The random offsets (`randomLooking`) and the forked processor of the elytra code are not ported.
+LookBehavior.AbstractAimProcessor	tick	port	1b8e87c	6883d573c94e39b0		`look.rs` `AimProcessor`, with `randomLooking`.
 LookBehavior.AimProcessor	<init>	redesign	1b8e87c	2d79797ea89f32b2		`AimProcessor`: the previous rotation is the player's.
 LookBehavior.AimProcessor	getPrevRotation	redesign	1b8e87c	8ce25b03ace8e15c		`AimProcessor`: the previous rotation is the player's.
 LookBehavior.Target	<init>	drop	1b8e87c	5b012e9c6ff7c960		`freelook::Plan`.
 LookBehavior.Target.Mode	resolve	redesign	1b8e87c	a2cfb7cfedc5b285		`freelook::resolve_mode`, without the elytra and swimming branches (D35).
+MCEditSchematic	<init>	redesign	1b8e87c	40ab7a0e17175728		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+MapArtSchematic	<init>	redesign	1b8e87c	75a9500723d29d65		`MaskSchematic::map_art` (`schematic/mod.rs`).
+MapArtSchematic	generateHeightMap	redesign	1b8e87c	62a13f2308255b20		`MaskSchematic::map_art` (`schematic/mod.rs`).
+MapArtSchematic	lastIndexMatching	redesign	1b8e87c	ae5359aeb25ab6c0		`MaskSchematic::map_art` (`schematic/mod.rs`).
+MapArtSchematic	partOfMask	redesign	1b8e87c	95fa189e472d4342		`MaskSchematic::map_art` (`schematic/mod.rs`).
+Mask	heightY	redesign	1b8e87c	aadf2169b5e91bf9	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+Mask	intersection	redesign	1b8e87c	43b383771a6aea62	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+Mask	lengthZ	redesign	1b8e87c	1595f56e3d0c4c8a	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+Mask	not	redesign	1b8e87c	f0152224b884ca2f	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+Mask	partOfMask	redesign	1b8e87c	564aeed4ab0a0277	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+Mask	union	redesign	1b8e87c	fa94d371560deb8c	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+Mask	widthX	redesign	1b8e87c	c76ab7c39e0f6ae9	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+Mask	xor	redesign	1b8e87c	e30230efe6e0b1d5	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+MaskSchematic	<init>	redesign	1b8e87c	3d398a4327e3e6bc		`schematic/mask.rs`: one `StaticMask` enum.
+MaskSchematic	create	redesign	1b8e87c	bef1723a34f48308	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+MaskSchematic	desiredState	redesign	1b8e87c	78d30612aa55226e	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+MaskSchematic	inSchematic	redesign	1b8e87c	76dd6af64a130fa4	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+MaskSchematic	partOfMask	redesign	1b8e87c	ba76c4a7b54bcb08	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
 MineProcess	<init>	redesign	1b8e87c	bfae21d062cbb6cf		`MineProcess::new`.
 MineProcess	addNearby	port	1b8e87c	95a70841d1b7c495		Legit mine.
 MineProcess	coalesce	port	1b8e87c	06f301cb066ad1f6		
@@ -401,6 +771,17 @@ MineProcess.GoalThreeBlocks	hashCode	drop	1b8e87c	60fc2508440abd71
 MineProcess.GoalThreeBlocks	heuristic	port	1b8e87c	0c0551a1ec975b75		The arm of `Goal::heuristic`.
 MineProcess.GoalThreeBlocks	isInGoal	port	1b8e87c	a611ad8b8438e84b		The arm of `Goal::is_in_goal`.
 MineProcess.GoalThreeBlocks	toString	drop	1b8e87c	3669a6976d6b71e5		
+MirroredSchematic	<init>	redesign	1b8e87c	33c79f85dd1a66af		`schematic/mod.rs`.
+MirroredSchematic	desiredState	redesign	1b8e87c	6a1630d42348a724	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+MirroredSchematic	heightY	redesign	1b8e87c	6d322b3c940eb6e5	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+MirroredSchematic	inSchematic	redesign	1b8e87c	025adafd61609254	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+MirroredSchematic	lengthZ	redesign	1b8e87c	a30080c3ca9cf722	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+MirroredSchematic	mirror(BlockState,Mirror)	redesign	1b8e87c	bd6982d62aea7145	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+MirroredSchematic	mirror(List,Mirror)	redesign	1b8e87c	a70382d16802c7e3	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+MirroredSchematic	mirrorX	redesign	1b8e87c	40bfbb10ded2f1be	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+MirroredSchematic	mirrorZ	redesign	1b8e87c	4dc1e3b5dd6331be	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+MirroredSchematic	reset	redesign	1b8e87c	9b6c1fdfe962c9f5	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+MirroredSchematic	widthX	redesign	1b8e87c	3bcf430376c5339b	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
 Movement	<init>(IBaritone,BetterBlockPos,BetterBlockPos,BetterBlockPos[])	redesign	1b8e87c	2f48e88c7287f8a1		`Movement::new` keeps kind, src and dest. toBreak and toPlace are executor work.
 Movement	<init>(IBaritone,BetterBlockPos,BetterBlockPos,BetterBlockPos[],BetterBlockPos)	redesign	1b8e87c	74088287641e4e86		`Movement::new` keeps kind, src and dest. toBreak and toPlace are executor work.
 Movement	calculateCost	redesign	1b8e87c	c6cdc8d04918ae75		`Movement::calculate_cost` matches on the kind.
@@ -413,19 +794,19 @@ Movement	getDest	redesign	1b8e87c	ef439a1590aa54c7		Public field `dest`.
 Movement	getDirection	port	1b8e87c	211ff52e1c6ec8e3		Executor: S4.
 Movement	getSrc	redesign	1b8e87c	6be22d8df7288701		Public field `src`.
 Movement	getValidPositions	redesign	1b8e87c	637bda20ef2fdb84		`MoveRuntime::valid`, computed once.
-Movement	holdWaterline	later	1b8e87c	d2fe23f667fc7b26		Swimming: `allowSwimming` is off by default. With it on, a movement in water fails with `MoveFailure::Swimming`.
-Movement	lookForSwimVelocity	later	1b8e87c	ffc8c2b099e06844		Swimming: `allowSwimming` is off by default. With it on, a movement in water fails with `MoveFailure::Swimming`.
+Movement	holdWaterline	port	1b8e87c	d2fe23f667fc7b26		`exec/movements.rs`: the swimming functions of `update`.
+Movement	lookForSwimVelocity	port	1b8e87c	ffc8c2b099e06844		`exec/movements.rs`: the swimming functions of `update`.
 Movement	override	port	1b8e87c	2f38c18661421e09	search-compare	`Movement::override_cost`.
-Movement	pitchForSwimVelocity	later	1b8e87c	a715f1f1804de095		Swimming: `allowSwimming` is off by default. With it on, a movement in water fails with `MoveFailure::Swimming`.
+Movement	pitchForSwimVelocity	port	1b8e87c	a715f1f1804de095		`exec/movements.rs`: the swimming functions of `update`.
 Movement	playerInValidPosition	port	1b8e87c	070d9969b2bd0bc2		Executor: S4.
-Movement	preTurnIntoTheBend	later	1b8e87c	578c25c1d8d69b73		Swimming: `allowSwimming` is off by default. With it on, a movement in water fails with `MoveFailure::Swimming`.
+Movement	preTurnIntoTheBend	port	1b8e87c	578c25c1d8d69b73		`exec/movements.rs`: the swimming functions of `update`.
 Movement	prepared	port	1b8e87c	eae3867ba73b8b38		`exec/movements.rs`. Breaks the first block in the way: tool, aim, left button. Waits for a falling block through `WorldView::falling_block_near`. A block the settings do not let it break ends the movement as unreachable instead (D28).
 Movement	recalculateCost	port	1b8e87c	e7ec743f307f538d		
 Movement	reset	port	1b8e87c	20247ab911639e9e		`MoveRuntime::reset`.
 Movement	resetBlockCache	drop	1b8e87c	c7740c02ac6ef5b3		`to_break` and `to_place` are computed when asked. Nothing is cached.
 Movement	safeToCancel()	port	1b8e87c	2fef8ae86af16f11		Executor: S4.
 Movement	safeToCancel(MovementState)	port	1b8e87c	dfd31fd5316ca91d		Executor: S4.
-Movement	shouldSwim	later	1b8e87c	0499657898822fe3		Swimming: `allowSwimming` is off by default. With it on, a movement in water fails with `MoveFailure::Swimming`.
+Movement	shouldSwim	port	1b8e87c	0499657898822fe3		`exec/movements.rs`: the swimming functions of `update`.
 Movement	toBreak	port	1b8e87c	3d1cc95adf1aa01d		Executor: S4.
 Movement	toBreakAll	port	1b8e87c	b9d13341c6f54c6d		Executor: S4.
 Movement	toPlace	port	1b8e87c	55e066d696ecc2ac		Executor: S4.
@@ -480,7 +861,7 @@ MovementFall	updateState	port	1b8e87c	9093b11d6694c793		With the water bucket: h
 MovementFall	willPlaceBucket	redesign	1b8e87c	e0506533818050c7		`will_place_bucket` checks `hasWaterBucket` and the drop height instead of running `dynamicFallCost` again.
 MovementHelper	attemptToPlaceABlock	port	1b8e87c	4473a56a0d0bdd8a		`exec/helper.rs`. Aims with the sneaking eye, from the engine's own ray trace (D25), and reads the crosshair from `PlayerView::looking_at`. Nothing is placed when `allowPlace` is off (D28).
 MovementHelper	avoidAdjacentBreaking	port	1b8e87c	b94c152b1b81a19c	cost-compare	
-MovementHelper	avoidBreaking(BlockStateInterface,int,int,int,BlockState)	later	1b8e87c	479795bcf839b293		Used by the processes (mine, builder), not by a path.
+MovementHelper	avoidBreaking(BlockStateInterface,int,int,int,BlockState)	redesign	1b8e87c	479795bcf839b293		`Ctx::avoid_breaking` takes the state from the world view.
 MovementHelper	avoidBreaking(CalculationContext,int,int,int,BlockState)	port	1b8e87c	0ce5ceb6141fe423	cost-compare	
 MovementHelper	avoidWalkingInto	port	1b8e87c	c354c0aaab9e69eb	cost-compare	
 MovementHelper	canPlaceAgainst(BlockStateInterface,BlockPos)	drop	1b8e87c	f2afc190e7704e93		No caller in a path: `can_place_against_bsi` takes the coordinates.
@@ -545,13 +926,13 @@ MovementOption	getOptions	port	1b8e87c	649d97d0309f5794		`exec/helper.rs`.
 MovementOption	setInputs	port	1b8e87c	b658097e055d29b0		`exec/helper.rs`: `set_inputs`.
 MovementParkour	<init>	redesign	1b8e87c	2644f3c489c09eac		`Movement::new`. toBreak and toPlace are executor work.
 MovementParkour	calculateCost	port	1b8e87c	a815eed498afb743		
-MovementParkour	calculateValidPositions	later	1b8e87c	1c83db9b93285e8e		Executor: S4.
+MovementParkour	calculateValidPositions	port	1b8e87c	1c83db9b93285e8e		`exec/movements.rs` `parkour`, `safe_to_cancel`, `valid_positions`.
 MovementParkour	checkOvershootSafety	port	1b8e87c	3ae6a69df2ef75fb	cost-compare	
 MovementParkour	cost(CalculationContext,BetterBlockPos,Direction)	port	1b8e87c	15bead88f4c78933		`Movement::parkour_from`.
 MovementParkour	cost(CalculationContext,int,int,int,Direction,MutableMoveResult)	port	1b8e87c	4091af1ab98e61ec	cost-compare	
 MovementParkour	costFromJumpDistance	port	1b8e87c	7e22736fb45b19fa	cost-compare	
-MovementParkour	safeToCancel	later	1b8e87c	55e0812dcb1fa176		Executor: S4.
-MovementParkour	updateState	later	1b8e87c	bcd5f0021510c0ac		Executor: S4.
+MovementParkour	safeToCancel	port	1b8e87c	55e0812dcb1fa176		`exec/movements.rs` `parkour`, `safe_to_cancel`, `valid_positions`.
+MovementParkour	updateState	port	1b8e87c	bcd5f0021510c0ac		`exec/movements.rs` `parkour`, `safe_to_cancel`, `valid_positions`.
 MovementPillar	<init>	redesign	1b8e87c	6bb63703f7092286		`Movement::new`. toBreak and toPlace are executor work.
 MovementPillar	calculateCost	port	1b8e87c	b98f2f7234fd0837		
 MovementPillar	calculateValidPositions	port	1b8e87c	383246429d6b166b		`exec/movements.rs`: `valid_positions`.
@@ -625,6 +1006,76 @@ Moves.TRAVERSE_SOUTH	apply0	port	1b8e87c	49617f7a25536f1f	search-compare
 Moves.TRAVERSE_SOUTH	cost	port	1b8e87c	e70bd54f58f4fb69	cost-compare	
 Moves.TRAVERSE_WEST	apply0	port	1b8e87c	c248762a8195eaf4	search-compare	
 Moves.TRAVERSE_WEST	cost	port	1b8e87c	ba3d53757f3dca93	cost-compare	
+NetherPath	<init>	redesign	1b8e87c	4e00029a5ab012df	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPath	emptyPath	redesign	1b8e87c	ae4f8230fba9b24e	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPath	get	redesign	1b8e87c	9340fc7b23a3d34c	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPath	getLast	redesign	1b8e87c	4e8ad66a7b31395b	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPath	getVec	redesign	1b8e87c	9bee8dac23262a9d	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPath	size	redesign	1b8e87c	2e3b6b23abcfc114	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinder	<init>	redesign	1b8e87c	4d6372bc3be9cf10	unit tests	Ported in mod/src/engine/src/elytra/nether.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinder	allocateAndInsertChunk	drop	1b8e87c	d0dbe34f99bf2070		Not needed: no native library, no region files, no debug drawing (docs/deviations.md D48).
+NetherPathfinder	cancel	redesign	1b8e87c	47ba3de78e1bc5d6	unit tests	Ported in mod/src/engine/src/elytra/nether.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinder	chunkCount	redesign	1b8e87c	0da61d12bafd9d4b	unit tests	Ported in mod/src/engine/src/elytra/nether.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinder	clearCancelled	redesign	1b8e87c	7f00da18be637e2b	unit tests	Ported in mod/src/engine/src/elytra/nether.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinder	close	drop	1b8e87c	1427d04f7af6050b		Not needed: no native library, no region files, no debug drawing (docs/deviations.md D48).
+NetherPathfinder	cullFarChunks	redesign	1b8e87c	39b256e180351027	unit tests	Ported in mod/src/engine/src/elytra/nether.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinder	getChunk	redesign	1b8e87c	617e80814c301222	unit tests	Ported in mod/src/engine/src/elytra/nether.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinder	getChunkOrAir	redesign	1b8e87c	1972cb774c10d833	unit tests	Ported in mod/src/engine/src/elytra/nether.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinder	getChunkOrDefault	redesign	1b8e87c	977c6c0821860f2f	unit tests	Ported in mod/src/engine/src/elytra/nether.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinder	getDimension	drop	1b8e87c	6c846acde0cf3d2d		Not needed: no native library, no region files, no debug drawing (docs/deviations.md D48).
+NetherPathfinder	getMaxHeight	redesign	1b8e87c	659932644932a5db	unit tests	Ported in mod/src/engine/src/elytra/nether.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinder	getOrGenChunk	redesign	1b8e87c	4f898bdb708d4295	unit tests	Ported in mod/src/engine/src/elytra/nether.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinder	getRealChunkFromCacheOrFakeChunkMaybeGen	redesign	1b8e87c	21f65419a8d45de4	unit tests	Ported in mod/src/engine/src/elytra/nether.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinder	getRealChunkOrDefault	redesign	1b8e87c	7f83b7242093188b	unit tests	Ported in mod/src/engine/src/elytra/nether.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinder	getSeed	redesign	1b8e87c	b2f4d0ee1519ec24	unit tests	Ported in mod/src/engine/src/elytra/nether.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinder	hasChunk	redesign	1b8e87c	313ca6a178ff573f	unit tests	Ported in mod/src/engine/src/elytra/nether.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinder	hasChunkFromCaller	redesign	1b8e87c	9f9a2d47dd9ce988	unit tests	Ported in mod/src/engine/src/elytra/nether.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinder	inBounds	redesign	1b8e87c	a729fb0543482e84	unit tests	Ported in mod/src/engine/src/elytra/nether.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinder	isCancelled	redesign	1b8e87c	44197ce38f7da195	unit tests	Ported in mod/src/engine/src/elytra/nether.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinder	key	redesign	1b8e87c	c7256d9084b959d6	unit tests	Ported in mod/src/engine/src/elytra/nether.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinder	pathFind	redesign	1b8e87c	60c51559197f1b74	unit tests	Ported in mod/src/engine/src/elytra/nether.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinder	tryLoadRegion	drop	1b8e87c	19e71f300cb5b597		Not needed: no native library, no region files, no debug drawing (docs/deviations.md D48).
+NetherPathfinder.Entry	<init>	redesign	1b8e87c	f1cd351dfe9631b0	unit tests	Ported in mod/src/engine/src/elytra/nether.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinderContext	<init>	redesign	1b8e87c	22020afcf2a40d7a	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinderContext	acquireReadLock	redesign	1b8e87c	517655de374904d5	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+NetherPathfinderContext	cancel	redesign	1b8e87c	a8417713cad2e666	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinderContext	clear	redesign	1b8e87c	2feebb1764f00483	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinderContext	destroy	redesign	1b8e87c	bf3a22bef829d066	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinderContext	getMaxHeight	redesign	1b8e87c	659932644932a5db	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinderContext	getSeed	redesign	1b8e87c	b2f4d0ee1519ec24	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinderContext	hasChunk	redesign	1b8e87c	e6261ff95f8e52b3	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinderContext	passable	redesign	1b8e87c	4e9b7cef5343bbf4	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinderContext	pathFindAsync	redesign	1b8e87c	dbd5c38bd8781cc8	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+NetherPathfinderContext	queueBlockUpdate	redesign	1b8e87c	41a1fd04dd7ffef8	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+NetherPathfinderContext	queueCacheCulling	redesign	1b8e87c	f8814b70b3374443	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+NetherPathfinderContext	queueForPacking	redesign	1b8e87c	9d3a76d91e304614	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+NetherPathfinderContext	raytrace(Vec3,Vec3)	redesign	1b8e87c	14015e92da19fd53	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinderContext	raytrace(double,double,double,double,double,double)	redesign	1b8e87c	36e819555f99e565	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinderContext	raytrace(int,double[],double[],boolean[],double[])	redesign	1b8e87c	1934a3a52e8b856d	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinderContext	raytrace(int,double[],double[],int)	redesign	1b8e87c	1af105632d14e390	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NetherPathfinderContext	releaseReadLock	redesign	1b8e87c	b0c9659f78c13a3b	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+NetherPathfinderContext	tryAcquireReadLock	redesign	1b8e87c	e06eea6ac8009c85	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+NetherPathfinderContext	writeChunkData	redesign	1b8e87c	576776865ec81bd4	unit tests	The glue (mod/src/game/elytra.rs) and the engine own this: no locks, no packets or events, the chunks are replaced as a whole (docs/deviations.md D48).
+NetherPathfinderContext.Visibility	<init>	redesign	1b8e87c	273882d811e19e60	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NodePos	<init>	redesign	1b8e87c	735c650eb22c7232	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NodePos	absolutePosCenter	redesign	1b8e87c	6afb626a7e884448	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NodePos	centerDistSqr	redesign	1b8e87c	8cb25607d9b50009	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NodePos	equals	redesign	1b8e87c	7ec87b7e3309d941	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NodePos	hashCode	redesign	1b8e87c	0fa992e7a567f42d	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NodePos	minX	redesign	1b8e87c	a46fdf0ad8890783	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NodePos	minY	redesign	1b8e87c	baa76598e5da3e16	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NodePos	minZ	redesign	1b8e87c	47db3cb844d87866	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NoiseGeneratorImproved	<init>	redesign	1b8e87c	ea1891f8cf4905c1	unit tests	Ported in mod/src/engine/src/elytra/noise.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NoiseGeneratorImproved	grad	redesign	1b8e87c	a5b7300cfdb8b3d6	unit tests	Ported in mod/src/engine/src/elytra/noise.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NoiseGeneratorImproved	lerp	redesign	1b8e87c	4fd7b6a9e6b94879	unit tests	Ported in mod/src/engine/src/elytra/noise.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NoiseGeneratorImproved	populateNoiseArray	redesign	1b8e87c	6049f5a7693bde35	unit tests	Ported in mod/src/engine/src/elytra/noise.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NoiseGeneratorOctaves	<init>	redesign	1b8e87c	be7dbc891b8d3d42	unit tests	Ported in mod/src/engine/src/elytra/noise.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NoiseGeneratorOctaves	generateNoiseOctaves	redesign	1b8e87c	bd21720c3c4a3d8c	unit tests	Ported in mod/src/engine/src/elytra/noise.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NoiseGeneratorOctaves	lfloor	redesign	1b8e87c	d6edc38d41ab60b0	unit tests	Ported in mod/src/engine/src/elytra/noise.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+NotMask	<init>	redesign	1b8e87c	073ee3c6bd245fa3		`schematic/mask.rs`: one `StaticMask` enum.
+NotMask	partOfMask	redesign	1b8e87c	887db17da89aeb0f	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+NotMask.Static	<init>	redesign	1b8e87c	4257c6feca44a6d9		`schematic/mask.rs`: one `StaticMask` enum.
+NotMask.Static	partOfMask	redesign	1b8e87c	8430df41460f7b8e	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
 Path	<init>	redesign	1b8e87c	f9432c6813b438f9		`Path::from_nodes`. Costs are copied from the nodes when the path is made. A cycle in the previous links is an error, where upstream would loop forever.
 Path	assembleMovements	port	1b8e87c	158889f2a78c3dd5	search-compare	
 Path	getDest	port	1b8e87c	db14168876712f37	search-compare	
@@ -637,21 +1088,22 @@ Path	postProcess	port	1b8e87c	87e6d2ccd3eaa090	search-compare	Also stands for th
 Path	runBackwards	port	1b8e87c	7cb062a4fdbc2b78	search-compare	
 PathBase	cutoffAtLoadedChunks	port	1b8e87c	3b7cbf94111efd6f	search-compare	
 PathBase	staticCutoff	port	1b8e87c	484ecfa8df878449	search-compare	A factor above 1 can make the cut longer than the path: upstream's subList throws, here it is a `SearchError`.
+PathCalculationException	<init>	redesign	1b8e87c	f59126b79004d278	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
 PathExecutor	<init>	redesign	1b8e87c	43cddb0e30389ece		`PathExecutor::new`: the executor owns a copy of the movements, with their runtime state.
 PathExecutor	canSprintFromDescendInto	port	1b8e87c	088ce295a464aeb9		Kept as it is at 1b8e87c, where the traverse case compares the direction without `.down()`: see deviations.md.
-PathExecutor	canStartHeadHitting	later	1b8e87c	0209ef113fa91a49		`headHitters` is off by default.
+PathExecutor	canStartHeadHitting	port	1b8e87c	0209ef113fa91a49		`exec.rs`: `fly`, `steer`, the head hit functions.
 PathExecutor	cancel	port	1b8e87c	906fa9e4ec33d940		
 PathExecutor	clearKeys	port	1b8e87c	862269ab3efa1718		
-PathExecutor	clearOfCeilingEntrance	later	1b8e87c	9324ea126ad41e96		`headHitters` is off by default.
-PathExecutor	clearOfLedgesAhead	later	1b8e87c	c3c636d8eb01fbdd		`headHitters` is off by default.
+PathExecutor	clearOfCeilingEntrance	port	1b8e87c	9324ea126ad41e96		`exec.rs`: `fly`, `steer`, the head hit functions.
+PathExecutor	clearOfLedgesAhead	port	1b8e87c	c3c636d8eb01fbdd		`exec.rs`: `fly`, `steer`, the head hit functions.
 PathExecutor	closestPathPos	port	1b8e87c	fdd5d5bd22419904		
 PathExecutor	cutIfTooLong	port	1b8e87c	c259199036ac6552		
 PathExecutor	failed	port	1b8e87c	6463fe6981974487		
 PathExecutor	finished	port	1b8e87c	6fda9371849c03eb		
-PathExecutor	fly	later	1b8e87c	583beddb02276bfa		`sprintJumping` (`SprintJump`) is off by default.
+PathExecutor	fly	port	1b8e87c	583beddb02276bfa		`exec.rs`: `fly`, `steer`, the head hit functions.
 PathExecutor	getPath	redesign	1b8e87c	47cea0cd4c6ecc5d		`PathExecutor::path`.
 PathExecutor	getPosition	port	1b8e87c	ab38a41ea0d9183a		
-PathExecutor	headHitJump	later	1b8e87c	401748b65c9e3355		`headHitters` is off by default.
+PathExecutor	headHitJump	port	1b8e87c	401748b65c9e3355		`exec.rs`: `fly`, `steer`, the head hit functions.
 PathExecutor	isSprinting	port	1b8e87c	e0e8561be1361ad4		
 PathExecutor	onChangeInPathPosition	port	1b8e87c	f28db77fcbcda019		
 PathExecutor	onTick	port	1b8e87c	4f7456e6d153803a		Without `flight`. `shouldPause` gets no best path of the running search (see deviations.md).
@@ -662,16 +1114,37 @@ PathExecutor	shouldSprintNextTick	port	1b8e87c	e9b6db101478c281		Without `sprint
 PathExecutor	skipNow	port	1b8e87c	82e36a71ec2c9c10		
 PathExecutor	snipsnapifpossible	port	1b8e87c	0e35c836bde01525		
 PathExecutor	sprintableAscend	port	1b8e87c	ebc7e5a06b2abf46		
-PathExecutor	steer	later	1b8e87c	73249dba1b5701c6		`sprintJumping` (`SprintJump`) is off by default.
+PathExecutor	steer	port	1b8e87c	73249dba1b5701c6		`exec.rs`: `fly`, `steer`, the head hit functions.
 PathExecutor	toBreak	redesign	1b8e87c	05e789d9fdf38d94		`PathExecutor::blocks_to_break` and the like, on demand. Upstream recalculates its sets each tick (`recalcBP`).
 PathExecutor	toPlace	redesign	1b8e87c	9b115e1e5d46965f		`PathExecutor::blocks_to_break` and the like, on demand. Upstream recalculates its sets each tick (`recalcBP`).
 PathExecutor	toWalkInto	redesign	1b8e87c	bad5159cf3f9cef4		`PathExecutor::blocks_to_break` and the like, on demand. Upstream recalculates its sets each tick (`recalcBP`).
 PathExecutor	trySplice	port	1b8e87c	264377a9939fc4af		Changes the executor in place instead of returning a new one.
-PathExecutor	underHeadBonkCeiling	later	1b8e87c	cf0f03be5b1c11e1		`headHitters` is off by default.
+PathExecutor	underHeadBonkCeiling	port	1b8e87c	cf0f03be5b1c11e1		`exec.rs`: `fly`, `steer`, the head hit functions.
+PathFinder	<init>	redesign	1b8e87c	9b7e12d0c4124273	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+PathFinder	bestPathSoFar	redesign	1b8e87c	7a381fbdac39d336	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+PathFinder	closeToGoal	redesign	1b8e87c	26299dce7cd33e01	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+PathFinder	createPath	redesign	1b8e87c	f835468e1f9cf34f	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+PathFinder	findAir	redesign	1b8e87c	3045b78c7de2a5df	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+PathFinder	findPathFull	redesign	1b8e87c	b5d0df6f907a3e7c	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+PathFinder	findPathSegment	redesign	1b8e87c	16e4faeee21943be	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+PathFinder	forEachNeighborInCube	redesign	1b8e87c	197f2d6277f9efa6	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+PathFinder	forEachSubCube	redesign	1b8e87c	7912cd8b971fa932	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+PathFinder	generateMissingNeighbours	redesign	1b8e87c	15a269f118708ca1	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+PathFinder	getNodeAtPosition	redesign	1b8e87c	8d089258a6b7667a	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+PathFinder	growThenIterate	redesign	1b8e87c	81767c91d0b16ab7	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+PathFinder	inGoal	redesign	1b8e87c	db5a2d2b8cca4ff0	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+PathFinder	isInBounds	redesign	1b8e87c	52a14d9701437777	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+PathFinder	push	redesign	1b8e87c	839f63220602ef77	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+PathFinder.Callback	accept	redesign	1b8e87c	b2f05121218b7364	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+PathFinder.Path	<init>	redesign	1b8e87c	23ef991438603e3a	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+PathFinder.Path	getEndPos	redesign	1b8e87c	063c93f3609dfcfa	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+PathFinder.Search	<init>	redesign	1b8e87c	4a255d0126830a67	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+PathFinder.Search	accept	redesign	1b8e87c	7fa02fa3c3c1acab	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
 PathNode	<init>	redesign	1b8e87c	0e6c746b24f48c2e		`PathNode::new`. A NaN heuristic is a `SearchError`.
 PathNode	equals	port	1b8e87c	0197f1fb3aabbc65	search-compare	`PathNode::same_position`.
 PathNode	hashCode	drop	1b8e87c	eb3322274863152b		The node arena has no hash set.
 PathNode	isOpen	port	1b8e87c	edb273355743efed	search-compare	
+PathSegment	<init>	redesign	1b8e87c	906c3f48e567563b	unit tests	Ported in mod/src/engine/src/elytra/pathfinder.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
 PathingBehavior	<init>	redesign	1b8e87c	b31dd33664f809a5		`Pathing::new`.
 PathingBehavior	calcFailedLastTick	redesign	1b8e87c	d53de6b7e97026b6		A field, read in `execute_processes`.
 PathingBehavior	cancelEverything	port	1b8e87c	30be79508cd2554b		
@@ -689,7 +1162,7 @@ PathingBehavior	isPathing	port	1b8e87c	4f4904e30a87cf34
 PathingBehavior	isSafeToCancel	port	1b8e87c	bd0e5741b131b100		
 PathingBehavior	onPlayerSprintState	redesign	1b8e87c	605953ed5583589c		`Intent::sprint`.
 PathingBehavior	onPlayerUpdate	redesign	1b8e87c	47864f56ba63543a		`Intent::disable_auto_jump`.
-PathingBehavior	onRenderPass	later	1b8e87c	e217451d56350922		The path renderer is the glue's; no process pauses.
+PathingBehavior	onRenderPass	redesign	1b8e87c	e217451d56350922		The path and goal are drawn by the glue (`native_render_level_stage`).
 PathingBehavior	onTick	port	1b8e87c	02014521947fbafc		`Pathing::tick`, with `PathingControlManager.preTick` and `postTick`.
 PathingBehavior	pathStart	port	1b8e87c	18f2e9d89c937e5c		
 PathingBehavior	queuePathEvent	port	1b8e87c	3bcff0b083617cfa		
@@ -715,6 +1188,8 @@ PathingControlManager	registerProcess	drop	1b8e87c	5d413c6233069351		The process
 PathingControlManager	revalidateGoal	port	1b8e87c	3e4f29716bb0ed8b		
 PlayerMovementInput	<init>	drop	1b8e87c	b4a6589c43f29ceb		The keyboard replacement is the glue's: it reads `Intent`.
 PlayerMovementInput	tick	redesign	1b8e87c	bbdc08be1ba3a92d		`Intent::forward_impulse` and `strafe_impulse`; the glue sets the keys.
+PreComputedMask	<init>	redesign	1b8e87c	ce227d5060745ea6		`schematic/mask.rs`: one `StaticMask` enum.
+PreComputedMask	partOfMask	redesign	1b8e87c	ea52c1ec768c8913	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
 PrecomputedData	<init>	redesign	1b8e87c	f136104bdab4dce4		Ctx::new builds the flag table from one Config snapshot.
 PrecomputedData	canPlaceAgainst	port	1b8e87c	124200e6c62cc0a2	cost-compare	
 PrecomputedData	canWalkOn	port	1b8e87c	a0d571f09490fe12	cost-compare	
@@ -726,6 +1201,20 @@ PrecomputedData	forCurrentSettings	redesign	1b8e87c	94ce2920cd06156c		No shared 
 PrecomputedData	fullyPassable	port	1b8e87c	3c1295499672cdcc	cost-compare	
 PrecomputedData	matchesCurrentSettings	redesign	1b8e87c	3fb86567443521aa		No shared table, so no settings match test.
 PrecomputedData	neverBreak	port	1b8e87c	8114dc78249b7daf	cost-compare	
+Raytracer	<init>	redesign	1b8e87c	cb691d91ed5e09d2	unit tests	Ported in mod/src/engine/src/elytra/raytracer.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Raytracer	emptyNode	redesign	1b8e87c	07cda634391d9d9c	unit tests	Ported in mod/src/engine/src/elytra/raytracer.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Raytracer	exitPlane	redesign	1b8e87c	a62466f7050fd35c	unit tests	Ported in mod/src/engine/src/elytra/raytracer.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Raytracer	firstNode	redesign	1b8e87c	6d81414050125e72	unit tests	Ported in mod/src/engine/src/elytra/raytracer.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Raytracer	lastVisibleNode	redesign	1b8e87c	7b0dc138096c295d	unit tests	Ported in mod/src/engine/src/elytra/raytracer.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Raytracer	m	redesign	1b8e87c	180c861e8eac9bb0	unit tests	Ported in mod/src/engine/src/elytra/raytracer.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Raytracer	max	redesign	1b8e87c	bc94fd1a867ff392	unit tests	Ported in mod/src/engine/src/elytra/raytracer.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Raytracer	min	redesign	1b8e87c	d71c3618d1fe7b96	unit tests	Ported in mod/src/engine/src/elytra/raytracer.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Raytracer	newNode	redesign	1b8e87c	ea3f8821e320b16a	unit tests	Ported in mod/src/engine/src/elytra/raytracer.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Raytracer	procSubtree	redesign	1b8e87c	4cb53bde5a9c7478	unit tests	Ported in mod/src/engine/src/elytra/raytracer.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Raytracer	raytrace	redesign	1b8e87c	eaaff3ca7a06c7cf	unit tests	Ported in mod/src/engine/src/elytra/raytracer.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Raytracer	raytrace16	redesign	1b8e87c	670ee948b840823a	unit tests	Ported in mod/src/engine/src/elytra/raytracer.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Raytracer	refine	redesign	1b8e87c	8d1ba4cf64dd89f5	unit tests	Ported in mod/src/engine/src/elytra/raytracer.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Raytracer	reflect	redesign	1b8e87c	6ebc35fe980a4e15	unit tests	Ported in mod/src/engine/src/elytra/raytracer.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
 RelativeCoordinate	apply	port	1b8e87c	fe903bbee3d58441		`command.rs`. Arguments are plain strings, not command arguments. A bad argument is `None`, where upstream throws and the callers catch it.
 RelativeCoordinate	tabComplete	drop	1b8e87c	5b3fb8a64658a51e		The chat box has no tab completion for this command.
 RelativeGoal	apply	port	1b8e87c	72d04a938fe3bbbb		`command.rs`. Only reached with a first argument that is a coordinate, so the empty default is never used from `goto`.
@@ -736,6 +1225,21 @@ RelativeGoalXZ	apply	port	1b8e87c	274b84486c19eeb2		`command.rs`.
 RelativeGoalXZ	tabComplete	drop	1b8e87c	906656bcf71476e0		No tab completion.
 RelativeGoalYLevel	apply	port	1b8e87c	79ab9f26f5ca4593		`command.rs`. 
 RelativeGoalYLevel	tabComplete	drop	1b8e87c	8ca45a46e521daa1		No tab completion.
+ReplaceSchematic	<init>	redesign	1b8e87c	8a995cb1aa293b39		`schematic/mod.rs`.
+ReplaceSchematic	partOfMask	redesign	1b8e87c	72f1560dc127541c	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+ReplaceSchematic	reset	redesign	1b8e87c	441461b2c6adb7c3	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+RotatedSchematic	<init>	redesign	1b8e87c	02d00ebfac0e1895		`schematic/mod.rs`.
+RotatedSchematic	desiredState	redesign	1b8e87c	94b9d3c363684538	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+RotatedSchematic	flipsCoordinates	redesign	1b8e87c	09435afd77ae54ac	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+RotatedSchematic	heightY	redesign	1b8e87c	6d322b3c940eb6e5	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+RotatedSchematic	inSchematic	redesign	1b8e87c	1363e6ef507eb93d	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+RotatedSchematic	lengthZ	redesign	1b8e87c	f9d15632d600d765	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+RotatedSchematic	reset	redesign	1b8e87c	9b6c1fdfe962c9f5	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+RotatedSchematic	rotate(BlockState,Rotation)	redesign	1b8e87c	0934e0c4eff89c33	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+RotatedSchematic	rotate(List,Rotation)	redesign	1b8e87c	e74f27c7519deda0	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+RotatedSchematic	rotateX	redesign	1b8e87c	463b8f357e8a3e9e	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+RotatedSchematic	rotateZ	redesign	1b8e87c	892c2da76304631a	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+RotatedSchematic	widthX	redesign	1b8e87c	b3c348ffb2924144	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
 Rotation	<init>	redesign	1b8e87c	b9aa909c955d7cf3		`Rotation::new`: a NaN or an infinity becomes 0 where upstream throws.
 Rotation	add	port	1b8e87c	2e80d4b6258c34db		
 Rotation	clamp	port	1b8e87c	32df2e42cd328ea9		
@@ -744,7 +1248,7 @@ Rotation	getPitch	redesign	1b8e87c	dc3f163ece493348		Public fields.
 Rotation	getYaw	redesign	1b8e87c	43da4cf13531d038		Public fields.
 Rotation	isReallyCloseTo	port	1b8e87c	15d3e6cf185474a2		
 Rotation	normalize	port	1b8e87c	7ae78ddaff62a64e		
-Rotation	normalizeAndClamp	later	1b8e87c	588d03be2dd55c13		Used by the placing and swimming code only.
+Rotation	normalizeAndClamp	port	1b8e87c	588d03be2dd55c13		Used by the placing and swimming code only.
 Rotation	normalizeYaw	port	1b8e87c	fa27b296ed03d911		
 Rotation	subtract	port	1b8e87c	3cb9783af9f8a8f7		
 Rotation	toString	drop	1b8e87c	3a0cc320ac57c2ac		Debug output.
@@ -753,7 +1257,7 @@ Rotation	yawDistanceFromOffset	port	1b8e87c	90220b4148a3e8dc		`look.rs`.
 Rotation	yawIsReallyClose	port	1b8e87c	e90d30a37890117e		
 RotationUtils	<init>	drop	1b8e87c	36077678c486ad78		A private constructor; a deprecated alias.
 RotationUtils	calcLookDirectionFromRotation	port	1b8e87c	b04a9b02d62d6971		`raytrace.rs`: `f32::sin` and `f32::cos`, not Minecraft's table (D17).
-RotationUtils	calcRotationFromCoords	later	1b8e87c	3a425de58089c600		Used by ray traces and the builder.
+RotationUtils	calcRotationFromCoords	port	1b8e87c	3a425de58089c600		Used by ray traces and the builder.
 RotationUtils	calcRotationFromVec3d(Vec3,Vec3)	port	1b8e87c	fe3298016362aaae		`Mth.atan2` is `f64::atan2`: see deviations.md.
 RotationUtils	calcRotationFromVec3d(Vec3,Vec3,Rotation)	port	1b8e87c	f68f94a0b5c990e1		`Mth.atan2` is `f64::atan2`: see deviations.md.
 RotationUtils	calcVec3dFromRotation	drop	1b8e87c	56997428b29674d6		A private constructor; a deprecated alias.
@@ -768,6 +1272,29 @@ RotationUtils	reachableCenter(IPlayerContext,BlockPos,double,boolean)	port	1b8e8
 RotationUtils	reachableOffset(Entity,BlockPos,Vec3,double,boolean)	drop	1b8e87c	5d85324da81c2d57		Deprecated duplicate of the `IPlayerContext` form.
 RotationUtils	reachableOffset(IPlayerContext,BlockPos,Vec3,double,boolean)	port	1b8e87c	ee2dc4974a34300d		`exec/helper.rs`. The ray is the engine's (D25).
 RotationUtils	wrapAnglesToRelative	port	1b8e87c	aaa99af04071ea00		`Mth.atan2` is `f64::atan2`: see deviations.md.
+SchematicAdapter	<init>	drop	1b8e87c	e363c41565d19021		Schematica and Litematica are mods of the Java game; this game has neither.
+SchematicAdapter	desiredState	drop	1b8e87c	bc46f3c08f22756d		Schematica and Litematica are mods of the Java game; this game has neither.
+SchematicAdapter	getDirect	drop	1b8e87c	4c30fe6f1feee1ce		Schematica and Litematica are mods of the Java game; this game has neither.
+SchematicAdapter	heightY	drop	1b8e87c	6209723a3c14a1d2		Schematica and Litematica are mods of the Java game; this game has neither.
+SchematicAdapter	lengthZ	drop	1b8e87c	892ac7f73a44355d		Schematica and Litematica are mods of the Java game; this game has neither.
+SchematicAdapter	widthX	drop	1b8e87c	3193aed6f0421015		Schematica and Litematica are mods of the Java game; this game has neither.
+SchematicSystem	<init>	redesign	1b8e87c	d84710e090545f9d		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+SchematicSystem	getByFile	redesign	1b8e87c	d65e4c5704dabe93		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+SchematicSystem	getFileExtensions	redesign	1b8e87c	9c22b602c2f2e5e7		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+SchematicSystem	getRegistry	redesign	1b8e87c	a24b395d1a28dad7		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+SchematicaHelper	getOpenSchematic	drop	1b8e87c	c792fd142bce0411		Schematica and Litematica are mods of the Java game; this game has neither.
+SchematicaHelper	isSchematicaPresent	drop	1b8e87c	957a550e18817ea4		Schematica and Litematica are mods of the Java game; this game has neither.
+SelectionSchematic	<init>	redesign	1b8e87c	7c9fd47e68798703		`MaskSchematic::selections` (`schematic/mod.rs`).
+SelectionSchematic	partOfMask	redesign	1b8e87c	2b41eb81aa9f7ad1		`MaskSchematic::selections` (`schematic/mod.rs`).
+ShellSchematic	<init>	redesign	1b8e87c	a4ffe595549e5e6c		`schematic/mod.rs`.
+ShellSchematic	partOfMask	redesign	1b8e87c	c0ccb74b9c12219e	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+Size	larger	redesign	1b8e87c	a23d6bd8a37bd513	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Size	shift	redesign	1b8e87c	bbf37e60287e4f89	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Size	smaller	redesign	1b8e87c	46bfc39b4636785e	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+Size	width	redesign	1b8e87c	372bf3677cfd3485	unit tests	Ported in mod/src/engine/src/elytra/chunk.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+SphereMask	<init>	redesign	1b8e87c	c9ba89f080b0199e		`schematic/mask.rs`: one `StaticMask` enum.
+SphereMask	outside	redesign	1b8e87c	76457a5f4763a9fb		`schematic/mask.rs`: one `StaticMask` enum.
+SphereMask	partOfMask	redesign	1b8e87c	4c01d913a34c68d8	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
 SplicedPath	<init>	redesign	1b8e87c	55f3ac4536f20a1f		Built inside `Path::try_splice`, and checked there.
 SplicedPath	getGoal	port	1b8e87c	50a9d398a5a822ff	search-compare	
 SplicedPath	getNumNodesConsidered	port	1b8e87c	4657048dd65c49a6	search-compare	
@@ -775,25 +1302,57 @@ SplicedPath	length	port	1b8e87c	259760ce8f3aee18	search-compare
 SplicedPath	movements	port	1b8e87c	9ff71a2ec2408a25	search-compare	
 SplicedPath	positions	port	1b8e87c	b7e64f7afa055602	search-compare	
 SplicedPath	trySplice	port	1b8e87c	415a7b16c26d970d	search-compare	Either path may be None, as upstream's null.
-SprintJump	<init>	later	1b8e87c	55ff403ea9e9abe2		`sprintJumping` is off by default. Not ported.
-SprintJump	across	later	1b8e87c	dfe17ea0fa46c43c		`sprintJumping` is off by default. Not ported.
-SprintJump	along	later	1b8e87c	29bf30e8723f9893		`sprintJumping` is off by default. Not ported.
-SprintJump	canHop	later	1b8e87c	aeb6bad764323df8		`sprintJumping` is off by default. Not ported.
-SprintJump	chains	later	1b8e87c	f3898b802344cfe3		`sprintJumping` is off by default. Not ported.
-SprintJump	choose	later	1b8e87c	1ca2a0d5c6c42374		`sprintJumping` is off by default. Not ported.
-SprintJump	clear	later	1b8e87c	8362e7b0efcd128c		`sprintJumping` is off by default. Not ported.
-SprintJump	fly	later	1b8e87c	606d0f59f6716264		`sprintJumping` is off by default. Not ported.
-SprintJump	highest	later	1b8e87c	f740fe5059a6b4ab		`sprintJumping` is off by default. Not ported.
-SprintJump	jump	later	1b8e87c	ea03eeb7439aa328		`sprintJumping` is off by default. Not ported.
-SprintJump	plan(IPlayerContext,IPath,int)	later	1b8e87c	70be1e290515f1f4		`sprintJumping` is off by default. Not ported.
-SprintJump	plan(double,double)	later	1b8e87c	8130b3a5ebf6be5a		`sprintJumping` is off by default. Not ported.
-SprintJump	safe	later	1b8e87c	5d2475879bef7087		`sprintJumping` is off by default. Not ported.
-SprintJump	side	later	1b8e87c	fd10bed236924bf3		`sprintJumping` is off by default. Not ported.
-SprintJump	solidFloor	later	1b8e87c	f0a33ddc8e05a639		`sprintJumping` is off by default. Not ported.
-SprintJump	steer	later	1b8e87c	eb5045280cfd2dfb		`sprintJumping` is off by default. Not ported.
-SprintJump	stepUpAhead	later	1b8e87c	cbb2e7473e476f41		`sprintJumping` is off by default. Not ported.
-SprintJump	throttle	later	1b8e87c	4314dcbde7632256		`sprintJumping` is off by default. Not ported.
-SprintJump	works	later	1b8e87c	7db1ad0aae16ce0b		`sprintJumping` is off by default. Not ported.
+SpongeSchematic	<init>	redesign	1b8e87c	1ad00f914a00c72b		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+SpongeSchematic.SerializedBlockState	<init>	redesign	1b8e87c	ce43293b8f8fa434		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+SpongeSchematic.SerializedBlockState	deserialize	redesign	1b8e87c	ce0c13f931a1daf2		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+SpongeSchematic.SerializedBlockState	getFromString	redesign	1b8e87c	81516dd275c1b7b9		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+SpongeSchematic.SerializedBlockState	setPropertyValue	redesign	1b8e87c	720736a1da862de3		Schematic files are read by schematic/format.rs and nbt.rs (one reader, an enum-free ISchematic).
+SprintJump	<init>	redesign	1b8e87c	55ff403ea9e9abe2		`exec/sprint_jump.rs`: the same simulation. `solidFloor` reads the vanilla list of blocks with another friction, speed or jump factor by name.
+SprintJump	across	port	1b8e87c	dfe17ea0fa46c43c		`exec/sprint_jump.rs`: the same simulation. `solidFloor` reads the vanilla list of blocks with another friction, speed or jump factor by name.
+SprintJump	along	port	1b8e87c	29bf30e8723f9893		`exec/sprint_jump.rs`: the same simulation. `solidFloor` reads the vanilla list of blocks with another friction, speed or jump factor by name.
+SprintJump	canHop	port	1b8e87c	aeb6bad764323df8		`exec/sprint_jump.rs`: the same simulation. `solidFloor` reads the vanilla list of blocks with another friction, speed or jump factor by name.
+SprintJump	chains	port	1b8e87c	f3898b802344cfe3		`exec/sprint_jump.rs`: the same simulation. `solidFloor` reads the vanilla list of blocks with another friction, speed or jump factor by name.
+SprintJump	choose	port	1b8e87c	1ca2a0d5c6c42374		`exec/sprint_jump.rs`: the same simulation. `solidFloor` reads the vanilla list of blocks with another friction, speed or jump factor by name.
+SprintJump	clear	port	1b8e87c	8362e7b0efcd128c		`exec/sprint_jump.rs`: the same simulation. `solidFloor` reads the vanilla list of blocks with another friction, speed or jump factor by name.
+SprintJump	fly	port	1b8e87c	606d0f59f6716264		`exec/sprint_jump.rs`: the same simulation. `solidFloor` reads the vanilla list of blocks with another friction, speed or jump factor by name.
+SprintJump	highest	port	1b8e87c	f740fe5059a6b4ab		`exec/sprint_jump.rs`: the same simulation. `solidFloor` reads the vanilla list of blocks with another friction, speed or jump factor by name.
+SprintJump	jump	port	1b8e87c	ea03eeb7439aa328		`exec/sprint_jump.rs`: the same simulation. `solidFloor` reads the vanilla list of blocks with another friction, speed or jump factor by name.
+SprintJump	plan(IPlayerContext,IPath,int)	port	1b8e87c	70be1e290515f1f4		`exec/sprint_jump.rs`: the same simulation. `solidFloor` reads the vanilla list of blocks with another friction, speed or jump factor by name.
+SprintJump	plan(double,double)	port	1b8e87c	8130b3a5ebf6be5a		`exec/sprint_jump.rs`: the same simulation. `solidFloor` reads the vanilla list of blocks with another friction, speed or jump factor by name.
+SprintJump	safe	port	1b8e87c	5d2475879bef7087		`exec/sprint_jump.rs`: the same simulation. `solidFloor` reads the vanilla list of blocks with another friction, speed or jump factor by name.
+SprintJump	side	port	1b8e87c	fd10bed236924bf3		`exec/sprint_jump.rs`: the same simulation. `solidFloor` reads the vanilla list of blocks with another friction, speed or jump factor by name.
+SprintJump	solidFloor	port	1b8e87c	f0a33ddc8e05a639		`exec/sprint_jump.rs`: the same simulation. `solidFloor` reads the vanilla list of blocks with another friction, speed or jump factor by name.
+SprintJump	steer	port	1b8e87c	eb5045280cfd2dfb		`exec/sprint_jump.rs`: the same simulation. `solidFloor` reads the vanilla list of blocks with another friction, speed or jump factor by name.
+SprintJump	stepUpAhead	port	1b8e87c	cbb2e7473e476f41		`exec/sprint_jump.rs`: the same simulation. `solidFloor` reads the vanilla list of blocks with another friction, speed or jump factor by name.
+SprintJump	throttle	port	1b8e87c	4314dcbde7632256		`exec/sprint_jump.rs`: the same simulation. `solidFloor` reads the vanilla list of blocks with another friction, speed or jump factor by name.
+SprintJump	works	port	1b8e87c	7db1ad0aae16ce0b		`exec/sprint_jump.rs`: the same simulation. `solidFloor` reads the vanilla list of blocks with another friction, speed or jump factor by name.
+StaticMask	compute	port	1b8e87c	f8ee0a919dc8c590	unit tests	`schematic/mask.rs`.
+StaticMask	intersection	redesign	1b8e87c	8674d99d82d35880	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+StaticMask	not	redesign	1b8e87c	9abde59fa4dd321c	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+StaticMask	partOfMask(int,int,int)	redesign	1b8e87c	af751061fc9919bf	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+StaticMask	partOfMask(int,int,int,BlockState)	redesign	1b8e87c	336f7b3e5df83c4d	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+StaticMask	union	redesign	1b8e87c	1e980d721b9621fe	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+StaticMask	xor	redesign	1b8e87c	8139094bf37f00c1	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+StaticSchematic	<init>()	redesign	1b8e87c	deb7b46c89f323e3		`schematic/mod.rs`.
+StaticSchematic	<init>(BlockState[][][])	redesign	1b8e87c	6936aa5b1067f791		`schematic/mod.rs`.
+StaticSchematic	desiredState	redesign	1b8e87c	b7be7b58350211b8	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+StaticSchematic	getColumn	redesign	1b8e87c	0625734891b48f07	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+StaticSchematic	getDirect	redesign	1b8e87c	56383d6a78fa816a	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+SubstituteSchematic	<init>	redesign	1b8e87c	190dabd325492a6f		`schematic/mod.rs`.
+SubstituteSchematic	copySingleProp	redesign	1b8e87c	12180e910648ef67	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+SubstituteSchematic	desiredState	redesign	1b8e87c	5ba936f2c3a0bb34	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+SubstituteSchematic	inSchematic	redesign	1b8e87c	2ebd4a14fecfb472	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+SubstituteSchematic	withBlock	port	1b8e87c	c43f1c257bc69610	unit tests	`schematic/mod.rs`; rotation and mirroring go by property names (`schematic/transform.rs`).
+SurfaceCommand	<init>	drop	1b8e87c	e248b9bea426bb34		Commands are matched by name in the glue.
+SurfaceCommand	execute	redesign	1b8e87c	1a6df4bbb5793ebf		`command::surface_command`. The sea level is the dimension's (`command::sea_level`): Horizon does not give it to a mod.
+SurfaceCommand	getLongDesc	drop	1b8e87c	b2e93b056f7650d9		The help text is the glue's own, short.
+SurfaceCommand	getShortDesc	drop	1b8e87c	2c6ff05f54f9bd95		The help text is the glue's own, short.
+SurfaceCommand	tabComplete	drop	1b8e87c	076dd37ff5c01abe		Takes no arguments.
+ThisWayCommand	<init>	drop	1b8e87c	c46d7156ce681271		Commands are matched by name in the glue.
+ThisWayCommand	execute	redesign	1b8e87c	d2371f9003a4b90c		`command::thisway_command`; the glue sets the goal without a path.
+ThisWayCommand	getLongDesc	drop	1b8e87c	6a2a3199be1c51bb		The help text is the glue's own, short.
+ThisWayCommand	getShortDesc	drop	1b8e87c	a664c630bfdf8831		The help text is the glue's own, short.
+ThisWayCommand	tabComplete	drop	1b8e87c	076dd37ff5c01abe		Takes no arguments.
 ToolSet	<init>	redesign	1b8e87c	1e4736c522ac87ed		`get_str_vs_block` in `inventory.rs` picks what the constructor's lambda picks. The hotbar is the glue's `Inventory`, not a player.
 ToolSet	avoidanceMultiplier	port	1b8e87c	45f94a52c4da7c3e		`inventory.rs`. Block names are registry paths.
 ToolSet	calculateSpeedVsBlock	port	1b8e87c	5921a4268a0e4b5a		`inventory.rs`: the formula, with the game's numbers given (item destroy speed, efficiency, hardness, whether the tool is the right one). The glue answers `Inventory::speed_vs_state` with it. Not run against Java: the table of cases in the unit tests is worked out by hand.
@@ -804,15 +1363,49 @@ ToolSet	getMaterialCost	redesign	1b8e87c	fea5f1eb4b931a6e		`SlotInfo::material_c
 ToolSet	getStrVsBlock	port	1b8e87c	df21270199437a50		`inventory.rs`. The glue puts it in `Tables::tool_strength`. There is no cache by block: the glue keeps one.
 ToolSet	hasSilkTouch	redesign	1b8e87c	3385d7eca846d40a		`SlotInfo::silk_touch`, which the glue fills from the enchantments.
 ToolSet	potionAmplifier	port	1b8e87c	ecb35bc4bfa60ce2		`inventory.rs`: the two effect levels are arguments, the glue reads them from the player.
+TunnelCommand	<init>	drop	1b8e87c	341cf6405e0b4c54		Commands are matched by name in the glue.
+TunnelCommand	execute	redesign	1b8e87c	bc69532789f4cd14		`command::tunnel_command`. Without a size it is upstream's; with one it needs the builder (`clearArea`), which is not ported: the command says so.
+TunnelCommand	getLongDesc	drop	1b8e87c	7f260901b883d054		The help text is the glue's own, short.
+TunnelCommand	getShortDesc	drop	1b8e87c	c5ddc4b2e225abe1		The help text is the glue's own, short.
+TunnelCommand	tabComplete	drop	1b8e87c	076dd37ff5c01abe		Takes no arguments.
+UnpackedSegment	<init>	redesign	1b8e87c	a7ef56508e647d89	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+UnpackedSegment	append	redesign	1b8e87c	4aa17621f21f801d	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+UnpackedSegment	collect	redesign	1b8e87c	d33ae2b2f6153136	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+UnpackedSegment	from	redesign	1b8e87c	56a14ff33bcf398f	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+UnpackedSegment	isFinished	redesign	1b8e87c	f8503c11b4b76913	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
+UnpackedSegment	prepend	redesign	1b8e87c	d60b057f0dc54d52	unit tests	Ported in mod/src/engine/src/elytra/context.rs with a different shape (the octree and the buffers are Rust types, the threads are channels); the tests there check it.
 VecUtils	<init>	drop	1b8e87c	b753e0fcad03f7a0		A private constructor.
 VecUtils	calculateBlockCenter	redesign	1b8e87c	2d91124d67d60989		`block_pos_center`: the middle of the whole block, since there are no collision shapes (D25).
 VecUtils	distanceToCenter	port	1b8e87c	7a84293414eddb5d		
 VecUtils	entityDistanceToCenter	redesign	1b8e87c	a19306296a36b9eb		`distance_to_center` with the player's position.
 VecUtils	entityFlatDistanceToCenter	redesign	1b8e87c	877e6850cca4e05d		`distance_to_center` with the player's position.
 VecUtils	getBlockPosCenter	port	1b8e87c	bbf006dfca711cca		
+WallsSchematic	<init>	redesign	1b8e87c	5d9467ea37245f76		`schematic/mod.rs`.
+WallsSchematic	partOfMask	redesign	1b8e87c	4b06d5855f76af3e	unit tests	Implemented by the `ISchematic` and `StaticMask` code of `schematic/` (checked in `schematic/tests.rs`); the trait folds the class tree, so the methods are not cited one by one.
+Waypoint	<init>(String,Tag,BetterBlockPos)	redesign	1b8e87c	e1fabcb8b7471990		`waypoints.rs`: a plain struct and its functions.
+Waypoint	<init>(String,Tag,BetterBlockPos,long)	redesign	1b8e87c	822278fb41ae4031		`waypoints.rs`: a plain struct and its functions.
+Waypoint	equals	redesign	1b8e87c	30c2117b2b961b5e		`waypoints.rs`: a plain struct and its functions.
+Waypoint	getCreationTimestamp	redesign	1b8e87c	518f9d4ff480bbe9		`waypoints.rs`: a plain struct and its functions.
+Waypoint	getLocation	redesign	1b8e87c	c31caa09d5db6a94		`waypoints.rs`: a plain struct and its functions.
+Waypoint	getName	redesign	1b8e87c	c8ea63d7dce498b9		`waypoints.rs`: a plain struct and its functions.
+Waypoint	getTag	redesign	1b8e87c	0504fbd310b41e09		`waypoints.rs`: a plain struct and its functions.
+Waypoint	hashCode	redesign	1b8e87c	a19c7f817dc0548a		`waypoints.rs`: a plain struct and its functions.
+Waypoint	toString	drop	1b8e87c	a499423a4f945fd9		The list prints the tag, name and date itself (`to_line`).
+WaypointBehavior	<init>	redesign	1b8e87c	341049718940d1df		`waypoints.rs`: a plain struct and its functions.
+WaypointBehavior	onBlockInteract	port	1b8e87c	02c9579298b4e6b1		No hook for a block the player used: the bed waypoint is not made (docs/deviations.md D47).
+WaypointBehavior	onPlayerDeath	port	1b8e87c	6f79410d7bc87205		Glue: `on_player_death`, called on the tick the player is first seen dead.
+WaypointCollection	<init>	redesign	1b8e87c	98adfb1e0f38d82d		`waypoints.rs`: a plain struct and its functions.
+WaypointCollection	addWaypoint	port	1b8e87c	f8f6cdef0a5b0f7e		`WaypointCollection` in waypoints.rs; the lists are `Vec`s, no `Set`.
+WaypointCollection	getAllWaypoints	port	1b8e87c	c8c7ef2cfe9b26bf		`WaypointCollection` in waypoints.rs; the lists are `Vec`s, no `Set`.
+WaypointCollection	getByTag	port	1b8e87c	005aaedadba8c8dc		`WaypointCollection` in waypoints.rs; the lists are `Vec`s, no `Set`.
+WaypointCollection	getMostRecentByTag	port	1b8e87c	00b7dbb85273e18a		`WaypointCollection` in waypoints.rs; the lists are `Vec`s, no `Set`.
+WaypointCollection	load()	redesign	1b8e87c	02901e630073c76b		`waypoints.rs`: a plain struct and its functions.
+WaypointCollection	load(Waypoint.Tag)	port	1b8e87c	d6fe43b7ff917d7c		`WaypointCollection` in waypoints.rs; the lists are `Vec`s, no `Set`.
+WaypointCollection	removeWaypoint	port	1b8e87c	8990a2f6f518c271		`WaypointCollection` in waypoints.rs; the lists are `Vec`s, no `Set`.
+WaypointCollection	save	port	1b8e87c	09179b66b4810b4e		`WaypointCollection` in waypoints.rs; the lists are `Vec`s, no `Set`.
 WorldData	<init>	redesign	1b8e87c	b8e9fb414476f7fd		`cache::worker::WorldData::start`: the cached world and its two threads. No waypoints (`WaypointCollection` is later).
 WorldData	getCachedWorld	drop	1b8e87c	ea5b1afd8a69d33b		`WorldData.world` is public.
-WorldData	getWaypoints	later	1b8e87c	b3be1d04cfa7f2d1		Waypoints are not ported.
+WorldData	getWaypoints	redesign	1b8e87c	b3be1d04cfa7f2d1		`WaypointCollection` is owned by the cache host (`with_waypoints`).
 WorldData	onClose	port	1b8e87c	ad6c490de6bc6f95		`WorldData::on_close`.
 WorldProvider	<init>	redesign	1b8e87c	aabdbc9ee6b202be		`cache::worker::WorldProvider` (the `worldCache` map) and the glue (`cache_tick` in `mod/runtime.rs`).
 WorldProvider	closeWorld	redesign	1b8e87c	9d09e5854b0fbdec		`cache_close` in the glue.
@@ -823,6 +1416,6 @@ WorldProvider	getWorldDataDirectory	port	1b8e87c	33bdb26661a0efdd		`cache::dimen
 WorldProvider	initWorld	redesign	1b8e87c	d7a22c6063372942		`cache_tick` in the glue.
 WorldScanner	repack(IPlayerContext)	drop	1b8e87c	02ace948cef59822		The cached world is not ported (D37).
 WorldScanner	repack(IPlayerContext,int)	drop	1b8e87c	00113c50527d6227		The cached world is not ported (D37).
-WorldScanner	scanChunk	later	1b8e87c	b23da48219ad93e2		Used by the builder and the cache; `scan_chunk_radius` is the scan the mine process makes.
+WorldScanner	scanChunk	redesign	1b8e87c	b23da48219ad93e2		`scan.rs` `scan_chunk_internal`: the same scan, over the snapshot.
 WorldScanner	scanChunkInto	drop	1b8e87c	8d15f98e46d051ae		Not used: `BaritoneProvider.getWorldScanner()` is `FasterWorldScanner` (D39).
 WorldScanner	scanChunkRadius	drop	1b8e87c	af354fa90da21dc6		Not used: `BaritoneProvider.getWorldScanner()` is `FasterWorldScanner` (D39).

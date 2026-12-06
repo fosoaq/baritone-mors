@@ -28,6 +28,7 @@ use std::collections::HashSet;
 pub enum ScanKind {
     Mine,
     GetToBlock,
+    Farm,
 }
 
 /// A scan for the blocks of a filter, with everything `MineProcess.rescan` reads of the process and the player when it starts. Run it over a world
@@ -63,6 +64,10 @@ pub struct ScanResult {
 impl ScanJob {
     /// Runs the scan over the world of `ctx`. `MineProcess.rescan` (the part that does not touch the process) and `searchWorld`.
     pub fn run<W: WorldView>(&self, ctx: &Ctx<'_, W>) -> ScanResult {
+        if self.kind == ScanKind::Farm {
+            // `FarmProcess.onTick`: `scanChunkRadius(ctx, scan, farmMaxScanSize, 10, 10)`
+            return ScanResult { kind: self.kind, generation: self.generation, locations: scan_chunk_radius(ctx.world, self.feet, &self.filter, self.max, 10) };
+        }
         let mut dropped = self.dropped.clone();
         let patched;
         let ctx = if self.ignore_allow_break && !ctx.cfg.allow_break {
@@ -78,6 +83,11 @@ impl ScanJob {
             locations.extend(dropped);
         }
         ScanResult { kind: self.kind, generation: self.generation, locations }
+    }
+
+    /// The scan of `FarmProcess.onTick`: the blocks of the filter in the 10 chunk rings around the player, at most `max`.
+    pub(super) fn for_farm(generation: u64, filter: BlockOptionalMetaLookup, max: i32, feet: Pos, settings: MineSettings) -> ScanJob {
+        ScanJob { kind: ScanKind::Farm, generation, filter, max, already: vec![], blacklist: vec![], dropped: vec![], feet, block_pos: feet, settings, ignore_allow_break: false }
     }
 
     /// A scan for `GetToBlockProcess.rescan`: at most 64 places, the current ones kept.

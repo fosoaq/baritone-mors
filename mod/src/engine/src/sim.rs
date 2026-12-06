@@ -628,6 +628,30 @@ mod tests {
     }
 
     #[test]
+    fn a_pause_holds_the_walk_and_a_resume_goes_on() {
+        let mut rig = Rig::new(TestWorld::flat(30, 8), (1, 1, 1));
+        rig.pathing.goto(block(25, 1, 1));
+        for _ in 0..15 {
+            rig.tick();
+        }
+        assert!(rig.p.x > 1.5, "it should be walking: {}", rig.p.x);
+        rig.pathing.set_paused(true);
+        assert!(rig.pathing.is_paused() && rig.pathing.is_active());
+        // the tick that takes the pause may still carry the last intent: look after it
+        rig.tick();
+        let held = rig.p.x;
+        for _ in 0..60 {
+            rig.tick();
+        }
+        assert!(rig.pathing.in_control(), "the pause process is in control");
+        assert!(rig.intents.last().is_some_and(|i| !i.forward), "the keys are let go while paused: {:?}", rig.intents.last());
+        assert!((rig.p.x - held).abs() < 1.0, "walked on while paused: {held} -> {}", rig.p.x);
+        rig.pathing.set_paused(false);
+        let n = rig.run_until_idle(400);
+        assert!(reached(&rig, 25, 1, 1), "stopped at {:?} after {n} ticks", rig.p.feet());
+    }
+
+    #[test]
     fn goes_around_a_corner() {
         let mut w = TestWorld::flat(16, 16);
         for z in 0..10 {
@@ -2288,5 +2312,119 @@ mod explore_tests {
         }
         assert!(!r.pathing.explore_process().is_active(), "it never gave up");
         assert!(r.messages.iter().any(|m| m == "Failed"), "{:?}", r.messages);
+    }
+}
+
+/// `BuilderProcess` on the fixture: a clear area and a fill, in a world of air and stone.
+#[cfg(test)]
+mod build_tests {
+    use super::*;
+    use crate::blockmeta::test_index;
+    use crate::schematic::FillSchematic;
+    use crate::testing::test_config;
+
+    fn pick() -> TestInventory {
+        let mut inv = TestInventory::empty();
+        inv.put(3, SlotInfo { material_cost: 2, pickaxe: true, ..SlotInfo::of("iron_pickaxe", 1) }, &[0.0, 0.5, 0.5]);
+        inv
+    }
+
+    fn rig(world: TestWorld, start: (i32, i32, i32)) -> Rig<ImmediateRunner> {
+        let cfg = Config { allow_break: true, allow_downward: true, ..test_config() };
+        let mut r = Rig::configured(world, start, ImmediateRunner::default(), cfg, false, pick());
+        r.pathing.set_build_index(Arc::new(test_index()));
+        r
+    }
+
+    fn stone_count(r: &Rig<ImmediateRunner>, x: std::ops::Range<i32>, y: std::ops::Range<i32>, z: std::ops::Range<i32>) -> usize {
+        let mut n = 0;
+        for xx in x {
+            for yy in y.clone() {
+                for zz in z.clone() {
+                    if r.world.state_id(xx, yy, zz) == STONE as usize {
+                        n += 1;
+                    }
+                }
+            }
+        }
+        n
+    }
+
+    #[test]
+    fn a_clear_area_breaks_what_is_in_the_box_and_walks_to_it() {
+        let mut w = TestWorld::flat(30, 12);
+        for x in 8..12 {
+            for y in 1..3 {
+                for z in 4..7 {
+                    w.set(x, y, z, STONE);
+                }
+            }
+        }
+        // a block outside the box must stay
+        w.set(12, 1, 5, STONE);
+        let mut r = rig(w, (2, 1, 5));
+        let settings = r.exec.build.clone();
+        r.pathing.clear_area(Pos::new(8, 1, 4), Pos::new(11, 2, 6), &settings);
+        assert!(r.pathing.builder().is_active());
+        for _ in 0..1500 {
+            r.tick();
+            if !r.pathing.builder().is_active() {
+                break;
+            }
+        }
+        let left = stone_count(&r, 8..12, 1..3, 4..7);
+        assert_eq!(left, 0, "stone left in the box; messages {:?}", r.messages);
+        assert_eq!(r.world.state_id(12, 1, 5), STONE as usize, "the block outside the box was broken");
+        assert!(r.messages.iter().any(|m| m == "Done building"), "{:?}", r.messages);
+        assert!(!r.pathing.is_active());
+    }
+
+    #[test]
+    fn a_build_of_air_that_is_already_air_is_done_at_once() {
+        let mut r = rig(TestWorld::flat(16, 8), (2, 1, 2));
+        let settings = r.exec.build.clone();
+        r.pathing.build("nothing", Arc::new(FillSchematic::of_block(2, 2, 2, "air", &test_index()).unwrap()), (5, 1, 5), &settings);
+        for _ in 0..5 {
+            r.tick();
+        }
+        assert!(!r.pathing.is_active());
+        assert!(r.messages.iter().any(|m| m == "Done building"), "{:?}", r.messages);
+    }
+
+    #[test]
+    fn a_fill_of_stone_is_placed_from_the_hotbar() {
+        let mut inv = pick();
+        inv.put(0, SlotInfo::of("stone", 64), &[0.0, 0.5, 0.5]);
+        let cfg = Config { allow_break: true, allow_downward: true, ..test_config() };
+        let mut r = Rig::configured(TestWorld::flat(20, 12), (2, 1, 5), ImmediateRunner::default(), cfg, true, inv);
+        r.pathing.set_build_index(Arc::new(test_index()));
+        let settings = r.exec.build.clone();
+        r.pathing.build("wall", Arc::new(FillSchematic::of_block(4, 1, 1, "stone", &test_index()).unwrap()), (8, 1, 5), &settings);
+        for _ in 0..1500 {
+            r.tick();
+            if !r.pathing.builder().is_active() {
+                break;
+            }
+        }
+        assert_eq!(stone_count(&r, 8..12, 1..2, 5..6), 4, "messages {:?} feet {:?}", r.messages, r.p.feet());
+        assert!(r.messages.iter().any(|m| m == "Done building"), "{:?}", r.messages);
+    }
+
+    #[test]
+    fn a_two_layer_block_of_stone_is_built_from_the_hotbar() {
+        let mut inv = pick();
+        inv.put(0, SlotInfo::of("stone", 64), &[0.0, 0.5, 0.5]);
+        let cfg = Config { allow_break: true, allow_downward: true, ..test_config() };
+        let mut r = Rig::configured(TestWorld::flat(20, 12), (8, 1, 4), ImmediateRunner::default(), cfg, true, inv);
+        r.pathing.set_build_index(Arc::new(test_index()));
+        let settings = r.exec.build.clone();
+        r.pathing.build("block", Arc::new(FillSchematic::of_block(3, 2, 3, "stone", &test_index()).unwrap()), (8, 1, 6), &settings);
+        for _ in 0..3000 {
+            r.tick();
+            if !r.pathing.builder().is_active() {
+                break;
+            }
+        }
+        assert_eq!(stone_count(&r, 8..11, 1..3, 6..9), 18, "messages {:?} feet {:?}", r.messages, r.p.feet());
     }
 }

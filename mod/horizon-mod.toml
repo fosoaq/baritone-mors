@@ -12,7 +12,7 @@ capabilities = ["registries"]
 # commit: it builds on the fork's commit the same way Mors does.
 [native]
 game = "26.3"
-horizon = "1c7d0b294f63a02f1444d7b1d475e9ae18e273e4"
+horizon = "d68f50665b2760690c0428a0228dfd4407efe094"
 mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
 
 # The glue that turns Horizon's block data into the engine's block table.
@@ -21,6 +21,13 @@ id = "facts"
 file = "crates/horizon-client/src/game.rs"
 name = "baritone_facts"
 source = "src/game/facts.rs"
+
+# The elytra flight's glue: the facts it reads, the chunks it packs.
+[[native.module]]
+id = "elytra"
+file = "crates/horizon-client/src/game.rs"
+name = "baritone_elytra"
+source = "src/game/elytra.rs"
 
 # State, snapshots, the tick, the commands.
 [[native.module]]

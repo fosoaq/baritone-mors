@@ -3,7 +3,7 @@
 // src/main/java/baritone/behavior/LookBehavior.java. LGPL-3.0-or-later, see lib.rs.
 //
 // What is here: the aim a walking movement needs. What is not (on purpose, for this version): free look, smoothing
-// (`smoothLook`), the random offsets (`randomLooking`, `randomLooking113`), ray traces (`reachable`), and swim and
+// (`smoothLook`), ray traces (`reachable`), and swim and
 // elytra aiming. See docs/deviations.md.
 use crate::pos::Pos;
 
@@ -76,6 +76,10 @@ impl Rotation {
     /// `Rotation.normalize`: the yaw to -180 to 180.
     pub fn normalize(self) -> Rotation {
         Rotation::new(normalize_yaw(self.yaw), self.pitch)
+    }
+    /// `Rotation.normalizeAndClamp`: the yaw normalized and the pitch clamped.
+    pub fn normalize_and_clamp(self) -> Rotation {
+        Rotation::new(normalize_yaw(self.yaw), clamp_pitch(self.pitch))
     }
     /// `Rotation.withPitch`:
     /// `Rotation.withPitch`.
@@ -155,16 +159,94 @@ fn java_round(x: f32) -> f64 {
     (x as f64 + 0.5).floor()
 }
 
-/// `LookBehavior.AbstractAimProcessor`, without the random offsets: what the game is asked to turn to, given where the player
+/// `RotationUtils.calcRotationFromCoords`: the rotation from one block corner to another (the two-argument `calcRotationFromVec3d`, no wrapping).
+pub fn calc_rotation_from_coords(orig: Pos, dest: Pos) -> Rotation {
+    calc_rotation_from_vec3d_abs(Vec3::new(orig.x as f64, orig.y as f64, orig.z as f64), Vec3::new(dest.x as f64, dest.y as f64, dest.z as f64))
+}
+
+/// `LookBehavior.AbstractAimProcessor`, with the random offsets: what the game is asked to turn to, given where the player
 /// looks now and what the movement wants. The sensitivity is the game's mouse sensitivity setting (0 to 1, default 0.5).
 #[derive(Clone, Copy, Debug)]
 pub struct AimProcessor {
     pub sensitivity: f64,
+    /// `ForkableRandom`: Xoroshiro256++. Copying the processor is `fork`: the copy goes on from the same state.
+    rand: [u64; 4],
+    random_yaw_offset: f64,
+    random_pitch_offset: f64,
+}
+
+/// `ForkableRandom(long seed)`: the four words of state from splitmix64.
+fn forkable_random(seed: u64) -> [u64; 4] {
+    let mut s = seed;
+    let mut next = || {
+        s = s.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let mut z = s;
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        z ^ (z >> 31)
+    };
+    [next(), next(), next(), next()]
 }
 
 impl AimProcessor {
+    /// `AbstractAimProcessor(IPlayerContext)`: no random offset until the first `tick`. The seed is fixed, so a run is repeatable; the glue
+    /// seeds it from the clock with [`AimProcessor::seeded`].
     pub fn new(sensitivity: f64) -> AimProcessor {
-        AimProcessor { sensitivity }
+        AimProcessor::seeded(sensitivity, 0x5eed_0123_4567_89ab)
+    }
+
+    pub fn seeded(sensitivity: f64, seed: u64) -> AimProcessor {
+        AimProcessor { sensitivity, rand: forkable_random(seed), random_yaw_offset: 0.0, random_pitch_offset: 0.0 }
+    }
+
+    /// `ForkableRandom.nextDouble`.
+    fn next_double(&mut self) -> f64 {
+        let s = &mut self.rand;
+        let result = s[0].wrapping_add(s[3]).rotate_left(23).wrapping_add(s[0]);
+        let t = s[1] << 17;
+        s[2] ^= s[0];
+        s[3] ^= s[1];
+        s[1] ^= s[2];
+        s[0] ^= s[3];
+        s[2] ^= t;
+        s[3] = s[3].rotate_left(45);
+        (result >> 11) as f64 * (1.0 / (1u64 << 53) as f64)
+    }
+
+    /// `LookBehavior.AbstractAimProcessor.tick`: new random offsets, from `randomLooking` and `randomLooking113`.
+    pub fn tick(&mut self, random_looking: f64, random_looking_113: f64) {
+        self.random_yaw_offset = (self.next_double() - 0.5) * random_looking;
+        self.random_pitch_offset = (self.next_double() - 0.5) * random_looking;
+        let mut random = self.next_double() - 0.5;
+        if random.abs() < 0.1 {
+            random *= 4.0;
+        }
+        self.random_yaw_offset += random * random_looking_113;
+    }
+
+    /// `LookBehavior.AbstractAimProcessor.advance`:
+    pub fn advance(&mut self, ticks: i32, random_looking: f64, random_looking_113: f64) {
+        for _ in 0..ticks {
+            self.tick(random_looking, random_looking_113);
+        }
+    }
+
+    /// `LookBehavior.AbstractAimProcessor.nextRotation`: the rotation `peek_rotation` gives, then a tick.
+    pub fn next_rotation(&mut self, prev: Rotation, rotation: Rotation, random_looking: f64, random_looking_113: f64) -> Rotation {
+        let actual = self.peek_rotation(prev, rotation);
+        self.tick(random_looking, random_looking_113);
+        actual
+    }
+
+    /// `LookBehavior.AbstractAimProcessor.fork`: a copy that goes on from the same offsets and random state. Upstream's fork also keeps its own previous
+    /// rotation; here the caller passes `prev` to every call, as `TickableAim` does.
+    pub fn fork(&self) -> AimProcessor {
+        *self
+    }
+
+    /// `LookBehavior.AbstractAimProcessor.getPrevRotation`: the rotation the player has now, which the caller passes in.
+    pub fn get_prev_rotation(prev: Rotation) -> Rotation {
+        prev
     }
 
     /// `LookBehavior.AbstractAimProcessor.nudgeToLevel`: a pitch outside -20 to 10 moves one degree towards it.
@@ -206,6 +288,9 @@ impl AimProcessor {
         if desired_pitch == prev.pitch {
             desired_pitch = Self::nudge_to_level(desired_pitch);
         }
+        // Java's `float += double` is a double sum cast back to a float
+        let desired_yaw = (desired_yaw as f64 + self.random_yaw_offset) as f32;
+        let desired_pitch = (desired_pitch as f64 + self.random_pitch_offset) as f32;
         Rotation::new(self.calculate_mouse_move(prev.yaw, desired_yaw), self.calculate_mouse_move(prev.pitch, desired_pitch)).clamp()
     }
 }
@@ -271,6 +356,15 @@ mod tests {
         let r = aim.peek_rotation(Rotation::new(0.0, 0.0), Rotation::new(37.3, 1.0));
         assert!(close(r.yaw, 37.3, 0.2), "{r:?}");
         assert!(r.pitch.abs() <= 90.0);
+    }
+
+    #[test]
+    fn rotation_from_coords_looks_along_the_axes() {
+        let r = calc_rotation_from_coords(Pos::new(0, 0, 0), Pos::new(0, 0, 5));
+        assert!(close(r.yaw, 0.0, 1e-4) && close(r.pitch, 0.0, 1e-4));
+        let r = calc_rotation_from_coords(Pos::new(0, 0, 0), Pos::new(0, -5, 0));
+        assert!(close(r.pitch, 90.0, 1e-4));
+        assert_eq!(Rotation::new(190.0, 120.0).normalize_and_clamp(), Rotation::new(-170.0, 90.0));
     }
 
     #[test]

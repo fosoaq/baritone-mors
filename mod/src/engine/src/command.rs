@@ -337,6 +337,14 @@ pub fn goal_to_string(goal: &Goal, censor: bool) -> String {
         // the anonymous `GoalXZ` of the explore process prints as its superclass does
         Goal::Xz { x, z } | Goal::XzMaintainY { x, z, .. } => format!("GoalXZ{{x={},z={}}}", c(*x), c(*z)),
         Goal::YLevel { level } => format!("GoalYLevel{{y={}}}", c(*level)),
+        Goal::TwoBlocks { x, y, z } => format!("GoalTwoBlocks{{x={},y={},z={}}}", c(*x), c(*y), c(*z)),
+        Goal::GetToBlock { x, y, z } => format!("GoalGetToBlock{{x={},y={},z={}}}", c(*x), c(*y), c(*z)),
+        Goal::Near { x, y, z, range_sq } => format!("GoalNear{{x={}, y={}, z={}, rangeSq={}}}", c(*x), c(*y), c(*z), range_sq),
+        Goal::Axis => "GoalAxis".to_string(),
+        Goal::StrictDirection { x, y, z, dx, dz } => {
+            format!("GoalStrictDirection{{x={}, y={}, z={}, dx={}, dz={}}}", c(*x), c(*y), c(*z), c(*dx), c(*dz))
+        }
+        Goal::Inverted(origin) => format!("GoalInverted{{{}}}", goal_to_string(origin, censor)),
         other => format!("{other:?}"),
     }
 }
@@ -372,6 +380,141 @@ pub fn goal_command(args: &[&str], origin: Pos, current: Option<&Goal>) -> Resul
     }
     require_max(args, 3)?;
     Ok(GoalAction::Set(relative_goal(args, origin)))
+}
+
+/// What the argument consumer's requireExactly does: requireMin, then requireMax.
+fn require_exactly(args: &[&str], n: usize) -> Result<(), CommandError> {
+    if args.len() < n {
+        return Err(format!("Not enough arguments (expected at least {n})"));
+    }
+    require_max(args, n)
+}
+
+/// `ThisWayCommand.execute`: a `GoalXZ` `distance` blocks ahead of where the head looks, set as the goal (no path).
+/// `x` and `z` are the player's position (`playerFeetAsVec`), `yaw` the head's (`getYHeadRot`).
+pub fn thisway_command(args: &[&str], x: f64, z: f64, yaw: f32) -> Result<Goal, CommandError> {
+    require_exactly(args, 1)?;
+    let distance: f64 = args[0].parse().map_err(|_| invalid_type(0, "a double"))?;
+    Ok(crate::goals::goal_xz_from_direction(x, z, yaw, distance))
+}
+
+/// Minecraft's `fromYRot` of a direction: the horizontal direction a yaw faces, as the step `(dx, dz)`. 0 is south (+z), 90 west (-x), 180 north, 270 east.
+pub fn facing_step(yaw: f32) -> (i32, i32) {
+    match crate::mth::floor(f64::from(yaw) / 90.0 + 0.5) & 3 {
+        0 => (0, 1),
+        1 => (-1, 0),
+        2 => (0, -1),
+        _ => (1, 0),
+    }
+}
+
+/// What `tunnel` did.
+#[derive(Clone, Debug, PartialEq)]
+pub enum TunnelAction {
+    /// No size given: mine straight ahead, `setGoalAndPath(GoalStrictDirection)`.
+    Straight(Goal),
+    /// `tunnel <height> <width> <depth>`: clear the box between these corners with the builder (`clearArea`), after saying the line.
+    Clear { corner1: Pos, corner2: Pos, line: String },
+    /// The size is out of range: the line upstream logs.
+    BadSize,
+}
+
+/// Upstream's `TunnelCommand.execute`. `max_y` is `ctx.world().getMaxY()`.
+pub fn tunnel_command(args: &[&str], feet: Pos, yaw: f32, max_y: i32) -> Result<TunnelAction, CommandError> {
+    require_max(args, 3)?;
+    if args.len() == 3 {
+        let mut n = [0i32; 3];
+        for (i, a) in args.iter().enumerate() {
+            n[i] = a.parse().map_err(|_| invalid_type(i, "an integer"))?;
+        }
+        let (height, width, depth) = (n[0], n[1], n[2]);
+        if width < 1 || height < 2 || depth < 1 || height > max_y {
+            return Ok(TunnelAction::BadSize);
+        }
+        let (dx, dz) = facing_step(yaw);
+        let (corner1, corner2) = tunnel_corners(feet, dx, dz, height - 1, width - 1, depth);
+        return Ok(TunnelAction::Clear { corner1, corner2, line: format!("Creating a tunnel {height} block(s) high, {width} block(s) wide, and {depth} block(s) deep") });
+    }
+    let (dx, dz) = facing_step(yaw);
+    Ok(TunnelAction::Straight(crate::goals::goal_strict_direction(feet.x, feet.y, feet.z, dx, dz)))
+}
+
+/// The corners `TunnelCommand` computes for a facing: `height` and `width` are already one less than the arguments. Java `int` division truncates, as Rust's does.
+pub fn tunnel_corners(feet: Pos, dx: i32, dz: i32, height: i32, width: i32, depth: i32) -> (Pos, Pos) {
+    let addition = if width % 2 == 0 { 0 } else { 1 };
+    match (dx, dz) {
+        // EAST
+        (1, 0) => (Pos::new(feet.x, feet.y, feet.z - width / 2), Pos::new(feet.x + depth, feet.y + height, feet.z + width / 2 + addition)),
+        // WEST
+        (-1, 0) => (Pos::new(feet.x, feet.y, feet.z + width / 2 + addition), Pos::new(feet.x - depth, feet.y + height, feet.z - width / 2)),
+        // NORTH
+        (0, -1) => (Pos::new(feet.x - width / 2, feet.y, feet.z), Pos::new(feet.x + width / 2 + addition, feet.y + height, feet.z - depth)),
+        // SOUTH
+        _ => (Pos::new(feet.x + width / 2 + addition, feet.y, feet.z), Pos::new(feet.x - width / 2, feet.y + height, feet.z + depth)),
+    }
+}
+
+/// `TunnelAction::BadSize`'s line.
+pub const TUNNEL_BAD_SIZE: &str = "Width and depth must at least be 1 block; Height must at least be 2 blocks, and cannot be greater than the build limit.";
+
+/// Upstream's `InvertCommand.execute`: the inverse of the goal, or the goal inside an inverse. Sets it and starts pathing.
+pub fn invert_command(args: &[&str], current: Option<&Goal>) -> Result<Goal, CommandError> {
+    require_max(args, 0)?;
+    match current {
+        None => Err("No goal".to_string()),
+        Some(Goal::Inverted(origin)) => Ok((**origin).clone()),
+        Some(g) => Ok(Goal::Inverted(Box::new(g.clone()))),
+    }
+}
+
+/// What `surface` found.
+#[derive(Clone, Debug, PartialEq)]
+pub enum SurfaceAction {
+    AlreadyAtSurface,
+    Go(Goal),
+    NoneFound,
+}
+
+impl SurfaceAction {
+    /// The line `SurfaceCommand` prints.
+    pub fn message(&self, censor: bool) -> String {
+        match self {
+            SurfaceAction::AlreadyAtSurface => "Already at surface".to_string(),
+            SurfaceAction::Go(g) => format!("Going to: {}", goal_to_string(g, censor)),
+            SurfaceAction::NoneFound => "No higher location found".to_string(),
+        }
+    }
+}
+
+/// Upstream's `SurfaceCommand.execute` (`top` too): the first block above the sea level and above you, in your column, and the block over it as a `GoalBlock`.
+/// `is_air(x, y, z)` is `instanceof AirBlock` of the loaded world; `world_height` is `Level.getHeight()` and, as upstream's loop does, it bounds Y itself, not Y minus the floor.
+pub fn surface_command(args: &[&str], feet: Pos, sea_level: i32, world_height: i32, is_air: impl Fn(i32, i32, i32) -> bool) -> Result<SurfaceAction, CommandError> {
+    require_max(args, 0)?;
+    if feet.y > sea_level && is_air(feet.x, feet.y + 1, feet.z) {
+        return Ok(SurfaceAction::AlreadyAtSurface);
+    }
+    let start = feet.y.max(sea_level);
+    for y in start..world_height {
+        if !is_air(feet.x, y, feet.z) && y > feet.y {
+            return Ok(SurfaceAction::Go(Goal::Block { x: feet.x, y: y + 1, z: feet.z }));
+        }
+    }
+    Ok(SurfaceAction::NoneFound)
+}
+
+/// The sea level of a dimension, which Horizon does not tell a mod: the generator's, 63 in the Overworld, 32 in the Nether, 0 in the End.
+/// A custom dimension gets the Overworld's.
+pub fn sea_level(dimension: &str) -> i32 {
+    match dimension {
+        "minecraft:the_nether" => 32,
+        "minecraft:the_end" => 0,
+        _ => 63,
+    }
+}
+
+/// `ComeCommand`, `ForceCancelCommand`, `PausedCommand`... take no arguments: the check they share.
+pub fn no_arguments(args: &[&str]) -> Result<(), CommandError> {
+    require_max(args, 0)
 }
 
 /// What `path` did.
@@ -501,6 +644,28 @@ pub const COMMANDS: &[(&[&str], &str)] = &[
     (&["path"], "Start heading towards the goal"),
     (&["cancel", "stop"], "Cancel what Baritone is currently doing"),
     (&["eta"], "View the current ETA"),
+    (&["thisway", "forward"], "Travel in your current direction"),
+    (&["come"], "Start heading towards your camera"),
+    (&["farm"], "Farm nearby crops"),
+    (&["elytra"], "elytra time"),
+    (&["axis", "highway"], "Set a goal to the axes"),
+    (&["pickup"], "Pickup items"),
+    (&["version"], "View the Baritone version"),
+    (&["waypoints", "waypoint", "wp"], "Manage waypoints"),
+    (&["find"], "Find positions of a certain block"),
+    (&["repack", "rescan"], "Re-cache chunks"),
+    (&["saveall"], "Saves Baritone's cache for this world"),
+    (&["reloadall"], "Reloads Baritone's cache for this world"),
+    (&["render"], "Fix glitched chunks"),
+    (&["click"], "Open click"),
+    (&["tunnel"], "Set a goal to tunnel in your current direction"),
+    (&["invert"], "Run away from the current goal"),
+    (&["surface", "top"], "Used to get out of caves, mines, ..."),
+    (&["forcecancel"], "Force cancel"),
+    (&["blacklist"], "Blacklist closest block"),
+    (&["pause", "p", "paws"], "Pauses Baritone until you use resume"),
+    (&["resume", "r", "unpause", "unpaws"], "Resumes Baritone after a pause"),
+    (&["paused"], "Tells you if Baritone is paused"),
     (&["set", "setting", "settings"], "View or change settings"),
 ];
 
@@ -529,6 +694,14 @@ pub fn complete(before: &[&str], current: &str, settings: &crate::set::Settings)
                 v.extend(["reset", "clear", "none", "~"].iter().map(|s| s.to_string()));
             } else if rest.len() < 3 && rest.iter().all(|a| relative_coordinate(a, 0.0).is_some()) {
                 v.push("~".to_string());
+            }
+            v.retain(|s| starts(s));
+            v
+        }
+        "elytra" => {
+            let mut v: Vec<String> = vec![];
+            if rest.is_empty() {
+                v.extend(["reset", "repack", "supported"].iter().map(|s| s.to_string()));
             }
             v.retain(|s| starts(s));
             v
@@ -881,5 +1054,87 @@ mod tests {
         let names = command_names();
         assert!(names.contains(&"explore") && names.contains(&"explorefilter"));
         assert!(complete(&[], "explore", &s).contains(&"explorefilter".to_string()));
+    }
+
+    #[test]
+    fn thisway_takes_exactly_one_distance() {
+        // yaw 0 faces +z, yaw 90 faces -x
+        assert_eq!(thisway_command(&["10"], 0.5, 0.5, 0.0), Ok(Goal::Xz { x: 0, z: 10 }));
+        assert_eq!(thisway_command(&["10"], 0.5, 0.5, 90.0), Ok(Goal::Xz { x: -10, z: 0 }));
+        assert!(thisway_command(&[], 0.0, 0.0, 0.0).is_err());
+        assert!(thisway_command(&["1", "2"], 0.0, 0.0, 0.0).is_err());
+        assert!(thisway_command(&["x"], 0.0, 0.0, 0.0).is_err());
+    }
+
+    #[test]
+    fn facing_steps_follow_the_yaw() {
+        assert_eq!(facing_step(0.0), (0, 1));
+        assert_eq!(facing_step(44.0), (0, 1));
+        assert_eq!(facing_step(46.0), (-1, 0));
+        assert_eq!(facing_step(180.0), (0, -1));
+        assert_eq!(facing_step(-90.0), (1, 0));
+        assert_eq!(facing_step(-46.0), (1, 0));
+        assert_eq!(facing_step(720.0 + 91.0), (-1, 0));
+    }
+
+    #[test]
+    fn tunnel_without_a_size_goes_straight_and_with_one_needs_the_builder() {
+        let f = feet();
+        assert_eq!(tunnel_command(&[], f, -90.0, 320), Ok(TunnelAction::Straight(Goal::StrictDirection { x: f.x, y: f.y, z: f.z, dx: 1, dz: 0 })));
+        // one or two words are ignored, as upstream's `hasExactly(3)` does
+        assert!(matches!(tunnel_command(&["5"], f, 0.0, 320), Ok(TunnelAction::Straight(_))));
+        // south: 3 high, 1 wide, 20 deep from the feet (width 0 after the decrement)
+        assert_eq!(
+            tunnel_command(&["3", "1", "20"], f, 0.0, 320),
+            Ok(TunnelAction::Clear { corner1: Pos::new(f.x, f.y, f.z), corner2: Pos::new(f.x, f.y + 2, f.z + 20), line: "Creating a tunnel 3 block(s) high, 1 block(s) wide, and 20 block(s) deep".to_string() })
+        );
+        // east, 4 wide: z from -1 to +2 around the feet
+        assert_eq!(tunnel_corners(f, 1, 0, 2, 3, 5), (Pos::new(f.x, f.y, f.z - 1), Pos::new(f.x + 5, f.y + 2, f.z + 1 + 1 + 0)));
+        assert_eq!(tunnel_command(&["1", "1", "20"], f, 0.0, 320), Ok(TunnelAction::BadSize));
+        assert_eq!(tunnel_command(&["3", "0", "20"], f, 0.0, 320), Ok(TunnelAction::BadSize));
+        assert_eq!(tunnel_command(&["400", "1", "1"], f, 0.0, 320), Ok(TunnelAction::BadSize));
+        assert!(tunnel_command(&["1", "1", "1", "1"], f, 0.0, 320).is_err());
+        assert!(tunnel_command(&["a", "1", "1"], f, 0.0, 320).is_err());
+    }
+
+    #[test]
+    fn invert_wraps_and_unwraps() {
+        let g = Goal::Block { x: 1, y: 2, z: 3 };
+        assert_eq!(invert_command(&[], None), Err("No goal".to_string()));
+        let inv = invert_command(&[], Some(&g)).unwrap();
+        assert_eq!(inv, Goal::Inverted(Box::new(g.clone())));
+        assert_eq!(goal_to_string(&inv, false), "GoalInverted{GoalBlock{x=1,y=2,z=3}}");
+        assert_eq!(invert_command(&[], Some(&inv)), Ok(g));
+        assert!(invert_command(&["x"], None).is_err());
+    }
+
+    #[test]
+    fn goals_print_as_upstream_writes_them() {
+        assert_eq!(goal_to_string(&Goal::StrictDirection { x: 1, y: 2, z: 3, dx: 0, dz: -1 }, false), "GoalStrictDirection{x=1, y=2, z=3, dx=0, dz=-1}");
+        assert_eq!(goal_to_string(&Goal::Axis, false), "GoalAxis");
+        assert_eq!(goal_to_string(&Goal::Near { x: 1, y: 2, z: 3, range_sq: 16 }, true), "GoalNear{x=<censored>, y=<censored>, z=<censored>, rangeSq=16}");
+    }
+
+    #[test]
+    fn surface_goes_to_the_first_solid_block_above() {
+        let f = Pos::new(0, 40, 0);
+        // stone from y=50 to y=70, air above
+        let air = |_: i32, y: i32, _: i32| !(50..=70).contains(&y);
+        assert_eq!(surface_command(&[], f, 63, 320, air), Ok(SurfaceAction::Go(Goal::Block { x: 0, y: 64, z: 0 })));
+        // on the open surface: above sea level, air over the head
+        assert_eq!(surface_command(&[], Pos::new(0, 80, 0), 63, 320, air), Ok(SurfaceAction::AlreadyAtSurface));
+        // all air above: nothing higher
+        assert_eq!(surface_command(&[], f, 63, 320, |_, _, _| true), Ok(SurfaceAction::NoneFound));
+        // below sea level the search starts at the sea level, so a roof under it is not found
+        let roof = |_: i32, y: i32, _: i32| y != 45;
+        assert_eq!(surface_command(&[], f, 63, 320, roof), Ok(SurfaceAction::NoneFound));
+        assert!(surface_command(&["x"], f, 63, 320, air).is_err());
+    }
+
+    #[test]
+    fn sea_levels() {
+        assert_eq!(sea_level("minecraft:overworld"), 63);
+        assert_eq!(sea_level("minecraft:the_nether"), 32);
+        assert_eq!(sea_level("minecraft:the_end"), 0);
     }
 }

@@ -25,9 +25,9 @@ which are written down nowhere else.
 **In scope:** walking, sprinting, breaking and placing along a computed path, on a pinned Horizon revision, with the chat
 open or closed. `goto`, `goal`, `path`, `stop` and a basic set of settings, plus the path drawn in the world.
 
-**Next:** R2 is done (`mine`, `follow`, the persistent cache D41, `explore` D42, the review fixes D43), once the owner's gate passes. After it: builder, farm, elytra (below).
+**Next:** R2 is done (`mine`, `follow`, the persistent cache D41, `explore` D42, the review fixes D43), once the owner's gate passes. After it: builder, farm and elytra are done too (D48, D49); what is left is the `later` rows of the ledger and the in-game checks.
 
-**Later:** builder, farm, elytra. Elytra would start from upstream's Java pathfinder, without the terrain generator files.
+**Later:** nothing planned; elytra is done (D48).
 
 ## Layout
 

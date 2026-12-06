@@ -164,7 +164,7 @@ mod tests {
     use std::time::{Duration, Instant};
 
     fn job(generation: u64, goal_x: i32, tables: &Arc<Tables>, max_nodes: Option<u32>) -> SearchJob {
-        SearchJob { generation, start: Pos::new(1, 1, 1), goal: Goal::Block { x: goal_x, y: 1, z: 1 }, previous: None, feet: Pos::new(1, 1, 1), tables: Arc::clone(tables), border: Border { min_x: -3.0e7, max_x: 3.0e7, min_z: -3.0e7, max_z: 3.0e7 }, primary_timeout_ms: 500, failure_timeout_ms: 2000, max_nodes }
+        SearchJob { generation, start: Pos::new(1, 1, 1), goal: Goal::Block { x: goal_x, y: 1, z: 1 }, previous: None, feet: Pos::new(1, 1, 1), tables: Arc::clone(tables), border: Border { min_x: -3.0e7, max_x: 3.0e7, min_z: -3.0e7, max_z: 3.0e7 }, primary_timeout_ms: 500, failure_timeout_ms: 2000, max_nodes, hooks: None }
     }
 
     fn tables() -> Arc<Tables> {

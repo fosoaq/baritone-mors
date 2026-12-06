@@ -11,6 +11,7 @@
 // - `shouldPause` needs the best partial path of the running search, which the game thread cannot read. See `Progress`.
 pub mod helper;
 pub mod movements;
+pub mod sprint_jump;
 pub mod state;
 
 #[cfg(test)]
@@ -19,7 +20,7 @@ mod break_place_tests;
 mod review_tests;
 
 use crate::look::Vec3;
-use crate::movement::helper::{avoid_walking_into, Ctx};
+use crate::movement::helper::{avoid_walking_into, is_climbable, Ctx};
 use crate::movement::step::{Movement, MovementKind};
 use crate::pos::Pos;
 use crate::search::{Path, SearchError};
@@ -58,6 +59,8 @@ pub struct PathExecutor {
     cost_estimate_index: Option<i32>,
     failed: bool,
     sprint_next_tick: bool,
+    /// upstream's `flight` field: the sprint jump in the air.
+    flight: Option<sprint_jump::SprintJump>,
     cancel_reason: Option<CancelReason>,
 }
 
@@ -67,7 +70,7 @@ impl PathExecutor {
     pub fn new(path: Path) -> Result<PathExecutor, SearchError> {
         let movements = path.movements()?.to_vec();
         let rt = movements.iter().map(MoveRuntime::new).collect();
-        Ok(PathExecutor { path, movements, rt, path_position: 0, ticks_away: 0, ticks_on_current: 0, current_movement_original_cost_estimate: None, cost_estimate_index: None, failed: false, sprint_next_tick: false, cancel_reason: None })
+        Ok(PathExecutor { path, movements, rt, path_position: 0, ticks_away: 0, ticks_on_current: 0, current_movement_original_cost_estimate: None, cost_estimate_index: None, failed: false, sprint_next_tick: false, flight: None, cancel_reason: None })
     }
 
     /// `PathExecutor.getPath`.
@@ -164,7 +167,9 @@ impl PathExecutor {
     /// `PathExecutor.onTick`: one tick. Returns true if a movement just finished or the path may be cut onto the next one (the player
     /// is in a "stable" state, not sneaking out over lava); false otherwise.
     pub fn on_tick<W: WorldView>(&mut self, env: &Env<'_, W>, controls: &mut Controls, progress: &Progress<'_>) -> bool {
-        // (upstream: `flight != null && fly()` first. There is no flight in this version.)
+        if self.flight.is_some() && self.fly(env, controls) {
+            return false; // mid air is not a stable state, no matter what the movement we left behind thinks
+        }
         if self.path_position == self.path.length().wrapping_sub(1) {
             self.path_position += 1;
         }
@@ -264,6 +269,8 @@ impl PathExecutor {
             Self::clear_keys(controls);
             return true;
         }
+        // swimming turns into a bend early: it aims at the position two ahead
+        self.rt[pos].path_after = self.path.positions().get(pos + 2).copied();
         let movement_status = update(&self.movements[pos], &mut self.rt[pos], env, controls);
         if movement_status == MoveStatus::Unreachable || movement_status == MoveStatus::Failed {
             let why = match self.rt[pos].state.failure {
@@ -389,6 +396,113 @@ impl PathExecutor {
         Pos::new(a.y.wrapping_mul(b.z).wrapping_sub(a.z.wrapping_mul(b.y)), a.z.wrapping_mul(b.x).wrapping_sub(a.x.wrapping_mul(b.z)), a.x.wrapping_mul(b.y).wrapping_sub(a.y.wrapping_mul(b.x)))
     }
 
+    /// `PathExecutor.fly`: true if we're still in the air and this tick is handled.
+    fn fly<W: WorldView>(&mut self, env: &Env<'_, W>, controls: &mut Controls) -> bool {
+        let p = env.p;
+        let in_air = !p.on_ground && !p.in_water && !p.in_lava && !is_climbable(&env.get(p.feet()));
+        if in_air && self.flight.as_ref().is_some_and(|f| f.ticks < sprint_jump::MAX_TICKS) && env.set.sprint_jumping {
+            self.steer(env, controls, false);
+            self.sprint_next_tick = true;
+            return true;
+        }
+        // we probably flew over a few movements, pick up at whichever one we came down in (diagonal side cells count).
+        // anywhere else and the usual valid positions / off path recovery takes it from here
+        let runway = self.flight.as_ref().map_or(0, |f| f.runway());
+        let end = self.movements.len().min(self.path_position.max(0) as usize + runway);
+        for i in self.path_position.max(0) as usize..end {
+            if self.rt[i].valid.contains(&p.feet()) {
+                self.path_position = i as i32;
+                break;
+            }
+        }
+        self.flight = None;
+        self.on_change_in_path_position(controls);
+        false
+    }
+
+    /// `PathExecutor.steer`: the movements steer at their own dest and drop W the moment our feet are a block up, which was the mid air stall, so while we're up here
+    /// nobody else gets a say. space only on takeoff: letting go in the air resets the vanilla 10 tick jump delay.
+    fn steer<W: WorldView>(&mut self, env: &Env<'_, W>, controls: &mut Controls, takeoff: bool) {
+        Self::clear_keys(controls);
+        if let Some(f) = self.flight.as_mut() {
+            controls.look = Some(f.steer(env));
+            controls.look_force = false;
+        }
+        controls.keys.forward = true;
+        controls.keys.jump = takeoff;
+    }
+
+    /// `PathExecutor.headHitJump`: sprint jump into a low ceiling (1x2 corridors, overhangs) for a bit of extra speed. The sprint jump boost applies on the first ticks of the
+    /// jump, before we bonk our head on the ceiling. This runs after the movement's update, so a jump forced here lasts exactly one tick.
+    fn head_hit_jump<W: WorldView>(&self, env: &Env<'_, W>, controls: &mut Controls, current: &Movement) {
+        let dir = crate::exec::movements::direction(current);
+        if !self.can_start_head_hitting(env, controls, current, dir) || !self.under_head_bonk_ceiling(env, dir, env.p.feet()) || !self.clear_of_ledges_ahead(env, dir) {
+            return;
+        }
+        controls.keys.jump = true;
+    }
+
+    /// `PathExecutor.canStartHeadHitting`: 
+    fn can_start_head_hitting<W: WorldView>(&self, env: &Env<'_, W>, controls: &Controls, current: &Movement, dir: Pos) -> bool {
+        if !matches!(current.kind, MovementKind::Traverse | MovementKind::Diagonal) || dir.y != 0 {
+            return false; // head hitting only applies to flat walking movements
+        }
+        if current.kind == MovementKind::Diagonal && !env.set.head_hitters_diagonal {
+            return false;
+        }
+        if !env.p.on_ground || env.is_liquid(env.p.feet()) || env.p.in_water {
+            return false; // hopping in water or on a vine just sticks us to it instead
+        }
+        if !crate::exec::movements::to_break(current, env.ctx).is_empty() {
+            return false; // breaking is like 5x slower when you're jumping
+        }
+        // not while sneaking either, e.g. walking on magma, a jump would break the sneak and the edge safety with it
+        !controls.keys.sneak
+    }
+
+    /// `PathExecutor.underHeadBonkCeiling`: 
+    fn under_head_bonk_ceiling<W: WorldView>(&self, env: &Env<'_, W>, dir: Pos, feet: Pos) -> bool {
+        let ceiling = feet.above(2);
+        if env.fully_passable(ceiling) || !crate::movement::helper::is_block_normal_cube(env.get(ceiling).s) {
+            return false; // not under a ceiling yet, or the thing overhead is something like a trapdoor that we can't reliably bonk against
+        }
+        // diagonals can enter through either face, so clear each axis separately
+        self.clear_of_ceiling_entrance(env, feet, dir.x, 0) && self.clear_of_ceiling_entrance(env, feet, 0, dir.z)
+    }
+
+    /// `PathExecutor.clearOfCeilingEntrance`: 
+    fn clear_of_ceiling_entrance<W: WorldView>(&self, env: &Env<'_, W>, feet: Pos, dx: i32, dz: i32) -> bool {
+        if dx == 0 && dz == 0 {
+            return true;
+        }
+        // make sure we're fully inside the corridor before we start jumping, same idea as skipNow
+        let behind = Pos::new(feet.x - dx, feet.y + 2, feet.z - dz);
+        if env.fully_passable(behind) {
+            let flat_dist = (f64::from(dx) * (f64::from(behind.x) + 0.5 - env.p.x)).abs() + (f64::from(dz) * (f64::from(behind.z) + 0.5 - env.p.z)).abs();
+            return flat_dist >= 0.8; // just entered, wait until we're clear of the entrance face
+        }
+        true
+    }
+
+    /// `PathExecutor.clearOfLedgesAhead`: momentum from the head bonk can carry us an extra block or two, so the next two movements must go the same way, with support.
+    fn clear_of_ledges_ahead<W: WorldView>(&self, env: &Env<'_, W>, dir: Pos) -> bool {
+        for i in 1..=2 {
+            let at = self.path_position + i;
+            if at > self.path.length() - 2 || at < 0 || crate::exec::movements::direction(&self.movements[at as usize]) != dir {
+                return false; // the path turns or ends within two blocks, don't add any momentum
+            }
+            let next = &self.movements[at as usize];
+            if !crate::exec::movements::to_place(next, env.ctx).is_empty() {
+                return false; // the movement is going to place its own support, and momentum can arrive before those blocks do
+            }
+            let floor = next.dest.below(1);
+            if env.is_liquid(floor) || !env.can_walk_on(floor) {
+                return false; // no real support under the destination yet
+            }
+        }
+        true
+    }
+
     /// `PathExecutor.shouldSprintNextTick`: Without `sprintJumping` and `headHitters`: both are off by default upstream.
     /// `PathExecutor.shouldSprintNextTick`, without `sprintJumping` and `headHitters`, which are off by default upstream.
     fn should_sprint_next_tick<W: WorldView>(&mut self, env: &Env<'_, W>, controls: &mut Controls, progress: &Progress<'_>) -> bool {
@@ -404,6 +518,14 @@ impl PathExecutor {
         let pp = self.path_position;
         let cur = self.movements[pp as usize].clone();
         let len = self.path.length();
+
+        if env.set.sprint_jumping && !controls.keys.sneak {
+            if let Some(f) = sprint_jump::SprintJump::plan_path(env, &self.movements, pp as usize) {
+                self.flight = Some(f);
+                self.steer(env, controls, true);
+                return true;
+            }
+        }
 
         // traverse requests sprinting, so we need to do this check first
         if cur.kind == MovementKind::Traverse && pp < len - 3 {
@@ -421,6 +543,9 @@ impl PathExecutor {
 
         // if the movement requested sprinting, then we're done
         if requested {
+            if env.set.head_hitters {
+                self.head_hit_jump(env, controls, &cur);
+            }
             return true;
         }
 
@@ -700,7 +825,7 @@ mod tests {
     use super::*;
     use crate::blocks::{Direction, State};
     use crate::config::Config;
-    use crate::exec::state::{Keys, MoveFailure};
+    use crate::exec::state::Keys;
     use crate::movement::helper::{Border, Precomputed};
     use crate::pos::Pos;
     use crate::process::pathing::Tables;
@@ -736,6 +861,63 @@ mod tests {
 
     fn at(x: f64, z: f64) -> PlayerView {
         PlayerView::standing(x, 1.0, z)
+    }
+
+    #[test]
+    fn head_hitters_jump_in_a_low_corridor_only_with_the_setting_and_never_towards_a_ledge() {
+        let jumps = |head_hitters: bool, ceiling: bool, ledge: bool| {
+            let (mut ex, mut w, t) = {
+                let (ex, w, t) = east(1, 8);
+                (ex, w, t)
+            };
+            if ceiling {
+                for x in 1..=9 {
+                    w.set(x, 3, 3, STONE);
+                }
+            }
+            if ledge {
+                // no floor under the destination two steps ahead
+                w.set(4, 0, 3, AIR);
+            }
+            let set = ExecSettings { head_hitters, ..ExecSettings::default() };
+            let mut c = Controls::default();
+            tick(&mut ex, &t, &w, &at(2.5, 3.5), &set, &mut c);
+            c.keys.jump
+        };
+        assert!(jumps(true, true, false), "under a stone ceiling with a floor ahead");
+        assert!(!jumps(false, true, false), "off by default");
+        assert!(!jumps(true, false, false), "no ceiling to bonk against");
+        assert!(!jumps(true, true, true), "the momentum would carry the player over a gap");
+    }
+
+    #[test]
+    fn a_sprint_jump_takes_off_on_a_runway_and_flies_on_its_own_until_it_lands() {
+        let facts = Some(sprint_jump::SprintFacts { plain_physics: true, speed: 0.13 });
+        let sprinter = |x: f64, y: f64, on_ground: bool| {
+            let mut pv = PlayerView::standing(x, y, 3.5);
+            pv.sprinting = true;
+            pv.on_ground = on_ground;
+            pv.vx = 0.28;
+            pv.sprint_facts = facts;
+            pv
+        };
+        let set = ExecSettings { sprint_jumping: true, ..ExecSettings::default() };
+        let (mut ex, w, t) = east(1, 14);
+        let mut c = Controls::default();
+        // takeoff: forward and jump, facing east
+        tick(&mut ex, &t, &w, &sprinter(2.5, 1.0, true), &set, &mut c);
+        assert!(c.keys.forward && c.keys.jump && ex.is_sprinting() && ex.flight.is_some());
+        assert!((c.look.expect("a heading").yaw + 90.0).abs() < 5.0, "{:?}", c.look);
+        // in the air: the executor steers, and no jump is held
+        tick(&mut ex, &t, &w, &sprinter(2.8, 1.42, false), &set, &mut c);
+        assert!(c.keys.forward && !c.keys.jump && ex.flight.is_some());
+        // back on the ground further along the path: the flight is over and the movement there is the current one
+        tick(&mut ex, &t, &w, &sprinter(5.5, 1.0, true), &set, &mut c);
+        assert!(ex.flight.is_none() || ex.position() >= 4, "position {}", ex.position());
+        // the same runway without the setting: no flight
+        let (mut ex, w, t) = east(1, 14);
+        tick(&mut ex, &t, &w, &sprinter(2.5, 1.0, true), &ExecSettings::default(), &mut c);
+        assert!(ex.flight.is_none());
     }
 
     #[test]
@@ -861,7 +1043,7 @@ mod tests {
     }
 
     #[test]
-    fn the_player_in_a_wall_mines_and_swimming_fails_the_movement_by_name() {
+    fn the_player_in_a_wall_mines_and_swimming_holds_the_waterline() {
         let (mut ex, w, t) = east(1, 8);
         let mut c = Controls::default();
         let set = ExecSettings::default();
@@ -870,19 +1052,42 @@ mod tests {
         tick(&mut ex, &t, &w, &pv, &set, &mut c);
         // upstream `Movement.update`: the left button, on whatever the crosshair is on; the movement goes on
         assert!(!ex.failed() && c.keys.click_left);
-        // swimming allowed and in water
+        // swimming allowed, in water and floating: sprint and jump are held (the pitch throttles the rise), and the movement goes on
         let states = crate::testing::Fixture::new().states;
         let cfg = Config { allow_swimming: true, ..test_config() };
         let t2 = Tables::new(states, cfg, vec![1.0, 1.0]);
         let (mut ex, w, _) = east(1, 8);
         let mut pv = at(1.5, 3.5);
         pv.in_water = true;
+        pv.swimming = true;
+        pv.on_ground = false;
+        pv.water_height = 1.0;
         tick(&mut ex, &t2, &w, &pv, &set, &mut c);
-        assert_eq!(ex.cancel_reason(), Some(CancelReason::Unsupported(MoveFailure::Swimming)));
+        assert!(!ex.failed() && ex.cancel_reason().is_none());
+        assert!(ex.is_sprinting() && c.keys.jump, "keys {:?}", c.keys);
+        // on the bottom with the swim state not yet latched: one bob
+        let (mut ex, w, _) = east(1, 8);
+        let mut pv = at(1.5, 3.5);
+        pv.in_water = true;
+        pv.on_ground = true;
+        pv.swimming = false;
+        tick(&mut ex, &t2, &w, &pv, &set, &mut c);
+        assert!(ex.is_sprinting() && c.keys.jump && ex.cancel_reason().is_none());
     }
 
     #[test]
-    fn a_missing_floor_and_a_pillar_without_a_block_to_place_are_unreachable_and_a_parkour_fails_by_name() {
+    fn the_pitch_that_holds_a_vertical_speed_hovers_at_about_25_degrees_down() {
+        use crate::exec::movements::pitch_for_swim_velocity;
+        // hand-solved: the steep pull (0.085) is the one that applies for a speed of 0; look = -0.02928 / 0.068, pitch = asin(0.43059)
+        assert!((pitch_for_swim_velocity(0.0) - 25.5).abs() < 0.05);
+        // a level look rises (positive velocity), and the ends are clamped to straight up and down
+        assert!(pitch_for_swim_velocity(0.2) < 0.0);
+        assert_eq!(pitch_for_swim_velocity(10.0), -90.0);
+        assert_eq!(pitch_for_swim_velocity(-10.0), 90.0);
+    }
+
+    #[test]
+    fn a_missing_floor_and_a_pillar_without_a_block_to_place_are_unreachable() {
         use crate::exec::movements::{update, MoveRuntime};
         use crate::movement::step::{Movement, MovementKind};
         let t = tables();
@@ -905,11 +1110,6 @@ mod tests {
         let mv = Movement::new(MovementKind::Pillar, Pos::new(1, 1, 3), Pos::new(1, 2, 3));
         let mut rt = MoveRuntime::new(&mv);
         assert_eq!(update(&mv, &mut rt, &env, &mut c), MoveStatus::Unreachable);
-        // parkour
-        let mv = Movement::new(MovementKind::Parkour { direction: Direction::East, dist: 3, ascend: false }, Pos::new(1, 1, 3), Pos::new(4, 1, 3));
-        let mut rt = MoveRuntime::new(&mv);
-        assert_eq!(update(&mv, &mut rt, &env, &mut c), MoveStatus::Failed);
-        assert_eq!(rt.state.failure, Some(MoveFailure::Parkour));
         // a movement whose cell holds a block in the way, with breaking off: nothing is aimed or clicked, and the movement is unreachable
         let mut w3 = TestWorld::flat(10, 10);
         w3.set(2, 1, 3, STONE);
@@ -920,6 +1120,40 @@ mod tests {
         let mut c = Controls::default();
         assert_eq!(update(&mv, &mut rt, &env3, &mut c), MoveStatus::Unreachable);
         assert!(c.look.is_none() && c.select.is_none() && c.keys == Keys::default());
+    }
+
+    #[test]
+    fn a_parkour_walks_to_the_edge_jumps_from_past_it_and_is_unreachable_when_the_player_falls() {
+        use crate::exec::movements::{safe_to_cancel, update, MoveRuntime};
+        use crate::movement::step::{Movement, MovementKind};
+        let t = tables();
+        let w = TestWorld::flat(10, 10);
+        let ctx = t.ctx(&w, BORDER);
+        let set = ExecSettings::default();
+        // a gap of two blocks from (1, 1, 3) to (4, 1, 3)
+        let mv = Movement::new(MovementKind::Parkour { direction: Direction::East, dist: 3, ascend: false }, Pos::new(1, 1, 3), Pos::new(4, 1, 3));
+        let run = |x: f64, y: f64| {
+            let player = PlayerView::standing(x, y, 3.5);
+            let env = Env::new(&ctx, &player, &set, Pos::new(1, 1, 3));
+            let mut rt = MoveRuntime::new(&mv);
+            let mut c = Controls::default();
+            let status = update(&mv, &mut rt, &env, &mut c);
+            let cancel = safe_to_cancel(&mv, &rt, &env);
+            (status, c.keys, cancel)
+        };
+        // standing on the source: forward, no jump yet, and a 2 block gap does not sprint; not safe to cancel once running
+        let (status, keys, cancel) = run(1.5, 1.0);
+        assert_eq!(status, MoveStatus::Running);
+        assert!(keys.forward && !keys.jump && !keys.sprint && !cancel);
+        // one block past the source and 1.0 away from its middle: jump
+        let (_, keys, _) = run(2.5, 1.0);
+        assert!(keys.forward && keys.jump);
+        // one block past the source, but less than 0.7 from its middle (a 2 block gap waits): no jump
+        let (_, keys, _) = run(2.1, 1.0);
+        assert!(keys.forward && !keys.jump);
+        // below the source: fallen
+        let (status, _, _) = run(2.5, 0.0);
+        assert_eq!(status, MoveStatus::Unreachable);
     }
 
     /// States for the door tests: air, stone, a closed-or-open wooden door facing east, a fence gate.

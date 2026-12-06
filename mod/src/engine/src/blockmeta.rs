@@ -22,6 +22,8 @@ pub struct BlockIndex {
     states: Vec<StateEntry>,
     by_block: HashMap<String, Vec<usize>>,
     drops: HashMap<String, Vec<String>>,
+    /// `Block.defaultBlockState` of each block, as the glue knows it. A block with no entry has its first state as the default.
+    defaults: HashMap<String, usize>,
 }
 
 impl BlockIndex {
@@ -32,7 +34,58 @@ impl BlockIndex {
         for (id, s) in states.iter().enumerate() {
             by_block.entry(s.block.clone()).or_default().push(id);
         }
-        BlockIndex { states, by_block, drops }
+        BlockIndex { states, by_block, drops, defaults: HashMap::new() }
+    }
+
+    /// The default states of the blocks (`Block.defaultBlockState`), by block name as `StateEntry::block` writes it.
+    pub fn with_defaults(mut self, defaults: HashMap<String, usize>) -> BlockIndex {
+        self.defaults = defaults;
+        self
+    }
+
+    /// The number of states.
+    pub fn len(&self) -> usize {
+        self.states.len()
+    }
+
+    /// Whether there are no states.
+    pub fn is_empty(&self) -> bool {
+        self.states.is_empty()
+    }
+
+    /// The properties of a state, name and value as text.
+    pub fn props_of(&self, id: usize) -> &[(String, String)] {
+        self.states.get(id).map(|s| s.props.as_slice()).unwrap_or(&[])
+    }
+
+    /// One property of a state.
+    pub fn prop_of(&self, id: usize, name: &str) -> Option<&str> {
+        self.props_of(id).iter().find(|(k, _)| k == name).map(|(_, v)| v.as_str())
+    }
+
+    /// `AirBlock`: air, cave air and void air.
+    pub fn is_air(&self, id: usize) -> bool {
+        matches!(self.block_of(id), Some("air" | "cave_air" | "void_air"))
+    }
+
+    /// `Block.defaultBlockState` of a block.
+    pub fn default_state(&self, block: &str) -> Option<usize> {
+        self.defaults.get(block).copied().or_else(|| self.states_of(block).and_then(|v| v.first().copied()))
+    }
+
+    /// The state of `block` with these properties set, and the block's default value for each the list leaves out or the block does not have:
+    /// `BlockState.setValue` for each property that exists, as `SubstituteSchematic.withBlock` does. `None` when the block does not exist.
+    pub fn state_with(&self, block: &str, props: &[(String, String)]) -> Option<usize> {
+        let default = self.default_state(block)?;
+        let mut want: Vec<(String, String)> = self.props_of(default).to_vec();
+        for (k, v) in props {
+            if let Some(slot) = want.iter_mut().find(|(wk, _)| wk == k) {
+                // a value the block does not take leaves the default, as `setValue` would throw and the caller keeps what it had
+                slot.1 = v.clone();
+            }
+        }
+        let found = self.states_of(block)?.iter().copied().find(|&id| self.props_of(id) == want.as_slice());
+        found.or(Some(default))
     }
 
     /// The block's states, in id order. `None` when there is no such block.

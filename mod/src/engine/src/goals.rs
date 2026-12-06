@@ -83,6 +83,30 @@ pub enum Goal {
     /// The anonymous `GoalRunAway` subclasses of `MineProcess.updateGoal` and `GetToBlockProcess.onTick`, which override `isInGoal` to
     /// `false` and `heuristic()` to negative infinity: a goal that is never reached, only walked away from. Holds the `GoalRunAway`.
     NeverInGoal(Box<Goal>),
+    /// BuilderProcess.GoalBreak: `GoalGetToBlock` that is not satisfied from above.
+    Break { x: i32, y: i32, z: i32 },
+    /// The anonymous `GoalGetToBlock` of `BuilderProcess.breakGoal`, on the block above the one to break: any neighbour of it except itself and anything higher.
+    BreakFromAbove { x: i32, y: i32, z: i32 },
+    /// BuilderProcess.GoalAdjacent: stand next to `(x, y, z)` but not on it and not on `no`.
+    Adjacent { x: i32, y: i32, z: i32, no: (i32, i32, i32), allow_same_level: bool },
+    /// BuilderProcess.GoalPlace: a `GoalBlock` on top of the position to place at, pulled to low y.
+    Place { x: i32, y: i32, z: i32 },
+    /// BuilderProcess.JankyGoalComposite: in the goal for either, but only `primary` gives the heuristic.
+    Janky(Box<Goal>, Box<Goal>),
+}
+
+/// `GoalGetToBlock.isInGoal`.
+fn get_to_block_in(x: i32, y: i32, z: i32, gx: i32, gy: i32, gz: i32) -> bool {
+    let x_diff = x.wrapping_sub(gx);
+    let y_diff = y.wrapping_sub(gy);
+    let z_diff = z.wrapping_sub(gz);
+    x_diff.wrapping_abs().wrapping_add((if y_diff < 0 { y_diff + 1 } else { y_diff }).wrapping_abs()).wrapping_add(z_diff.wrapping_abs()) <= 1
+}
+
+/// `GoalGetToBlock.heuristic`.
+fn get_to_block_h(x: i32, y: i32, z: i32, gx: i32, gy: i32, gz: i32, s: &GoalSettings) -> f64 {
+    let y_diff = y.wrapping_sub(gy);
+    goal_block_calculate(x.wrapping_sub(gx) as f64, if y_diff < 0 { y_diff + 1 } else { y_diff }, z.wrapping_sub(gz) as f64, s)
 }
 
 /// `GoalAxis.SQRT_2_OVER_2`.
@@ -167,6 +191,9 @@ fn max_inside(maybe_always_inside: &[f64], min_outside: f64) -> f64 {
 impl Goal {
     /// `Goal.isInGoal(int,int,int)`: whether the position satisfies this goal.
     /// `GoalAxis.isInGoal`: its arm below.
+    /// `BuilderProcess.GoalBreak.isInGoal`: its arm below.
+    /// `BuilderProcess.GoalAdjacent.isInGoal`: its arm below.
+    /// `BuilderProcess.JankyGoalComposite.isInGoal`: its arm below.
     /// `GoalBlock.isInGoal`: its arm below.
     /// `GoalComposite.isInGoal`: its arm below.
     /// `GoalGetToBlock.isInGoal`: its arm below.
@@ -238,11 +265,47 @@ impl Goal {
             Goal::ThreeBlocks { x: gx, y: gy, z: gz } => x == *gx && (y == *gy || y == gy.wrapping_sub(1) || y == gy.wrapping_sub(2)) && z == *gz,
             // the anonymous `GoalRunAway` of the processes: `isInGoal` is overridden to false
             Goal::NeverInGoal(_) => false,
+            // `GoalBreak.isInGoal`: can't stand right on top of the block, anything else adjacent works
+            Goal::Break { x: gx, y: gy, z: gz } => {
+                if y > *gy {
+                    return false;
+                }
+                get_to_block_in(x, y, z, *gx, *gy, *gz)
+            }
+            Goal::BreakFromAbove { x: gx, y: gy, z: gz } => {
+                if y > *gy || (x == *gx && y == *gy && z == *gz) {
+                    return false;
+                }
+                get_to_block_in(x, y, z, *gx, *gy, *gz)
+            }
+            // `GoalAdjacent.isInGoal`
+            Goal::Adjacent { x: gx, y: gy, z: gz, no, allow_same_level } => {
+                if x == *gx && y == *gy && z == *gz {
+                    return false;
+                }
+                if x == no.0 && y == no.1 && z == no.2 {
+                    return false;
+                }
+                if !*allow_same_level && y == gy.wrapping_sub(1) {
+                    return false;
+                }
+                if y < gy.wrapping_sub(1) {
+                    return false;
+                }
+                get_to_block_in(x, y, z, *gx, *gy, *gz)
+            }
+            // `GoalPlace` is a `GoalBlock`
+            Goal::Place { x: gx, y: gy, z: gz } => x == *gx && y == gy.wrapping_add(1) && z == *gz,
+            // `JankyGoalComposite.isInGoal`
+            Goal::Janky(a, b) => a.is_in_goal(x, y, z, s) || b.is_in_goal(x, y, z, s),
         }
     }
 
     /// `Goal.heuristic(int,int,int)`: estimated ticks from the position to satisfy this goal.
     /// `GoalAxis.heuristic`: its arm below.
+    /// `BuilderProcess.GoalAdjacent.heuristic`: its arm below.
+    /// `BuilderProcess.GoalPlace.heuristic`: its arm below.
+    /// `BuilderProcess.JankyGoalComposite.heuristic`: its arm below.
     /// `GoalBlock.heuristic`: its arm below.
     /// `GoalComposite.heuristic(int,int,int)`: its arm below.
     /// `GoalGetToBlock.heuristic`: its arm below.
@@ -364,6 +427,17 @@ impl Goal {
             }
             // the anonymous `GoalRunAway` overrides only `heuristic()`: the one with a position is the `GoalRunAway`'s
             Goal::NeverInGoal(inner) => inner.heuristic(x, y, z, s),
+            // `GoalBreak` and the anonymous break-from-above goal do not override the `GoalGetToBlock` heuristic
+            Goal::Break { x: gx, y: gy, z: gz } | Goal::BreakFromAbove { x: gx, y: gy, z: gz } => get_to_block_h(x, y, z, *gx, *gy, *gz, s),
+            // `GoalAdjacent.heuristic`: prioritize lower y coordinates
+            Goal::Adjacent { x: gx, y: gy, z: gz, .. } => (gy.wrapping_mul(100) as f64) + get_to_block_h(x, y, z, *gx, *gy, *gz, s),
+            // `GoalPlace.heuristic`: its `GoalBlock` sits one above
+            Goal::Place { x: gx, y: gy, z: gz } => {
+                let by = gy.wrapping_add(1);
+                (by.wrapping_mul(100) as f64) + goal_block_calculate(x.wrapping_sub(*gx) as f64, y.wrapping_sub(by), z.wrapping_sub(*gz) as f64, s)
+            }
+            // `JankyGoalComposite.heuristic`
+            Goal::Janky(a, _) => a.heuristic(x, y, z, s),
         }
     }
 

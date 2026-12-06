@@ -27,7 +27,7 @@ pub fn is_looking_at(p: &super::state::PlayerView, pos: Pos) -> bool {
 }
 
 /// The eyes: where a ray starts. A player who would sneak has the lower eye of a sneaking player.
-fn eyes<W: WorldView>(env: &Env<'_, W>, would_sneak: bool) -> Vec3 {
+pub(crate) fn eyes<W: WorldView>(env: &Env<'_, W>, would_sneak: bool) -> Vec3 {
     if would_sneak {
         infer_sneaking_eye_position(env.p.x, env.p.y, env.p.z)
     } else {

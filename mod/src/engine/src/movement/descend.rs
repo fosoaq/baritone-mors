@@ -5,9 +5,6 @@ use crate::blocks::Block;
 use crate::costs::*;
 use crate::world::WorldView;
 
-/// The field `CalculationContext.minFallHeight`: fixed at 3 upstream.
-const MIN_FALL_HEIGHT: i32 = 3;
-
 /// `MovementDescend.cost`: cost of stepping down, or the start of a longer fall.
 pub fn cost<W: WorldView>(ctx: &Ctx<'_, W>, x: i32, y: i32, z: i32, dest_x: i32, dest_z: i32, res: &mut MoveResult) {
     let mut total_cost = 0.0;
@@ -50,7 +47,7 @@ pub fn cost<W: WorldView>(ctx: &Ctx<'_, W>, x: i32, y: i32, z: i32, dest_x: i32,
     res.cost = total_cost;
 }
 
-/// `MovementDescend.dynamicFallCost`: cost of a fall of more than one block. `allowFallIntoLava` is false outside the elytra code.
+/// `MovementDescend.dynamicFallCost`: cost of a fall of more than one block. `allowFallIntoLava` and `minFallHeight` come from the hooks (the elytra walk-off context sets them).
 pub(crate) fn dynamic_fall_cost<W: WorldView>(ctx: &Ctx<'_, W>, y: i32, dest_x: i32, dest_z: i32, front_break: f64, below: Bs<'_>, res: &mut MoveResult) -> bool {
     if front_break != 0.0 && ctx.get(dest_x, y + 2, dest_z).falling {
         return false;
@@ -67,7 +64,7 @@ pub(crate) fn dynamic_fall_cost<W: WorldView>(ctx: &Ctx<'_, W>, y: i32, dest_x: 
         if new_y < ctx.min_y {
             return false;
         }
-        let reached_minimum = fall_height >= MIN_FALL_HEIGHT;
+        let reached_minimum = fall_height >= ctx.min_fall_height();
         let onto = ctx.get(dest_x, new_y, dest_z);
         let unprotected = fall_height - (y - effective_start_height);
         let tentative = WALK_OFF_BLOCK_COST + fall[unprotected as usize] + front_break + cost_so_far;
@@ -90,7 +87,14 @@ pub(crate) fn dynamic_fall_cost<W: WorldView>(ctx: &Ctx<'_, W>, y: i32, dest_x: 
             res.cost = tentative;
             return false;
         }
-        // allowFallIntoLava is false outside ElytraBehavior
+        if reached_minimum && ctx.allow_fall_into_lava() && is_lava(&onto) {
+            // found a fall into lava
+            res.x = dest_x;
+            res.y = new_y;
+            res.z = dest_z;
+            res.cost = tentative;
+            return false;
+        }
         if unprotected <= 11 && is_climbable(&onto) {
             cost_so_far += fall[(unprotected - 1) as usize];
             cost_so_far += LADDER_DOWN_ONE_COST;
@@ -119,7 +123,7 @@ pub(crate) fn dynamic_fall_cost<W: WorldView>(ctx: &Ctx<'_, W>, y: i32, dest_x: 
             res.x = dest_x;
             res.y = new_y + 1;
             res.z = dest_z;
-            res.cost = tentative + ctx.cfg.place_penalty;
+            res.cost = tentative + ctx.place_bucket_cost();
             return true;
         } else {
             return false;

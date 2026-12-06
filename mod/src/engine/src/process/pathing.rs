@@ -21,7 +21,7 @@ use crate::exec::{PathExecutor, Progress};
 use crate::goals::{Goal, GoalSettings};
 use crate::inventory::Inventory;
 use crate::look::AimProcessor;
-use crate::movement::helper::{Border, Ctx, Precomputed};
+use crate::movement::helper::{Border, CostHooks, Ctx, Precomputed};
 use crate::plan;
 use crate::pos::Pos;
 use crate::search::{PathCalculationResult, ResultType, SearchLimits};
@@ -69,6 +69,8 @@ pub struct SearchJob {
     pub failure_timeout_ms: i64,
     /// A node cap in addition to the time limits; none by default.
     pub max_nodes: Option<u32>,
+    /// PathingCommandContext.desiredCalcContext, the builder's cost overrides for this search.
+    pub hooks: Option<Arc<dyn CostHooks>>,
 }
 
 /// What a search answers.
@@ -80,7 +82,14 @@ pub struct SearchOutcome {
 
 /// `findPathInNewThread`'s body: runs one search over a snapshot. Used by the worker, and by test runners that search at once.
 pub fn run_search<S: WorldView>(job: &SearchJob, snapshot: &S, cancel: &AtomicBool, clock: &mut dyn FnMut() -> i64) -> SearchOutcome {
-    let ctx = job.tables.ctx(snapshot, job.border);
+    let patched = job.hooks.as_ref().map(|h| {
+        let mut c = job.tables.cfg.clone();
+        h.patch_config(&mut c);
+        c
+    });
+    let cfg = patched.as_ref().unwrap_or(&job.tables.cfg);
+    let mut ctx = Ctx::new(snapshot, &job.tables.states, &job.tables.pre, cfg, job.border, &job.tables.tool_strength);
+    ctx.hooks = job.hooks.as_deref();
     let mut finder = plan::create_pathfinder(job.start, &job.goal, job.previous.as_ref(), &ctx, job.feet, &[]);
     let limits = SearchLimits { max_nodes: job.max_nodes, cancel: Some(cancel) };
     let result = finder.calculate(job.primary_timeout_ms, job.failure_timeout_ms, &limits, clock);
@@ -198,9 +207,15 @@ enum ProcId {
     GetToBlock,
     Follow,
     Explore,
+    Builder,
+    Farm,
+    /// The walk of `elytraAutoJump` (`ElytraProcess` in `GET_TO_JUMP` and `LOCATE_JUMP`).
+    WalkOff,
+    /// The "Pause/Resume Commands" process of `ExecutionControlCommands`: temporary, priority one above the others.
+    Pause,
 }
 
-const PROCESSES: [ProcId; 5] = [ProcId::CustomGoal, ProcId::Mine, ProcId::GetToBlock, ProcId::Follow, ProcId::Explore];
+const PROCESSES: [ProcId; 8] = [ProcId::CustomGoal, ProcId::Mine, ProcId::GetToBlock, ProcId::Follow, ProcId::Explore, ProcId::Builder, ProcId::Farm, ProcId::WalkOff];
 
 /// `PathingBehavior` with `PathingControlManager` and the processes it drives: `CustomGoalProcess`, `MineProcess`, `GetToBlockProcess`, `FollowProcess`, `ExploreProcess`.
 pub struct Pathing<R: SearchRunner<S>, S> {
@@ -210,6 +225,11 @@ pub struct Pathing<R: SearchRunner<S>, S> {
     get_to_block: GetToBlockProcess,
     follow: FollowProcess,
     explore: ExploreProcess,
+    build: super::build::BuilderProcess,
+    farm: super::farm::FarmProcess,
+    walk_off: super::walk_off::WalkOffProcess,
+    /// `ExecutionControlCommands`' `paused[0]`.
+    paused: bool,
     /// The player's position and the follow settings of the tick in progress (or the last): `FollowProcess.isActive` reads them outside a tick.
     player_position: [f64; 3],
     follow_settings: crate::settings::FollowSettings,
@@ -263,6 +283,10 @@ impl<R: SearchRunner<S>, S> Pathing<R, S> {
             get_to_block: GetToBlockProcess::new(),
             follow: FollowProcess::new(),
             explore: ExploreProcess::new(),
+            build: super::build::BuilderProcess::new(),
+            farm: super::farm::FarmProcess::new(),
+            walk_off: super::walk_off::WalkOffProcess::new(),
+            paused: false,
             player_position: [0.0; 3],
             follow_settings: crate::settings::FollowSettings::default(),
             aim: AimProcessor::new(0.5),
@@ -299,6 +323,78 @@ impl<R: SearchRunner<S>, S> Pathing<R, S> {
 
     // ------------------------------------------------------------ what the commands call
 
+    // ------------------------------------------------------------ the walk of elytraAutoJump
+
+    /// The cost rules the search and the executor use now: the walk to a ledge, or the builder's.
+    fn hooks_in_use(&self) -> Option<Arc<dyn CostHooks>> {
+        if self.walk_off.is_active() {
+            Some(Arc::new(super::walk_off::WalkOffHooks))
+        } else if self.build.is_active() {
+            self.build.hooks()
+        } else {
+            None
+        }
+    }
+
+    /// `ElytraProcess` in `LOCATE_JUMP`: the manager searches for a path to `goal` with `WalkOffCalculationContext` and stands still.
+    pub fn walk_off_locate(&mut self, goal: Goal) {
+        self.walk_off.locate(goal);
+    }
+
+    /// `ElytraProcess` in `GET_TO_JUMP`: the path that was found is walked.
+    pub fn walk_off_path(&mut self) {
+        self.walk_off.path();
+    }
+
+    /// The elytra process lets go of the manager (`onLostControl`).
+    pub fn walk_off_stop(&mut self) {
+        self.walk_off.on_lost_control();
+    }
+
+    pub fn walk_off_mode(&self) -> super::walk_off::WalkMode {
+        self.walk_off.mode()
+    }
+
+    /// `LOCATE_JUMP`: whether the current path is the one to the walk's goal (`executor.getPath().getGoal() == this.goal`), and its first `MovementFall`.
+    pub fn walk_off_path_view(&self) -> super::walk_off::WalkPath {
+        use super::walk_off::WalkPath;
+        let (Some(goal), Some(cur)) = (self.walk_off.goal(), self.current.as_ref()) else {
+            return WalkPath::None;
+        };
+        if cur.path().goal() != goal {
+            return WalkPath::None;
+        }
+        match cur.movements().iter().find(|m| m.kind == crate::movement::step::MovementKind::Fall) {
+            Some(m) => WalkPath::Fall(m.src, m.dest),
+            None => WalkPath::NoFall,
+        }
+    }
+
+    /// What the elytra process reads of the manager in a tick.
+    pub fn walk_off_view(&self) -> super::walk_off::WalkView {
+        super::walk_off::WalkView {
+            calc_failed: self.in_control_last_tick == Some(ProcId::WalkOff) && self.calc_failed_last_tick,
+            safe_to_cancel: self.is_safe_to_cancel(),
+            path: self.walk_off_path_view(),
+            in_fall: self.walk_off_in_fall(),
+        }
+    }
+
+    /// The elytra process asks for a pause (`REQUEST_PAUSE`) and keeps the path.
+    pub fn walk_off_pause(&mut self) {
+        self.walk_off.pause();
+    }
+
+    /// `GET_TO_JUMP`: whether there is a path, and the movement the player is on is a fall.
+    pub fn walk_off_in_fall(&self) -> bool {
+        self.current.as_ref().is_some_and(|c| c.movements().get(c.position().max(0) as usize).is_some_and(|m| m.kind == crate::movement::step::MovementKind::Fall))
+    }
+
+    /// `PathingBehavior.secretInternalSegmentCancel`, for `START_FLYING`.
+    pub fn cancel_segment(&mut self) {
+        self.segment_cancel();
+    }
+
     /// Upstream's `ICustomGoalProcess.setGoalAndPath`: what `/b goto` does. The search starts on the next tick.
     pub fn goto(&mut self, goal: Goal) {
         // A new goal starts with no cancel to report, or the glue would announce the previous goal's again (found on 6b6t).
@@ -314,6 +410,21 @@ impl<R: SearchRunner<S>, S> Pathing<R, S> {
     /// Upstream's `ICustomGoalProcess.setGoal(null)`: `/b goal clear`.
     pub fn clear_goal(&mut self) {
         self.process.clear_goal();
+    }
+
+    /// `pause` and `resume` of `ExecutionControlCommands`: while set, the pause process holds control and asks for a pause.
+    pub fn set_paused(&mut self, paused: bool) {
+        self.paused = paused;
+    }
+
+    /// `ExecutionControlCommands`' `paused[0]`.
+    pub fn is_paused(&self) -> bool {
+        self.paused
+    }
+
+    /// `IGetToBlockProcess.blacklistClosest`, for `/b blacklist`.
+    pub fn blacklist_closest(&mut self, feet: Pos) -> bool {
+        self.get_to_block.blacklist_closest(feet)
     }
 
     /// `ICustomGoalProcess.path`.
@@ -346,6 +457,35 @@ impl<R: SearchRunner<S>, S> Pathing<R, S> {
     pub fn explore(&mut self, center_x: i32, center_z: i32) {
         self.last_cancel = None;
         self.explore.explore(center_x, center_z);
+    }
+
+    /// The block table of the builder (`BlockIndex`), set by the glue once.
+    pub fn set_build_index(&mut self, index: Arc<crate::blockmeta::BlockIndex>) {
+        self.farm.set_index(Arc::clone(&index));
+        self.build.set_index(index);
+    }
+
+    /// `BuilderProcess.build(String,ISchematic,Vec3i)`: from now the builder wants control.
+    pub fn build(&mut self, name: &str, schematic: Arc<dyn crate::schematic::ISchematic>, origin: (i32, i32, i32), b: &crate::settings::BuildSettings) {
+        self.last_cancel = None;
+        self.build.build(name, schematic, origin, b);
+    }
+
+    /// `FarmProcess.farm`: from now the farm process wants control.
+    pub fn farm(&mut self, range: i32, center: Pos) {
+        self.last_cancel = None;
+        self.farm.farm(range, center);
+    }
+
+    /// `BuilderProcess.clearArea`.
+    pub fn clear_area(&mut self, c1: Pos, c2: Pos, b: &crate::settings::BuildSettings) {
+        self.last_cancel = None;
+        self.build.clear_area(c1, c2, b);
+    }
+
+    /// The builder, for the glue's status line and `resume`.
+    pub fn builder(&mut self) -> &mut super::build::BuilderProcess {
+        &mut self.build
     }
 
     /// `ExploreProcess.applyJsonFilter`, what `/b explorefilter` does once the file is read.
@@ -396,6 +536,8 @@ impl<R: SearchRunner<S>, S> Pathing<R, S> {
         out.extend(self.mine.take_messages());
         out.extend(self.get_to_block.take_messages());
         out.extend(self.explore.take_messages());
+        out.extend(self.build.take_messages());
+        out.extend(self.farm.take_messages());
         out
     }
 
@@ -404,6 +546,7 @@ impl<R: SearchRunner<S>, S> Pathing<R, S> {
     pub fn take_scan_jobs(&mut self) -> Vec<ScanJob> {
         let mut out = self.mine.take_jobs();
         out.extend(self.get_to_block.take_jobs());
+        out.extend(self.farm.take_jobs());
         out
     }
 
@@ -413,6 +556,7 @@ impl<R: SearchRunner<S>, S> Pathing<R, S> {
         match result.kind {
             ScanKind::Mine => self.mine.deliver(result, cfg, exec.mine.explore_for_blocks),
             ScanKind::GetToBlock => self.get_to_block.deliver(result),
+            ScanKind::Farm => self.farm.deliver(result),
         }
     }
 
@@ -489,9 +633,9 @@ impl<R: SearchRunner<S>, S> Pathing<R, S> {
         self.in_progress.is_some()
     }
 
-    /// Whether a process wants control: the goal process holds a goal (`goto`, `goal`), or `mine` or `goto <block>` runs.
+    /// Whether a process wants control (the pause process too): the goal process holds a goal (`goto`, `goal`), or `mine` or `goto <block>` runs.
     pub fn is_active(&self) -> bool {
-        self.process.is_active() || self.mine.is_active() || self.get_to_block.is_active() || self.follow.is_active(&self.follow_env()) || self.explore.is_active()
+        self.process.is_active() || self.mine.is_active() || self.get_to_block.is_active() || self.follow.is_active(&self.follow_env()) || self.explore.is_active() || self.paused
     }
 
     /// `PathingBehavior.getCurrent`:
@@ -572,7 +716,16 @@ impl<R: SearchRunner<S>, S> Pathing<R, S> {
     /// `PathingBehavior.onTick` (the tick in the world), then `PathingControlManager.postTick`. Call once per game tick, after the
     /// player has moved, with the player as it is now. Returns the intent for the next movement of the player.
     pub fn tick<W: WorldView>(&mut self, env: &TickEnv<'_, W>, snapshot: &mut dyn FnMut() -> S) -> TickOutput {
-        let ctx = env.tables.ctx(env.world, env.border);
+        // `PathingBehavior.secretInternalGetCalculationContext`: while the builder runs, the executor checks the movements with the builder's context too
+        let hooks = self.hooks_in_use();
+        let patched = hooks.as_ref().map(|h| {
+            let mut c = env.tables.cfg.clone();
+            h.patch_config(&mut c);
+            c
+        });
+        let cfg = patched.as_ref().unwrap_or(&env.tables.cfg);
+        let mut ctx = Ctx::new(env.world, &env.tables.states, &env.tables.pre, cfg, env.border, &env.tables.tool_strength);
+        ctx.hooks = hooks.as_deref();
         let mut tk = Tk { env, ctx: &ctx, snapshot };
         self.player_position = [env.player.x, env.player.y, env.player.z];
         self.follow_settings = env.exec.follow.clone();
@@ -668,6 +821,10 @@ impl<R: SearchRunner<S>, S> Pathing<R, S> {
             ProcId::GetToBlock => self.get_to_block.on_lost_control(&mut self.controls),
             ProcId::Follow => self.follow.on_lost_control(),
             ProcId::Explore => self.explore.on_lost_control(),
+            ProcId::Builder => self.build.on_lost_control(),
+            ProcId::Farm => self.farm.on_lost_control(),
+            ProcId::WalkOff => self.walk_off.on_lost_control(),
+            ProcId::Pause => {}
         }
     }
 
@@ -679,6 +836,10 @@ impl<R: SearchRunner<S>, S> Pathing<R, S> {
             ProcId::GetToBlock => self.get_to_block.is_active(),
             ProcId::Follow => self.follow.is_active(&self.follow_env()),
             ProcId::Explore => self.explore.is_active(),
+            ProcId::Builder => self.build.is_active(),
+            ProcId::Farm => self.farm.is_active(),
+            ProcId::WalkOff => self.walk_off.is_active(),
+            ProcId::Pause => self.paused,
         }
     }
 
@@ -692,6 +853,10 @@ impl<R: SearchRunner<S>, S> Pathing<R, S> {
             ProcId::GetToBlock => Some(self.get_to_block.on_tick(calc_failed, safe, &env, &self.inputs, &mut self.controls)),
             ProcId::Follow => Some(self.follow.on_tick(&self.follow_env())),
             ProcId::Explore => self.explore.on_tick(calc_failed, tk.ctx.world, &tk.env.exec.explore),
+            ProcId::Builder => self.build.on_tick(calc_failed, safe, &env, tk.env.tables, &mut self.controls),
+            ProcId::Farm => Some(self.farm.on_tick(calc_failed, safe, &env, &self.inputs, &mut self.controls)),
+            ProcId::WalkOff => self.walk_off.on_tick(),
+            ProcId::Pause => None,
         }
     }
 
@@ -706,6 +871,13 @@ impl<R: SearchRunner<S>, S> Pathing<R, S> {
     /// `PathingControlManager.executeProcesses`: the active processes, the newest first (then by priority, which is 0 for all), are asked in turn; the first to
     /// answer anything but `Defer` is in control, and every process behind it loses control (none is temporary).
     fn execute_processes<W: WorldView>(&mut self, tk: &Tk<'_, '_, W, S>) -> Option<PathingCommand> {
+        if self.paused {
+            // the pause process: priority one above the rest, so it answers first, and it is temporary, so nothing behind it loses control.
+            // `clearAllKeys`, then `REQUEST_PAUSE`.
+            self.controls = Controls::default();
+            self.in_control_this_tick = Some(ProcId::Pause);
+            return Some(PathingCommand { goal: None, kind: PathingCommandType::RequestPause });
+        }
         for id in PROCESSES {
             if self.proc_active(id) {
                 if !self.active.contains(&id) {
@@ -773,6 +945,10 @@ impl<R: SearchRunner<S>, S> Pathing<R, S> {
                 if cmd.goal.is_some() {
                     self.set_goal_and_path(&cmd, tk);
                 }
+            }
+            PathingCommandType::SetGoalAndPause => {
+                self.set_goal_and_path(&cmd, tk);
+                self.request_pause();
             }
             // `executeProcesses` never answers a deferral
             PathingCommandType::Defer => {}
@@ -872,7 +1048,7 @@ impl<R: SearchRunner<S>, S> Pathing<R, S> {
         let (primary, failure) = plan::timeouts(self.current.is_some(), &tk.ctx.cfg.search);
         let generation = self.next_generation;
         self.next_generation += 1;
-        let job = SearchJob { generation, start, goal, previous: self.current.as_ref().map(|c| c.path().clone()), feet: tk.env.player.feet(), tables: Arc::clone(tk.env.tables), border: tk.env.border, primary_timeout_ms: primary, failure_timeout_ms: failure, max_nodes: self.max_nodes };
+        let job = SearchJob { generation, start, goal, previous: self.current.as_ref().map(|c| c.path().clone()), feet: tk.env.player.feet(), tables: Arc::clone(tk.env.tables), border: tk.env.border, primary_timeout_ms: primary, failure_timeout_ms: failure, max_nodes: self.max_nodes, hooks: match self.in_control_this_tick { Some(ProcId::Builder) => self.build.hooks(), Some(ProcId::WalkOff) => Some(Arc::new(super::walk_off::WalkOffHooks)), _ => None } };
         self.in_progress = Some(InProgress { generation, start });
         let snapshot = (tk.snapshot)();
         self.runner.start(job, snapshot);

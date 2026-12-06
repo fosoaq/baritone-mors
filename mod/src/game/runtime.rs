@@ -20,7 +20,7 @@ use ::baritone::engine::buttons::Buttons;
 use ::baritone::engine::blockmeta::{BlockIndex, StateEntry};
 use ::baritone::engine::cache::worker::{PackJob, WorldData, WorldProvider};
 use ::baritone::engine::cache::{CacheEnv, CacheReader, CachedWorld, Dimension, PackSource, WithCache};
-use ::baritone::engine::command::{complete_blocks, complete_follow, eta_command, explore_command, explore_filter_command, follow_command, goal_command, goal_to_string, goto_block, goto_goal, mine_command, path_command, GoalAction, GotoError, PathAction, PlayerRef};
+use ::baritone::engine::command::{invert_command, no_arguments, sea_level, surface_command, thisway_command, tunnel_command, SurfaceAction, TunnelAction, TUNNEL_BAD_SIZE, complete_blocks, complete_follow, eta_command, explore_command, explore_filter_command, follow_command, goal_command, goal_to_string, goto_block, goto_goal, mine_command, path_command, GoalAction, GotoError, PathAction, PlayerRef};
 use ::baritone::engine::config::Config;
 use ::baritone::engine::exec::movements::GameFacts;
 use ::baritone::engine::exec::state::{CancelReason, PlayerView};
@@ -40,6 +40,10 @@ use ::baritone::engine::worker::{monotonic_ms_clock, Worker};
 use ::baritone::engine::world::{falling_box_hits, known_state, WorldView};
 use std::cell::OnceCell;
 use horizon_client::motion::PlayerMotion;
+use horizon_client::chat::ChatSource;
+use horizon_client::text::{ClickEvent, Style, Text};
+use ::baritone::engine::chat::{ChatLine, Click};
+use ::baritone::engine::waypoints::{for_waypoints, pos_string, waypoints_command, Tag, Waypoint, WaypointCollection};
 use horizon_items::blocks::BlockFacts;
 use horizon_items::items::{ItemStack, Items};
 use horizon_client_render::chunk::Chunk;
@@ -217,6 +221,10 @@ struct CompletionWorld {
 static COMPLETION_WORLD: Mutex<CompletionWorld> = Mutex::new(CompletionWorld { types: Vec::new(), players: Vec::new() });
 
 struct Mod {
+    /// `SelCommand`'s selections and clipboard.
+    sel: ::baritone::engine::schematic::selection::SelState,
+    /// The block index, shared with the builder.
+    index_arc: Arc<BlockIndex>,
     pathing: Pathing<Worker<CSnapshot>, CSnapshot>,
     /// The names and flags the chunk cache packs with, made from the block table.
     cache_env: Arc<CacheEnv>,
@@ -232,6 +240,8 @@ struct Mod {
     /// Free look (`freeLook` and its companions) and the rotation the server was last sent.
     look_settings: LookSettings,
     look: LookState,
+    /// `LookBehavior`'s aim processor with its random offsets (`randomLooking`).
+    aim: ::baritone::engine::look::AimProcessor,
     /// The dimension the goal was given in.
     dim: &'static str,
     /// The goal of the last `/b goto` or `/b path`, until the path ends.
@@ -243,11 +253,13 @@ struct Mod {
     reported_cancel: Option<CancelReason>,
     /// Stop the sprint on the next tick: the path ended where no player was at hand.
     unsprint: bool,
+    /// The elytra flight (`ElytraProcess`) and what it keeps of the game's chunks.
+    elytra: super::baritone_elytra::Elytra,
 }
 
 impl Mod {
     fn busy(&self) -> bool {
-        self.pathing.is_active() || self.pathing.is_pathing() || self.pathing.is_calculating() || self.was_active
+        self.pathing.is_active() || self.pathing.is_pathing() || self.pathing.is_calculating() || self.was_active || self.elytra.is_active()
     }
 }
 
@@ -304,6 +316,100 @@ fn clear_draw() {
     d.current.clear();
     d.next.clear();
     d.goal = None;
+}
+
+/// One part of a line as game text: the colour, the hover and the click it has.
+fn part_text(p: &::baritone::engine::chat::Part) -> Text {
+    let click = p.click.as_ref().map(|c| match c {
+        Click::Run(s) => ClickEvent::RunCommand(format!("/{s}")),
+        Click::Suggest(s) => ClickEvent::SuggestCommand(s.clone()),
+    });
+    let hover = p.hover.as_ref().map(|h| Arc::new(Text::literal(h.clone())));
+    Text::styled(p.text.clone(), Style { color: p.color, click, hover, ..Style::default() })
+}
+
+/// A line of chat with its colours and clicks, after the mod's prefix. The game log gets the plain text.
+fn say_line(game: &mut Game<'_>, line: &ChatLine) {
+    let mut text = Text::literal(format!("{PREFIX} "));
+    for p in &line.parts {
+        text = text.append(part_text(p));
+    }
+    let focused = game.screen == Screen::Chat;
+    let ticks = game.visual_ticks();
+    game.ui.chat.add(&game.gui.atlas, text, None, ChatSource::Client, ticks, focused);
+    log::info!("{PREFIX} {}", line.text());
+}
+
+/// Runs `f` on the waypoints of the world in use and what was deleted from it. `None` outside a world.
+fn with_waypoints<R>(f: impl FnOnce(&mut WaypointCollection, &mut Vec<Waypoint>) -> R) -> Option<R> {
+    let mut host = cache_host();
+    let active = host.as_mut()?.active.as_mut()?;
+    Some(f(&mut active.waypoints, &mut active.deleted_waypoints))
+}
+
+static WAS_DEAD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// `WaypointBehavior.onPlayerDeath`: a `death` waypoint where the player died, with a line to click to go back. The bed waypoint of `onBlockInteract` is `on_block_interact`.
+fn on_player_death(game: &mut Game<'_>, tables: &Tables) {
+    if !with_settings(game, |st, _| st.get_bool("doDeathWaypoints")) {
+        return;
+    }
+    let Some(p) = game.player.as_ref() else {
+        return;
+    };
+    let feet = player_view(game, p, tables).feet();
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+    let w = Waypoint::new("death", Tag::Death, feet, now);
+    if with_waypoints(|c, _| c.add(w.clone())).is_none() {
+        return;
+    }
+    let line = ChatLine::run("Death position saved.", format!("b wp goto {} @ {}", w.tag.name(), w.created), Some("Click to goto death"));
+    say_line(game, &line);
+}
+
+static WAS_USING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// `WaypointBehavior.onBlockInteract`: a `bed` waypoint where the player used a bed. Horizon has no event for it, so the glue sees the use button go down
+/// (not Baritone's own press) with the crosshair on a bed, which is what a `USE` interaction is. The waypoint is on the head part, as upstream.
+fn on_block_interact(game: &mut Game<'_>, ours: bool) {
+    let using = game.right && !ours;
+    if !using {
+        WAS_USING.store(false, std::sync::atomic::Ordering::Relaxed);
+        return;
+    }
+    if WAS_USING.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        return;
+    }
+    if !with_settings(game, |st, _| st.get_bool("doBedWaypoints")) {
+        return;
+    }
+    let Some(hit) = game.pick() else {
+        return;
+    };
+    let id = game.world.block(hit.pos[0], hit.pos[1], hit.pos[2]);
+    let Some(desc) = game.pack.assets.registry.state(id) else {
+        return;
+    };
+    if !desc.name.ends_with("_bed") {
+        return;
+    }
+    let mut pos = Pos::new(hit.pos[0], hit.pos[1], hit.pos[2]);
+    if desc.properties.get("part").map(String::as_str) == Some("foot") {
+        let (dx, dz) = match desc.properties.get("facing").map(String::as_str) {
+            Some("north") => (0, -1),
+            Some("south") => (0, 1),
+            Some("west") => (-1, 0),
+            Some("east") => (1, 0),
+            _ => (0, 0),
+        };
+        pos = Pos::new(pos.x + dx, pos.y, pos.z + dz);
+    }
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+    let _ = with_waypoints(|c, _| {
+        if !c.by_tag(Tag::Bed).iter().any(|w| w.pos == pos) {
+            c.add(Waypoint::new("bed", Tag::Bed, pos, now));
+        }
+    });
 }
 
 fn say(game: &mut Game<'_>, text: &str) {
@@ -578,7 +684,14 @@ fn build_index(game: &Game<'_>, registry: &BlockRegistry) -> BlockIndex {
         }
         Err(e) => log::warn!("{PREFIX} loot tables cannot be read ({e}); mine will not know what blocks drop"),
     }
-    BlockIndex::new(states, drops)
+    // `Block.defaultBlockState`: the schematics and the placement model start from it
+    let mut defaults: HashMap<String, usize> = HashMap::new();
+    for name in &names {
+        if let Some(d) = registry.default_state(name) {
+            defaults.insert(block_key(name), d.0 as usize);
+        }
+    }
+    BlockIndex::new(states, drops).with_defaults(defaults)
 }
 
 /// The block names for tab completion: the registry's distinct names, with no states and no drops. Made once, with the first tick.
@@ -669,7 +782,9 @@ fn ensure_started(game: &Game<'_>) -> Result<(), String> {
     let base = build_base(game)?;
     let worker = Worker::try_spawn(monotonic_ms_clock()).map_err(|e| format!("could not start the search thread: {e}"))?;
     let scanner = Scanner::spawn().map_err(|e| format!("could not start the scan thread: {e}"))?;
-    let pathing = Pathing::new(worker);
+    let mut pathing = Pathing::new(worker);
+    let index_arc = Arc::new(base.index.clone());
+    pathing.set_build_index(Arc::clone(&index_arc));
     let settings = with_settings(game, |st, _| st.clone());
     let settings_rev = SETTINGS_REV.load(std::sync::atomic::Ordering::SeqCst);
     let mut exec = ExecSettings::default();
@@ -684,7 +799,7 @@ fn ensure_started(game: &Game<'_>) -> Result<(), String> {
         cfg.allow_walk_on_magma = true;
         Arc::new(CacheEnv::new(&base.states, &base.default_of, &base.air_like, &|s: &State| ::baritone::engine::movement::helper::avoid_walking_into(s, &cfg)))
     };
-    let mut m = Mod { pathing, cache_env, tables, base, scanner, sig: None, settings, settings_rev, ts, exec, look_settings, look: LookState::new(), dim: game.dim.id(), target: None, was_active: false, auto_jump_saved: None, reported_cancel: None, unsprint: false };
+    let mut m = Mod { sel: Default::default(), index_arc, pathing, cache_env, tables, base, scanner, sig: None, settings, settings_rev, ts, exec, look_settings, look: LookState::new(), aim: ::baritone::engine::look::AimProcessor::seeded(0.5, wall_ms() as u64 ^ 0x9e37_79b9), dim: game.dim.id(), target: None, was_active: false, auto_jump_saved: None, reported_cancel: None, unsprint: false, elytra: super::baritone_elytra::Elytra::new() };
     let food = game.player.as_ref().map_or(20, |p| p.health.food.food);
     refresh_tables(game, &mut m, &read_hotbar(game), food);
     let mut s = state();
@@ -714,14 +829,32 @@ fn player_view(game: &Game<'_>, p: &PlayerMotion, tables: &Tables) -> PlayerView
         on_ground: p.ground.on_ground,
         in_water: p.fluids.was_touching_water,
         swimming: p.swimming,
+        sprinting: p.sprinting,
+        in_lava: p.is_in_lava(),
+        sprint_facts: None,
         crouching: p.local_crouching,
         horizontal_collision: p.collision.horizontal,
         in_wall: tables.states.get(id).is_some_and(|s| s.shape_full),
         food_level: p.health.food.food,
         eye_height: eye,
+        under_water: p.is_under_water(),
+        air_supply: p.air,
+        max_air_supply: 300,
+        water_height: p.fluid_height(horizon_client::motion::WATER),
         feet_in_slab: tables.states.get(feet_id).is_some_and(|s| s.slab),
         looking_at: looking_at(game),
     }
+}
+
+/// What a sprint jump plan reads of the player (`SprintJump.plan`): the game's own physics (no jump boost, slow falling or levitation, jump strength 0.42, gravity 0.08, a safe
+/// fall distance of at least 3) and `Player.getSpeed`. `None` when an attribute cannot be read.
+fn sprint_facts(game: &mut Game<'_>) -> Option<::baritone::engine::exec::sprint_jump::SprintFacts> {
+    let effects = &game.potions.effects;
+    let effect = ["jump_boost", "slow_falling", "levitation"].iter().any(|e| effects.amplifier(e).is_some());
+    let p = game.player.as_mut()?;
+    let (jump, gravity, safe_fall, speed) = (p.attribute("minecraft:jump_strength").ok()?, p.attribute("minecraft:gravity").ok()?, p.attribute("minecraft:safe_fall_distance").ok()?, p.attribute("minecraft:movement_speed").ok()?);
+    let plain = !effect && (jump - 0.42).abs() <= 1e-6 && gravity == 0.08 && safe_fall >= 3.0;
+    Some(::baritone::engine::exec::sprint_jump::SprintFacts { plain_physics: plain, speed })
 }
 
 /// What the game's crosshair is on, if it is a block: `Minecraft.hitResult` as `IPlayerContext.getSelectedBlock` reads it.
@@ -745,6 +878,10 @@ fn looking_at(game: &Game<'_>) -> Option<BlockHit> {
 /// local player when the caller can reach it; otherwise the sprint is stopped on the next tick.
 fn release(m: &mut Mod, player: Option<&mut PlayerMotion>) {
     let _ = m.pathing.stop();
+    if m.elytra.is_active() {
+        m.elytra.process.on_lost_control(true);
+        m.was_active = true;
+    }
     m.target = None;
     m.look.clear();
     swap().plan = None;
@@ -820,6 +957,12 @@ fn tick_path(game: &mut Game<'_>) {
     }
     // Leaving the world, dying, another dimension, or the mod turned off: the path means nothing now.
     let dead = game.screen == Screen::Dead || game.player.as_ref().is_some_and(|p| p.health.dead_or_dying());
+    if dead && !WAS_DEAD.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        on_player_death(game, &m.tables);
+    } else if !dead {
+        WAS_DEAD.store(false, std::sync::atomic::Ordering::Relaxed);
+    }
+    on_block_interact(game, m.was_active);
     let why = if game.player.is_none() {
         Some("no player")
     } else if dead {
@@ -844,16 +987,89 @@ fn tick_path(game: &mut Game<'_>) {
         }
         return;
     }
-    let Some(p) = game.player.as_ref() else {
+    let sprint_jump_facts = if m.exec.sprint_jumping { sprint_facts(game) } else { None };
+    let Some(food) = game.player.as_ref().map(|p| p.health.food.food) else {
         return;
     };
     let hotbar = read_hotbar(game);
-    refresh_tables(game, m, &hotbar, p.health.food.food);
+    refresh_tables(game, m, &hotbar, food);
+    // What the elytra flight left to say before the walk of `elytraAutoJump` (the path manager runs below, the flight itself does not).
+    let mut elytra_lines: Vec<String> = Vec::new();
+    if m.elytra.is_active() {
+        let mut lines = Vec::new();
+        let mut settings = m.exec.elytra.clone();
+        if m.elytra.predict_off {
+            settings.predict_terrain = false;
+        }
+        let sensitivity = f64::from(game.settings.sensitivity);
+        let walk_view = m.pathing.walk_off_view();
+        let applied = super::baritone_elytra::tick(&mut m.elytra, game, &m.tables, &settings, sensitivity, wall_ms(), &walk_view, &mut lines);
+        match applied {
+            Some(a) if !a.out.done => {
+                use ::baritone::engine::process::WalkMode;
+                if a.out.cancel_segment {
+                    m.pathing.cancel_segment();
+                }
+                match a.out.walk {
+                    WalkMode::Off => m.pathing.walk_off_stop(),
+                    WalkMode::Locate => m.pathing.walk_off_locate(::baritone::engine::goals::Goal::YLevel { level: 31 }),
+                    WalkMode::Pause => m.pathing.walk_off_pause(),
+                    WalkMode::Path => m.pathing.walk_off_path(),
+                }
+                if a.out.walk == WalkMode::Off {
+                    *input() = Some(Held { forward: 0.0, strafe: 0.0, jump: a.jump, sneak: a.sneak });
+                    set_buttons(false, a.use_item);
+                    m.was_active = true;
+                    let y = game.player.as_ref().map_or(0.0, |p| p.position.y);
+                    let mut d = draw_state();
+                    d.current = m.elytra.process.path().iter().map(|p| [p.x, p.y, p.z]).collect();
+                    d.next.clear();
+                    d.goal = None;
+                    d.base_y = y;
+                    if let Some(n) = a.out.notification {
+                        lines.push(n);
+                    }
+                    drop(guard);
+                    for line in lines {
+                        say(game, &line);
+                    }
+                    return;
+                }
+                // the walk to a ledge: the path manager runs below with the walk in control
+                if let Some(n) = a.out.notification {
+                    lines.push(n);
+                }
+                elytra_lines = lines;
+            }
+            other => {
+                if let Some(a) = other {
+                    if a.out.disconnect {
+                        // `ctx.world().disconnect()`: the game leaves at the end of the frame
+                        if !game.native_leave_world() {
+                            lines.push("disconnectOnArrival: there is no world to leave.".to_string());
+                        }
+                    }
+                    if let Some(n) = a.out.notification {
+                        lines.push(n);
+                    }
+                }
+                release(m, game.player.as_mut());
+                drop(guard);
+                for line in lines {
+                    say(game, &line);
+                }
+                return;
+            }
+        }
+    }
+    let Some(p) = game.player.as_ref() else {
+        return;
+    };
     // `IPlayerContext.playerRotations` and `objectMouseOver`: with free look, the executor sees the rotation the server was sent, and the
     // crosshair is the ray along it, not along the player's view.
     let own = Rotation::new(game.yaw, game.pitch);
     let eff = m.look.effective(&m.look_settings, own);
-    let view = if eff == own {
+    let mut view = if eff == own {
         player_view(game, p, &m.tables)
     } else {
         game.yaw = eff.yaw;
@@ -863,8 +1079,12 @@ fn tick_path(game: &mut Game<'_>) {
         game.pitch = own.pitch;
         v
     };
+    view.sprint_facts = sprint_jump_facts;
     // the aim lands on the player's own mouse grid, as upstream (D17)
     m.exec.mouse_sensitivity = f64::from(game.settings.sensitivity);
+    m.aim.sensitivity = m.exec.mouse_sensitivity;
+    // `LookBehavior.onPlayerUpdate`: the offsets change every tick
+    m.aim.tick(m.exec.random_looking, m.exec.random_looking_113);
     let [min_x, min_z, max_x, max_z] = game.border.bounds();
     let border = Border { min_x, max_x, min_z, max_z };
     let registry: &BlockRegistry = game.pack.assets.registry;
@@ -887,7 +1107,7 @@ fn tick_path(game: &mut Game<'_>) {
     let out = {
         let live = WithCache::new(Live { world: &game.world, registry, falling: falling_positions(game) }, reader.clone());
         let inv = GameInv { items: game.items(), facts: game.res.facts(), hb: &hotbar, main: &game.inventory, main_infos: OnceCell::new() };
-        let facts = GameFacts { reach: game.block_reach, nether: game.dim.id() == "minecraft:the_nether", aim: ::baritone::engine::look::AimProcessor::new(m.exec.mouse_sensitivity) };
+        let facts = GameFacts { reach: game.block_reach, nether: game.dim.id() == "minecraft:the_nether", aim: m.aim };
         let env = TickEnv { tables: &m.tables, world: &live, border, player: &view, exec: &m.exec, inv: &inv, game: facts };
         let mut snapshot = || {
             let began = std::time::Instant::now();
@@ -902,7 +1122,8 @@ fn tick_path(game: &mut Game<'_>) {
         m.pathing.tick(&env, &mut snapshot)
     };
 
-    let mut lines: Vec<String> = m.pathing.take_messages();
+    let mut lines: Vec<String> = elytra_lines;
+    lines.extend(m.pathing.take_messages());
     // The scans the processes want (one per process at a time): the chunks are copied here, the search of them runs on the scan thread.
     let jobs = m.pathing.take_scan_jobs();
     let mut scan_died = false;
@@ -1066,6 +1287,10 @@ struct ActiveCache {
     key: String,
     dim: &'static str,
     data: Arc<WorldData>,
+    /// The world's waypoints (`WorldData.getWaypoints`), in the folder next to the cache.
+    waypoints: WaypointCollection,
+    /// What `waypoints delete` and `clear` took out, for `restore`.
+    deleted_waypoints: Vec<Waypoint>,
     /// The chunks that are loaded, and when each was last queued for packing. No chunk is held here: a held `Arc` would make the game copy the chunk
     /// each time it changes one in place.
     tracked: HashMap<(i32, i32), std::time::Instant>,
@@ -1184,7 +1409,8 @@ fn cache_tick(game: &mut Game<'_>) {
         match opened {
             Ok(data) => {
                 log::info!("{PREFIX} cache opened for {key} {dim}: {} regions in memory", data.world.region_count());
-                host.active = Some(ActiveCache { key: key.clone(), dim, data, tracked: HashMap::new(), settings_rev: 0, opened: std::time::Instant::now(), ticks: 0 });
+                let waypoints = WaypointCollection::new(&data.world.directory().with_file_name("waypoints"));
+                host.active = Some(ActiveCache { key: key.clone(), dim, data, waypoints, deleted_waypoints: vec![], tracked: HashMap::new(), settings_rev: 0, opened: std::time::Instant::now(), ticks: 0 });
             }
             Err(e) => {
                 log::warn!("{PREFIX} the chunk cache cannot start its threads: {e}");
@@ -1508,6 +1734,7 @@ fn help_lines() -> Vec<String> {
     lines.push("/b follow entities | players | entity <type...> | player <name...>: follow those (entity types by id, as pig or minecraft:pig). /b stop ends it.".to_string());
     lines.push("/b explore [x z]: walk to the closest chunks the cache lacks, around you or around x z. /b explorefilter <file> [invert]: a JSON list [{\"x\":0,\"z\":0},...] of chunks (not blocks) to count as explored, or with invert as the only ones not explored; a relative path is in the mod data folder.".to_string());
     lines.push("/b goto <x> <y> <z> | <x> <z> | <y>, /b goal [x y z | clear], /b set <name> [value] | list | modified | reset | toggle | save | load".to_string());
+    lines.push("/b elytra [reset | repack | supported]: fly to the goal (/b goal x z or x y z) with fireworks. Needs an elytra worn and rockets in the inventory.".to_string());
     lines.push("A ~ in front of a number is relative to you. Tab completes the commands, the settings and their values.".to_string());
     lines
 }
@@ -1536,7 +1763,31 @@ pub(super) fn on_command(game: &mut Game<'_>, command: &str, ran: &mut bool) {
         Some("path") => cmd_path(game, rest),
         Some("eta") => cmd_eta(game, rest),
         Some("set" | "setting" | "settings") => cmd_set(game, rest),
-        Some("stop" | "cancel") => cmd_stop(game),
+        Some("stop" | "cancel" | "c") => cmd_stop(game, rest),
+        Some("forcecancel") => cmd_force_cancel(game, rest),
+        Some("thisway" | "forward") => cmd_thisway(game, rest),
+        Some("come") => cmd_come(game, rest),
+        Some("tunnel") => cmd_tunnel(game, rest),
+        Some("farm") => cmd_farm(game, rest),
+        Some("elytra") => cmd_elytra(game, rest),
+        Some("axis" | "highway") => cmd_axis(game, rest),
+        Some("pickup") => cmd_pickup(game, rest),
+        Some("version") => cmd_version(game, rest),
+        Some("find") => cmd_find(game, rest),
+        Some("repack" | "rescan") => cmd_repack(game, rest),
+        Some("saveall") => cmd_saveall(game, rest),
+        Some("reloadall") => cmd_reloadall(game, rest),
+        Some("render") => cmd_render(game, rest),
+        Some("click") => cmd_click(game, rest),
+        Some("waypoints" | "waypoint" | "wp") => cmd_waypoints(game, &args[0], rest),
+        Some("build") => cmd_build(game, rest),
+        Some("sel" | "selection" | "s") => cmd_sel(game, rest),
+        Some("invert") => cmd_invert(game, rest),
+        Some("surface" | "top") => cmd_surface(game, rest),
+        Some("blacklist") => cmd_blacklist(game, rest),
+        Some("pause" | "p" | "paws") => cmd_pause(game, rest),
+        Some("resume" | "r" | "unpause" | "unpaws") => cmd_resume(game, rest),
+        Some("paused") => cmd_paused(game, rest),
         Some("trace") => {
             let on = !TRACE.fetch_xor(true, std::sync::atomic::Ordering::Relaxed);
             say(game, if on { "Trace on: one line per tick in the game log while a path runs. /b trace again to stop." } else { "Trace off." });
@@ -1674,6 +1925,386 @@ fn cmd_follow(game: &mut Game<'_>, args: &[&str]) {
     if let Some(error) = &outcome.error {
         say(game, error);
     }
+}
+
+/// `WaypointsCommand`: `waypoints [list | save | info | delete | goal | goto | clear | restore] ...`.
+fn cmd_waypoints(game: &mut Game<'_>, label: &str, args: &[&str]) {
+    let Some(feet) = start_and_feet(game) else {
+        return;
+    };
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+    let label = label.to_lowercase();
+    let Some(out) = with_waypoints(|c, deleted| waypoints_command(&label, args, feet, c, deleted, now, "/b ")) else {
+        say(game, "No world is open.");
+        return;
+    };
+    for line in &out.lines {
+        say_line(game, line);
+    }
+    if let Some(e) = &out.error {
+        say(game, e);
+    }
+    if let Some((goal, path)) = out.goal {
+        let text = goal_to_string(&goal, censor(game));
+        if let Some(m) = state().as_mut() {
+            m.dim = game.dim.id();
+            m.reported_cancel = None;
+            if path {
+                m.pathing.goto(goal);
+            } else {
+                m.pathing.set_goal(goal);
+            }
+        }
+        say(game, &format!("{} {text}", if path { "Going to:" } else { "Goal:" }));
+    }
+}
+
+/// `AxisCommand`: the goal is the nearest axis.
+fn cmd_axis(game: &mut Game<'_>, args: &[&str]) {
+    if let Err(e) = no_arguments(args) {
+        say(game, &e);
+        return;
+    }
+    if start_and_feet(game).is_none() {
+        return;
+    }
+    let goal = Goal::Axis;
+    let text = goal_to_string(&goal, censor(game));
+    if let Some(m) = state().as_mut() {
+        m.pathing.set_goal(goal);
+    }
+    say(game, &format!("Goal: {text}"));
+}
+
+/// `PickupCommand`: walk into the dropped items, all of them or only the ones named.
+fn cmd_pickup(game: &mut Game<'_>, args: &[&str]) {
+    if start_and_feet(game).is_none() {
+        return;
+    }
+    let mut items: Vec<String> = vec![];
+    for a in args {
+        let id = if a.contains(':') { a.to_lowercase() } else { format!("minecraft:{}", a.to_lowercase()) };
+        if game.items().get(&id).is_none() && game.items().get(id.trim_start_matches("minecraft:")).is_none() {
+            say(game, &format!("Not a valid item: {a}"));
+            return;
+        }
+        if !items.contains(&id) {
+            items.push(id);
+        }
+    }
+    if let Some(m) = state().as_mut() {
+        m.dim = game.dim.id();
+        m.reported_cancel = None;
+        m.target = None;
+        m.pathing.pickup(items.clone());
+    }
+    if items.is_empty() {
+        say(game, "Picking up all items");
+    } else {
+        say(game, "Picking up these items:");
+        for i in &items {
+            say(game, i);
+        }
+    }
+}
+
+/// `FindCommand`: the places of blocks the cache keeps track of, each a line that sets the goal there when clicked. Upstream prints them all; a long
+/// list would fill the chat, so the first 500 are printed and the rest counted (docs/deviations.md D47).
+fn cmd_find(game: &mut Game<'_>, args: &[&str]) {
+    let Some(feet) = start_and_feet(game) else {
+        return;
+    };
+    if args.is_empty() {
+        say(game, "Not enough arguments (expected at least 1)");
+        return;
+    }
+    let mut names: Vec<String> = vec![];
+    for (i, a) in args.iter().enumerate() {
+        let path = a.to_lowercase();
+        let path = path.strip_prefix("minecraft:").unwrap_or(&path).to_string();
+        if game.pack.assets.registry.default_state(&format!("minecraft:{path}")).is_none() {
+            say(game, &format!("Error at argument #{}: Expected BlockById", i + 1));
+            return;
+        }
+        names.push(path);
+    }
+    let found: Vec<Pos> = {
+        let host = cache_host();
+        let Some(active) = host.as_ref().and_then(|h| h.active.as_ref()) else {
+            drop(host);
+            say(game, "No positions known, are you sure the blocks are cached?");
+            return;
+        };
+        // `getLocationsOf(.., Integer.MAX_VALUE, x, z, 4)`: upstream's comment says it once searched around (x, your height)
+        names.iter().flat_map(|n| active.data.world.get_locations_of(n, i32::MAX, feet.x, feet.z, 4)).collect()
+    };
+    if found.is_empty() {
+        say(game, "No positions known, are you sure the blocks are cached?");
+        return;
+    }
+    const SHOWN: usize = 500;
+    for p in found.iter().take(SHOWN) {
+        let line = ChatLine { parts: vec![::baritone::engine::chat::Part { text: pos_string(*p), color: Some(::baritone::engine::chat::GRAY), hover: Some("Click to set goal to this position".to_string()), click: Some(Click::Run(format!("b goal {} {} {}", p.x, p.y, p.z))) }] };
+        say_line(game, &line);
+    }
+    if found.len() > SHOWN {
+        say(game, &format!("... and {} more", found.len() - SHOWN));
+    }
+}
+
+/// `RepackCommand`: the loaded chunks within 40 chunks of the player are queued for the cache again.
+fn cmd_repack(game: &mut Game<'_>, args: &[&str]) {
+    if let Err(e) = no_arguments(args) {
+        say(game, &e);
+        return;
+    }
+    if game.player.is_none() {
+        say(game, "Not in a world.");
+        return;
+    }
+    let n = repack_around(game, 40);
+    say(game, &format!("Queued {n} chunks for repacking"));
+}
+
+/// The radius form of `WorldScanner.repack` queues the loaded chunks of the `radius` rings around the player. Answers how many.
+fn repack_around(game: &Game<'_>, radius: i32) -> usize {
+    let Some(p) = game.player.as_ref() else {
+        return 0;
+    };
+    let (pcx, pcz) = ((p.position.x.floor() as i32) >> 4, (p.position.z.floor() as i32) >> 4);
+    let mut host = cache_host();
+    let Some(active) = host.as_mut().and_then(|h| h.active.as_mut()) else {
+        return 0;
+    };
+    let min_y = game.world.chunks.get(&(pcx, pcz)).map_or(0, |c| c.min_y());
+    let (limit, air) = (game.pack.assets.registry.len(), game.world.air.0 as usize);
+    let mut n = 0;
+    for key in ::baritone::engine::scan::get_chunk_range(pcx, pcz, radius) {
+        let Some(chunk) = game.world.chunks.get(&key) else { continue };
+        if chunk.min_y() != min_y {
+            continue;
+        }
+        let next = [(key.0 - 1, key.1), (key.0 + 1, key.1), (key.0, key.1 - 1), (key.0, key.1 + 1)].map(|k| game.world.chunks.get(&k).cloned());
+        active.data.queue_for_packing(PackJob { chunk_x: key.0, chunk_z: key.1, source: Box::new(GlueChunk { chunk: Arc::clone(chunk), min_y, air, limit, next }) });
+        n += 1;
+    }
+    n
+}
+
+/// `SaveAllCommand`: the cache of this world is written now.
+fn cmd_saveall(game: &mut Game<'_>, args: &[&str]) {
+    if let Err(e) = no_arguments(args) {
+        say(game, &e);
+        return;
+    }
+    let world = cache_host().as_ref().and_then(|h| h.active.as_ref()).map(|a| Arc::clone(&a.data.world));
+    match world {
+        Some(w) => {
+            let _ = w.save();
+            say(game, "Saved");
+        }
+        None => say(game, "Not in a world."),
+    }
+}
+
+/// `ReloadAllCommand`: what the cache holds in memory is dropped and read from the files again.
+fn cmd_reloadall(game: &mut Game<'_>, args: &[&str]) {
+    if let Err(e) = no_arguments(args) {
+        say(game, &e);
+        return;
+    }
+    let world = cache_host().as_ref().and_then(|h| h.active.as_ref()).map(|a| Arc::clone(&a.data.world));
+    match world {
+        Some(w) => {
+            w.reload_all_from_disk();
+            say(game, "Reloaded");
+        }
+        None => say(game, "Not in a world."),
+    }
+}
+
+/// `RenderCommand` ("fix glitched chunks"): Horizon's own F3+A, through a hook of the fork (`native_reload_chunks`).
+fn cmd_render(game: &mut Game<'_>, args: &[&str]) {
+    if let Err(e) = no_arguments(args) {
+        say(game, &e);
+        return;
+    }
+    // `levelRenderer.allChanged()`: every chunk is meshed again, as F3+A does
+    game.native_reload_chunks();
+    say(game, "Done");
+}
+
+/// `ClickCommand` opens a screen to pick a block with the mouse. Horizon has no such screen for a mod, so the pick is the crosshair's: the block you look at becomes
+/// the goal (`GoalBlock` on top of it, as a click on the screen's block does) and the path starts (docs/deviations.md D49).
+fn cmd_click(game: &mut Game<'_>, args: &[&str]) {
+    if let Err(e) = no_arguments(args) {
+        say(game, &e);
+        return;
+    }
+    if start_and_feet(game).is_none() {
+        return;
+    }
+    let Some(hit) = game.pick() else {
+        say(game, "Look at a block first: the click screen is the crosshair here.");
+        return;
+    };
+    let goal = Goal::Block { x: hit.pos[0], y: hit.pos[1] + 1, z: hit.pos[2] };
+    let text = goal_to_string(&goal, censor(game));
+    go_to_goal(game, goal);
+    say(game, &format!("Goal: {text}"));
+}
+
+/// `VersionCommand`: upstream reads the version from the jar's manifest and complains when it has none (a dev environment); the port has its own.
+fn cmd_version(game: &mut Game<'_>, args: &[&str]) {
+    if let Err(e) = no_arguments(args) {
+        say(game, &e);
+        return;
+    }
+    say(game, &format!("You are running baritone-rs v{VERSION}"));
+}
+
+/// `FarmCommand`: `farm [range] [waypoint]`.
+fn cmd_farm(game: &mut Game<'_>, args: &[&str]) {
+    let Some(feet) = start_and_feet(game) else {
+        return;
+    };
+    if args.len() > 2 {
+        say(game, "Too many arguments");
+        return;
+    }
+    let range = match args.first() {
+        None => 0,
+        Some(a) => match a.parse::<i32>() {
+            Ok(v) => v,
+            Err(_) => {
+                say(game, &format!("Not a valid integer: {a}"));
+                return;
+            }
+        },
+    };
+    let mut origin = feet;
+    if args.len() == 2 {
+        let found = with_waypoints(|c, _| for_waypoints(c, args[1])).unwrap_or_default();
+        match found.len() {
+            0 => {
+                say(game, "No waypoints found");
+                return;
+            }
+            1 => origin = found[0].pos,
+            _ => {
+                say(game, "Multiple waypoints were found");
+                return;
+            }
+        }
+    }
+    if let Some(m) = state().as_mut() {
+        m.dim = game.dim.id();
+        m.reported_cancel = None;
+        m.target = None;
+        m.pathing.farm(range, origin);
+    }
+    say(game, "Farming");
+}
+
+/// `/b elytra [reset | repack | supported]`: `ElytraCommand`.
+fn cmd_elytra(game: &mut Game<'_>, args: &[&str]) {
+    if args.len() == 1 && args[0] == "supported" {
+        say(game, "yes");
+        return;
+    }
+    let Some(_) = start_and_feet(game) else {
+        return;
+    };
+    let mut lines: Vec<String> = Vec::new();
+    {
+        let mut guard = state();
+        let Some(m) = guard.as_mut() else {
+            return;
+        };
+        let mut settings = m.exec.elytra.clone();
+        match args.first().copied() {
+            None => {
+                if !settings.terms_accepted {
+                    lines.extend(elytra_terms(&settings));
+                }
+                if settings.nether_seed == NEW_2B2T_SEED {
+                    m.elytra.predict_off = true;
+                } else {
+                    m.elytra.predict_off = false;
+                }
+                if m.elytra.predict_off {
+                    settings.predict_terrain = false;
+                }
+                let goal = m.pathing.goal().cloned();
+                let dest = match goal {
+                    None => {
+                        lines.push("No goal has been set".to_string());
+                        None
+                    }
+                    Some(Goal::Xz { x, z }) => Some(Pos::new(x, 64, z)),
+                    Some(Goal::Block { x, y, z }) => Some(Pos::new(x, y, z)),
+                    Some(_) => {
+                        lines.push("The goal must be a GoalXZ or GoalBlock".to_string());
+                        None
+                    }
+                };
+                if let Some(dest) = dest {
+                    let _ = m.pathing.stop();
+                    m.target = None;
+                    m.dim = game.dim.id();
+                    let now = wall_ms();
+                    match super::baritone_elytra::start(&mut m.elytra, game, &m.tables, &settings, dest, now) {
+                        Ok(()) => {}
+                        Err(e) => lines.push(e),
+                    }
+                    // the messages the start made (`Computing path...`) come with the next tick
+                }
+            }
+            Some("reset") => {
+                if !m.elytra.is_active() {
+                    lines.push("Reset state but still flying to same goal".to_string());
+                } else {
+                    let now = wall_ms();
+                    match super::baritone_elytra::reset(&mut m.elytra, game, &m.tables, &settings, now) {
+                        Ok(()) => lines.push("Reset state but still flying to same goal".to_string()),
+                        Err(e) => lines.push(e),
+                    }
+                }
+            }
+            Some("repack") => {
+                m.elytra.repack();
+                lines.push("Queued all loaded chunks for repacking".to_string());
+            }
+            Some(_) => lines.push("Invalid action".to_string()),
+        }
+    }
+    for line in lines {
+        say(game, &line);
+    }
+}
+
+const OLD_2B2T_SEED: i64 = -4100785268875389365;
+const NEW_2B2T_SEED: i64 = 146008555100680;
+
+/// `ElytraCommand.gatekeep`, without the hover and click parts.
+fn elytra_terms(s: &::baritone::engine::settings::ElytraSettings) -> Vec<String> {
+    let mut lines = vec![
+        "To disable this message, enable the setting elytraTermsAccepted".to_string(),
+        "Baritone Elytra is an experimental feature. It is intended for long distance travel in the Nether but will also work in the Overworld, using fireworks for vanilla boost. It will not work with any other mods (\"hacks\") for non-vanilla boost.".to_string(),
+        "If you want Baritone to attempt to take off from the ground for you, you can enable the elytraAutoJump setting (not advisable on laggy servers!).".to_string(),
+        "If you want Baritone to go slower, enable the elytraConserveFireworks setting and/or decrease the elytraFireworkSpeed setting.".to_string(),
+        "Baritone Elytra for use in the Nether wants to know the seed of the world you are in. If it doesn't have the correct seed, it will frequently backtrack. It uses the seed to generate terrain far beyond what you can see, since terrain obstacles in the Nether can be much larger than your render distance.".to_string(),
+    ];
+    if s.nether_seed == NEW_2B2T_SEED {
+        lines.push("Baritone doesn't know the seed of your world. Set it with: /b set elytraNetherSeed seedgoeshere".to_string());
+        lines.push("For the time being, elytraPredictTerrain is defaulting to false since the seed is unknown.".to_string());
+    } else if s.predict_terrain {
+        lines.push(format!("Baritone Elytra is predicting terrain assuming that {} is the correct seed. Change that with /b set elytraNetherSeed seedgoeshere, or disable it with /b set elytraPredictTerrain false", s.nether_seed));
+    } else {
+        lines.push("Baritone Elytra is not predicting terrain. If you don't know the seed, this is the correct thing to do. If you do know the seed, input it with /b set elytraNetherSeed seedgoeshere, and then enable it with /b set elytraPredictTerrain true".to_string());
+    }
+    let _ = OLD_2B2T_SEED;
+    lines
 }
 
 /// `/b explore [x z]`: `ExploreProcess`.
@@ -1958,11 +2589,206 @@ fn cmd_set(game: &mut Game<'_>, args: &[&str]) {
     }
 }
 
-fn cmd_stop(game: &mut Game<'_>) {
+fn cmd_stop(game: &mut Game<'_>, args: &[&str]) {
+    if let Err(e) = no_arguments(args) {
+        say(game, &e);
+        return;
+    }
     if let Some(m) = state().as_mut() {
+        // `ExecutionControlCommands`' cancel: it ends a pause too
+        m.pathing.set_paused(false);
         release(m, game.player.as_mut());
     }
     say(game, "ok canceled");
+}
+
+/// `ForceCancelCommand`: `cancelEverything` then `forceCancel`; a pause stays, as upstream's.
+fn cmd_force_cancel(game: &mut Game<'_>, args: &[&str]) {
+    if let Err(e) = no_arguments(args) {
+        say(game, &e);
+        return;
+    }
+    if let Some(m) = state().as_mut() {
+        release(m, game.player.as_mut());
+    }
+    say(game, "ok force canceled");
+}
+
+/// Sets the goal and starts the path, as `/b goto` does after it has its goal.
+fn go_to_goal(game: &Game<'_>, goal: Goal) {
+    if let Some(m) = state().as_mut() {
+        m.dim = game.dim.id();
+        m.reported_cancel = None;
+        m.target = Some(goal.clone());
+        m.pathing.goto(goal);
+    }
+}
+
+/// `ThisWayCommand` (`thisway`, `forward`): a `GoalXZ` ahead of the head, set without a path.
+fn cmd_thisway(game: &mut Game<'_>, args: &[&str]) {
+    if start_and_feet(game).is_none() {
+        return;
+    }
+    let Some((x, z)) = game.player.as_ref().map(|p| (p.position.x, p.position.z)) else {
+        return;
+    };
+    match thisway_command(args, x, z, game.yaw) {
+        Ok(goal) => {
+            let text = goal_to_string(&goal, censor(game));
+            if let Some(m) = state().as_mut() {
+                m.pathing.set_goal(goal);
+            }
+            say(game, &format!("Goal: {text}"));
+        }
+        Err(e) => say(game, &e),
+    }
+}
+
+/// `ComeCommand`: head for the camera's block. Horizon has no free camera for a mod, so that is the player's.
+fn cmd_come(game: &mut Game<'_>, args: &[&str]) {
+    if let Err(e) = no_arguments(args) {
+        say(game, &e);
+        return;
+    }
+    if start_and_feet(game).is_none() {
+        return;
+    }
+    let Some(p) = game.player.as_ref().map(|p| p.position) else {
+        return;
+    };
+    go_to_goal(game, Goal::Block { x: p.x.floor() as i32, y: p.y.floor() as i32, z: p.z.floor() as i32 });
+    say(game, "Coming");
+}
+
+/// `TunnelCommand`: mine straight ahead. The sized form clears a box with the builder, which is not ported.
+fn cmd_tunnel(game: &mut Game<'_>, args: &[&str]) {
+    let Some(feet) = start_and_feet(game) else {
+        return;
+    };
+    match tunnel_command(args, feet, game.yaw, game.world.top_y() - 1) {
+        Ok(TunnelAction::Straight(goal)) => {
+            let text = goal_to_string(&goal, censor(game));
+            go_to_goal(game, goal);
+            say(game, &format!("Goal: {text}"));
+        }
+        Ok(TunnelAction::Clear { corner1, corner2, line }) => {
+            say(game, &line);
+            if let Some(m) = state().as_mut() {
+                m.dim = game.dim.id();
+                m.reported_cancel = None;
+                let b = m.exec.build.clone();
+                m.pathing.clear_area(corner1, corner2, &b);
+            }
+        }
+        Ok(TunnelAction::BadSize) => say(game, TUNNEL_BAD_SIZE),
+        Err(e) => say(game, &e),
+    }
+}
+
+/// `InvertCommand`: run away from the goal, or turn the inverted goal back.
+fn cmd_invert(game: &mut Game<'_>, args: &[&str]) {
+    let current = state().as_ref().and_then(|m| m.pathing.goal().cloned());
+    match invert_command(args, current.as_ref()) {
+        Ok(goal) => {
+            if start_and_feet(game).is_none() {
+                return;
+            }
+            let text = goal_to_string(&goal, censor(game));
+            go_to_goal(game, goal);
+            say(game, &format!("Goal: {text}"));
+        }
+        Err(e) => say(game, &e),
+    }
+}
+
+/// `SurfaceCommand` (`surface`, `top`).
+fn cmd_surface(game: &mut Game<'_>, args: &[&str]) {
+    let Some(feet) = start_and_feet(game) else {
+        return;
+    };
+    let result = {
+        let guard = state();
+        let Some(m) = guard.as_ref() else {
+            return;
+        };
+        let world = &game.world;
+        let states = &m.tables.states;
+        let is_air = |x: i32, y: i32, z: i32| states.get(world.block(x, y, z).0 as usize).is_none_or(|s| s.air);
+        surface_command(args, feet, sea_level(&game.dim.id()), world.top_y() - world.bottom_y(), is_air)
+    };
+    match result {
+        Ok(action) => {
+            let text = action.message(censor(game));
+            if let SurfaceAction::Go(goal) = action {
+                go_to_goal(game, goal);
+            }
+            say(game, &text);
+        }
+        Err(e) => say(game, &e),
+    }
+}
+
+/// `BlacklistCommand`: the closest places of `goto <block>` are not tried again.
+fn cmd_blacklist(game: &mut Game<'_>, args: &[&str]) {
+    if let Err(e) = no_arguments(args) {
+        say(game, &e);
+        return;
+    }
+    let Some(feet) = start_and_feet(game) else {
+        return;
+    };
+    let outcome = match state().as_mut() {
+        Some(m) if m.pathing.get_to_block_process().is_active() => Some(m.pathing.blacklist_closest(feet)),
+        _ => None,
+    };
+    match outcome {
+        None => say(game, "GetToBlockProcess is not currently active"),
+        Some(true) => say(game, "Blacklisted closest instances"),
+        Some(false) => say(game, "No known locations, unable to blacklist"),
+    }
+}
+
+/// `pause` of `ExecutionControlCommands`.
+fn cmd_pause(game: &mut Game<'_>, args: &[&str]) {
+    if let Err(e) = no_arguments(args) {
+        say(game, &e);
+        return;
+    }
+    if start_and_feet(game).is_none() {
+        return;
+    }
+    let already = state().as_mut().is_none_or(|m| {
+        let was = m.pathing.is_paused();
+        m.pathing.set_paused(true);
+        was
+    });
+    say(game, if already { "Already paused" } else { "Paused" });
+}
+
+/// `resume` of `ExecutionControlCommands`.
+fn cmd_resume(game: &mut Game<'_>, args: &[&str]) {
+    if let Err(e) = no_arguments(args) {
+        say(game, &e);
+        return;
+    }
+    let was = state().as_mut().is_some_and(|m| {
+        // `!paused[0] && !getBuilderProcess().isPaused()` is "Not paused"; a resume lets go of both
+        let was = m.pathing.is_paused() || m.pathing.builder().is_paused();
+        m.pathing.builder().resume();
+        m.pathing.set_paused(false);
+        was
+    });
+    say(game, if was { "Resumed" } else { "Not paused" });
+}
+
+/// `paused` of `ExecutionControlCommands`.
+fn cmd_paused(game: &mut Game<'_>, args: &[&str]) {
+    if let Err(e) = no_arguments(args) {
+        say(game, &e);
+        return;
+    }
+    let paused = state().as_ref().is_some_and(|m| m.pathing.is_paused());
+    say(game, &format!("Baritone is {}paused", if paused { "" } else { "not " }));
 }
 
 // ---------------------------------------------------------------- completion
@@ -2050,3 +2876,128 @@ fn register_completion(game: &Game<'_>) {
     }
 }
 
+
+
+// ---------------------------------------------------------------- build and sel
+
+/// The folder `build` reads from: Horizonmatica's, beside the game's config folder.
+fn schematics_dir() -> Option<std::path::PathBuf> {
+    let config = Game::native_config_dir().ok()?;
+    let dir = config.parent().map_or_else(|| config.join("schematics"), |g| g.join("schematics"));
+    std::fs::create_dir_all(&dir).ok()?;
+    Some(dir)
+}
+
+/// `BuilderProcess.build(String,File,Vec3i)`: reads the file and starts the build.
+/// `BuildCommand`: `build <file> [x y z]`; the file is looked up in the schematics folder, `.schematic` (`schematicFallbackExtension`) when it has no extension.
+fn cmd_build(game: &mut Game<'_>, args: &[&str]) {
+    let Some(feet) = start_and_feet(game) else {
+        return;
+    };
+    let Some(name) = args.first() else {
+        say(game, "Not enough arguments (expected at least 1)");
+        return;
+    };
+    if args.len() > 4 {
+        say(game, "Too many arguments (expected at most 3)");
+        return;
+    }
+    let origin = match ::baritone::engine::schematic::selection::relative_block_pos(&args[1..], feet) {
+        Ok(p) => p,
+        Err(e) => {
+            say(game, &e);
+            return;
+        }
+    };
+    let Some(dir) = schematics_dir() else {
+        say(game, "Cannot open the schematics folder");
+        return;
+    };
+    let requested = std::path::Path::new(name);
+    let file0 = if requested.is_absolute() { requested.to_path_buf() } else { dir.join(requested) };
+    let mut file = file0.clone();
+    if file.extension().is_none() {
+        file = std::path::PathBuf::from(format!("{}.schematic", file.display()));
+    }
+    if !file.exists() {
+        if file0.exists() {
+            say(game, &format!("Cannot load {} because I do not know which schematic format that is. Please rename the file to include the correct file extension.", file.display()));
+        } else {
+            say(game, &format!("Cannot find {}", file.display()));
+        }
+        return;
+    }
+    let ext = file.extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_default();
+    if !::baritone::engine::schematic::format::EXTENSIONS.iter().any(|e| e.eq_ignore_ascii_case(&ext)) {
+        say(game, &format!("Unsupported schematic format. Reckognized file extensions are: {}", ::baritone::engine::schematic::format::EXTENSIONS.join(", ")));
+        return;
+    }
+    let bytes = match std::fs::read(&file) {
+        Ok(b) => b,
+        Err(e) => {
+            say(game, &format!("Couldn't load the schematic: {e}"));
+            return;
+        }
+    };
+    let file_name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let result = {
+        let mut guard = state();
+        let Some(m) = guard.as_mut() else {
+            return;
+        };
+        match ::baritone::engine::schematic::format::parse(&ext, &bytes, &m.index_arc) {
+            Ok(schem) => {
+                m.dim = game.dim.id();
+                m.reported_cancel = None;
+                let b = m.exec.build.clone();
+                // `applyMapArtAndSelection`
+                let mut schem = schem;
+                if b.map_art_mode {
+                    let index = Arc::clone(&m.index_arc);
+                    schem = Arc::new(::baritone::engine::schematic::MaskSchematic::map_art(schem, &|st| index.is_air(st)));
+                }
+                if b.build_only_selection {
+                    schem = Arc::new(::baritone::engine::schematic::MaskSchematic::selections(schem, (origin.x, origin.y, origin.z), &m.sel.selections));
+                }
+                m.pathing.build(&file_name, schem, (origin.x, origin.y, origin.z), &b);
+                Ok(())
+            }
+            Err(e) => Err(e),
+        }
+    };
+    match result {
+        Ok(()) => say(game, &format!("Successfully loaded schematic for building\nOrigin: {}, {}, {}", origin.x, origin.y, origin.z)),
+        Err(e) => say(game, &format!("Couldn't load the schematic. Either your schematic is corrupt or this is a bug. ({e})")),
+    }
+}
+
+/// `SelCommand`.
+fn cmd_sel(game: &mut Game<'_>, args: &[&str]) {
+    let Some(feet) = start_and_feet(game) else {
+        return;
+    };
+    let registry: &BlockRegistry = game.pack.assets.registry;
+    let (reg_len, air) = (registry.len(), game.world.air.0 as usize);
+    let read = |x: i32, y: i32, z: i32| known_state(game.world.block(x, y, z).0 as usize, reg_len, air);
+    let outcome = {
+        let mut guard = state();
+        let Some(m) = guard.as_mut() else {
+            return;
+        };
+        let index = Arc::clone(&m.index_arc);
+        let out = m.sel.execute(args, feet, &index, &read);
+        if let Some((name, schem, origin)) = &out.build {
+            m.dim = game.dim.id();
+            m.reported_cancel = None;
+            let b = m.exec.build.clone();
+            m.pathing.build(name, Arc::clone(schem), *origin, &b);
+        }
+        out
+    };
+    for line in &outcome.lines {
+        say(game, line);
+    }
+    if let Some(e) = outcome.error {
+        say(game, &e);
+    }
+}

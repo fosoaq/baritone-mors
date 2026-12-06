@@ -35,7 +35,74 @@ pub fn calc_look_direction_from_rotation(r: Rotation) -> Vec3 {
 
 /// Whether a ray stops at a block of this state (the engine's stand-in for a non-empty outline shape, with fluids ignored).
 pub fn blocks_ray(s: &crate::blocks::State) -> bool {
-    !s.air && !s.liquid_block && (s.shape_full || !s.pathfindable)
+    !s.air && !s.liquid_block && (s.shape_full || !s.pathfindable || thin_outline(&s.name))
+}
+
+/// Blocks that can be walked through but have an outline the crosshair meets: the crops the farm process aims at. They count as whole cubes here, like
+/// every other shape (docs/deviations.md D46).
+fn thin_outline(name: &str) -> bool {
+    thin_height(name).is_some()
+}
+
+/// The height of the box such a crop is taken to fill, as grown as it gets: a ray over it misses (the eye of a player standing in a crop is above it).
+fn thin_height(name: &str) -> Option<f64> {
+    Some(match name {
+        "wheat" => 0.875,
+        "carrots" | "potatoes" | "beetroots" => 0.5,
+        "nether_wart" => 0.8125,
+        "cocoa" => 0.75,
+        "sugar_cane" | "bamboo" | "sweet_berry_bush" => 1.0,
+        _ => return None,
+    })
+}
+
+/// Where the segment meets the box of a cell that is `height` high: the time (0 to 1) and the face it enters by, or `None` when it passes by. A start
+/// inside the box is a hit at time 0.
+fn clip_box(s: [f64; 3], dir: [f64; 3], cell: [i32; 3], height: f64) -> Option<(f64, Direction)> {
+    let lo = [f64::from(cell[0]), f64::from(cell[1]), f64::from(cell[2])];
+    let hi = [lo[0] + 1.0, lo[1] + height, lo[2] + 1.0];
+    let (mut t0, mut t1) = (0.0_f64, 1.0_f64);
+    let mut face = None;
+    for a in 0..3 {
+        if dir[a] == 0.0 {
+            if s[a] < lo[a] || s[a] > hi[a] {
+                return None;
+            }
+            continue;
+        }
+        let (mut near, mut far) = ((lo[a] - s[a]) / dir[a], (hi[a] - s[a]) / dir[a]);
+        if near > far {
+            std::mem::swap(&mut near, &mut far);
+        }
+        if near > t0 {
+            t0 = near;
+            face = Some(match (a, dir[a] > 0.0) {
+                (0, true) => Direction::West,
+                (0, false) => Direction::East,
+                (1, true) => Direction::Down,
+                (1, false) => Direction::Up,
+                (_, true) => Direction::North,
+                (_, false) => Direction::South,
+            });
+        }
+        t1 = t1.min(far);
+        if t0 > t1 {
+            return None;
+        }
+    }
+    // a start inside the box has no entering face: the one the ray leaves by turned round, as for a whole cube
+    let face = face.unwrap_or_else(|| {
+        let a = (0..3).max_by(|&i, &j| dir[i].abs().total_cmp(&dir[j].abs())).unwrap_or(1);
+        match (a, dir[a] > 0.0) {
+            (0, true) => Direction::West,
+            (0, false) => Direction::East,
+            (1, true) => Direction::Down,
+            (1, false) => Direction::Up,
+            (_, true) => Direction::North,
+            (_, false) => Direction::South,
+        }
+    });
+    Some((t0, face))
 }
 
 /// Upstream's `RayTraceUtils.rayTraceTowards`: the first block the ray from `start` along `rotation` meets within `reach`. The caller gives the
@@ -75,7 +142,11 @@ fn clip<W: WorldView>(ctx: &Ctx<'_, W>, start: Vec3, end: Vec3) -> Option<BlockH
     }
     let state_at = |c: [i32; 3]| ctx.get(c[0], c[1], c[2]);
     let hit_at = |c: [i32; 3], t: f64, face: Direction| BlockHit { pos: Pos::new(c[0], c[1], c[2]), face, point: Vec3::new(s[0] + dir[0] * t, s[1] + dir[1] * t, s[2] + dir[2] * t) };
-    if blocks_ray(state_at(cell).s) {
+    if let Some(h) = thin_height(&state_at(cell).s.name) {
+        if let Some((t, face)) = clip_box(s, dir, cell, h) {
+            return Some(hit_at(cell, t, face));
+        }
+    } else if blocks_ray(state_at(cell).s) {
         // the start is inside a block: the hit is at the start, on the face the ray leaves by turned round
         let a = (0..3).max_by(|&i, &j| dir[i].abs().total_cmp(&dir[j].abs())).unwrap_or(1);
         let face = match (a, dir[a] > 0.0) {
@@ -103,7 +174,11 @@ fn clip<W: WorldView>(ctx: &Ctx<'_, W>, start: Vec3, end: Vec3) -> Option<BlockH
         }
         cell[axis] += step[axis];
         t_max[axis] += t_delta[axis];
-        if blocks_ray(state_at(cell).s) {
+        if let Some(h) = thin_height(&state_at(cell).s.name) {
+            if let Some((t, face)) = clip_box(s, dir, cell, h) {
+                return Some(hit_at(cell, t, face));
+            }
+        } else if blocks_ray(state_at(cell).s) {
             // stepping towards +x enters the block through its west face
             let face = match (axis, step[axis] > 0) {
                 (0, true) => Direction::West,
@@ -122,6 +197,21 @@ fn clip<W: WorldView>(ctx: &Ctx<'_, W>, start: Vec3, end: Vec3) -> Option<BlockH
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_crop_is_hit_from_the_side_and_from_above_but_not_over_its_top() {
+        // the box of a cell at (0,0,0) that is 0.5 high
+        let from_above = clip_box([0.5, 2.0, 0.5], [0.0, -2.0, 0.0], [0, 0, 0], 0.5);
+        assert_eq!(from_above.map(|h| h.1), Some(Direction::Up));
+        assert!((from_above.unwrap().0 - 0.75).abs() < 1e-9);
+        let side = clip_box([-1.0, 0.25, 0.5], [3.0, 0.0, 0.0], [0, 0, 0], 0.5);
+        assert_eq!(side.map(|h| h.1), Some(Direction::West));
+        // a ray from an eye in the cell, aimed at the ground next to it, passes over the box
+        assert!(clip_box([0.5, 1.6, 0.5], [1.0, -0.4, 0.0], [0, 0, 0], 0.5).is_none());
+        // a start inside the box is a hit at once
+        assert_eq!(clip_box([0.5, 0.2, 0.5], [1.0, 0.0, 0.0], [0, 0, 0], 0.5).map(|h| h.0), Some(0.0));
+    }
+
     use crate::testing::{Fixture, TestWorld, STONE};
 
     fn world() -> TestWorld {

@@ -660,6 +660,55 @@ What the mod feeds the engine (`mod/runtime.rs`), where it differs from upstream
 - **U21. A `GoalComposite` of N goals costs N for every search node** (`isInGoal` and `heuristic` ask each goal). `follow entities` with `followTargetMaxDistance 0` in a world with hundreds of mobs multiplies the search time by that number. Upstream's shape, kept; changing the heuristic would change which paths are found.
   The default `followTargetMaxDistance 45` bounds the count in practice. Read and reasoned, not measured in the game.
 
+### D44. The small commands (R3)
+
+`thisway` (`forward`), `come`, `tunnel`, `invert`, `surface` (`top`), `blacklist`, `forcecancel`, `pause` (`p`, `paws`), `resume`, `paused`, and `c` for `cancel`.
+
+1. **`surface` takes the sea level from the dimension**: 63 in the Overworld and in a dimension that is not named, 32 in the Nether, 0 in the End (`command::sea_level`). Upstream asks the level, which got it from the server's login packet; Horizon does not give it to a mod. A datapack that moves the sea level is not followed.
+2. **`come` heads for the player's block.** Upstream heads for the camera entity (`viewerPos`), for clients with a free camera. Horizon gives a mod no camera but the player, so Baritone alone goes to the player's own block. Mors' Freecam fills the gap: while it flies, Mors sends `/b come` on as `/b goto x y z` with the camera's block (`come_to_camera` in Mors' `core/command.rs`).
+3. **`tunnel <height> <width> <depth>` clears the box with the builder** (D45), as upstream; `tunnel` alone mines straight ahead.
+4. **`thisway` and `tunnel` read the yaw of the camera**, not `getYHeadRot`. Same value in the game, except for the one tick in which `freeLook` is turning the head.
+5. **`pause` is a process in the manager** (`ProcId::Pause`), as upstream's anonymous one: active while paused, one priority above the rest, temporary, so nothing behind it loses control and the keys are let go each tick. `resume` also resumes the builder upstream; the port has none. `cancel` ends a pause; `forcecancel` does not (both as upstream's). `stop` is `cancel`; see D13 for why it forces.
+6. **`find` and `gc` are not ported.** `find` writes clickable positions to the chat (the glue has no click events yet); `gc` calls the JVM.
+
+### D45. The builder (R4)
+
+`BuilderProcess` (`process/build.rs`), the schematic classes and masks (`schematic/`), the goals `GoalBreak`, `GoalAdjacent`, `GoalPlace`, `JankyGoalComposite` (variants of `Goal`), and `clearArea` behind `tunnel <h> <w> <d>`. Checked on the fixture (`sim.rs`: a clear area, a fill from the hotbar) and in the game on the dev client (a 3x3x6 tunnel into a block of stone, the rest of the block left).
+
+1. **What upstream asks the game about a block it is about to place is a model.** `Block.getStateForPlacement` is `state_for_placement`: the block's default state with `facing` (opposite the player's horizontal look, or the nearest of six for blocks that take up and down), `axis` (from the face clicked), `half` and slab `type` (top below a block or on the upper half of a side), and the 16-step `rotation`. It does not know torches (wall or standing), stair corner `shape`, doors, beds, or anything decided by neighbours. A schematic that needs such a state is placed with the model's guess, and the builder tries it again if the server disagrees. `canSurvive` is not asked. `placementPlausible` asks only whether the player's own box (0.6 by 1.8) is in the cell: other entities do not block a placement here.
+2. **A block item is the block with the same name.** `BlockItem.getBlock` is not asked; items such as buckets or `redstone` (dust) that do not share their block's name place nothing.
+3. **`ORIENTATION_PROPS` goes by property name** (`axis`, `facing`, `half`, `shape`, `north`, `east`, `south`, `west`, `up`, `open`), not by property object. `buildIgnoreDirection` therefore also ignores `half` of a door and of tall plants.
+4. **Shapes are whole cubes.** The aim for placing looks at the faces of the block to place against as full cubes (D25).
+5. **No `allowInventory`.** The builder reads and places from the hotbar; the step that moves a stack from the main inventory to the hotbar (D24) is not there, and `approxPlaceable(36)` sees only the hotbar.
+6. **The search's cost overrides are a trait.** `BuilderCalculationContext` is `Bcc`, which implements `CostHooks` (`costOfPlacingAt` with a y, `breakCostMultiplierAt`, and `patch_config` for the two constructor lines `jumpPenalty += 10` and `backtrackCostFavoringCoefficient = 1`). The hooks travel with the search job and are also the executor's context while the builder is active, as `secretInternalGetCalculationContext` gives the executor the builder's context upstream. `cost_of_placing_at` gained the y of the block, which the default ignores.
+7. **`schematicOrientation*`, `buildSchematicMirror/Rotation`, `buildSubstitutes`, `buildSkipBlocks` exist as `BuildSettings`**; the glue does not map them to `/b set` yet.
+8. **Done since:** file formats (`.schematic`, `.schem`, `.litematic`), selections, `build`, `sel`. **Not there yet:** map art (`MapArtSchematic`, `BuilderProcess.applyMapArtAndSelection`).
+9. **Mask and schematic rows are `redesign`, not cited method by method**; the unit tests in `schematic/tests.rs` check what they do.
+
+### D46. The farm process (R4)
+
+`FarmProcess` (`process/farm.rs`); the setting names are `FarmSettings`.
+
+1. **The scan runs on a thread** (as `mine`, D37): `scanChunkRadius(.., farmMaxScanSize, 10, 10)` is a `ScanJob` of kind `Farm`. The process pauses until the first answer; later scans start on the `mineGoalUpdateInterval` and only one is out at a time. The answer is a few seconds old on a big scan, so the live state of each block is read again every tick.
+2. **A dropped item is not asked whether it is on the ground** (`entity.onGround()`): the glue lists only the item and its block.
+3. **A beetroot always takes the bone meal** (`isBonemealSuccess` is 3 in 4 upstream): the process tries again.
+4. **Crops are boxes of their full-grown height for the aim** (`raytrace::thin_height`): wheat, carrots, potatoes, beetroots, nether wart, cocoa, sugar cane, bamboo and sweet berries can be walked through but have an outline the crosshair meets; the box is the whole cell wide and as high as the crop gets (the age is not asked). Without it the farm could not aim at what it breaks or bone-meals; as a whole cube it would block the aim from the cell the player stands in.
+5. **Bone meal and seeds are read from the hotbar** (no `allowInventory`, D45.5).
+6. **A job that fails does not select its item** (upstream's `throwaway(true, ..)` selects before the aim is checked): the process picks the slot only for the job it does, so two jobs that cannot be done do not swap the hand every tick and keep the click from ever coming.
+7. **`farm <range> <waypoint>` answers "No waypoints found"** until waypoints are ported.
+
+### D47. Waypoints and the small commands (R4)
+
+`waypoints`/`wp` (`waypoints.rs`, with `chat.rs` for the lines), `find`, `repack`, `saveall`, `reloadall`, `render`, `click`, `axis`, `pickup`, `version`.
+
+1. **Clickable chat** goes through `Game.ui.chat.add` with a `Text` that has a click and a hover (`part_text`, `say_line`), as the mod's other lines go through `native_chat`. A click runs `/b ...` (`ClickEvent::RunCommand`), which the mod's own command hook answers. Upstream's `FORCE_COMMAND_PREFIX` is not needed.
+2. **The files are upstream's** (`<dimension folder>/waypoints/<tag>.mp4`, the magic number, `writeUTF`), so a folder of upstream's reads. The date in a line is UTC (Java prints the zone of the machine).
+3. **The bed waypoint (`WaypointBehavior.onBlockInteract`) is made from the use button**: Horizon has no event for a block the player used, so the glue sees the use button go down with the crosshair on a bed (`on_block_interact`); `doBedWaypoints` is a setting again. The death waypoint is: it is saved on the first tick the player is seen dead, and the line clicks to `wp goto death`. `doBedWaypoints` is not a setting.
+4. **What `deleted` holds** (for `restore`) lasts until the dimension or the world changes (upstream keeps it per `WorldData`, for the process).
+5. **`find` prints at most 500 places** and counts the rest; upstream prints them all.
+6. **`render` and `click` work in a reduced way (see D49).** `render` rebuilds every chunk through a fork hook; `click` goes to the block under the crosshair, there is no mouse screen. `proc` and `gc` are not ported (they print Java classes and run the Java collector); `litematica` and `schematica` need those mods' loaded schematic (the Horizonmatica glue, not this port).
+7. **Settings**: the farm and build settings are in `/b set` now (`replantCrops`, `replantNetherWart`, `farmMaxScanSize`, `farmWaitForGrowth`, `buildInLayers`, `layerOrder`, `layerHeight`, `startAtLayer`, `skipFailedLayers`, `buildRepeatCount`, `buildRepeatSneaky`, `breakFromAbove`, `goalBreakFromAbove`, `okIfWater`, `incorrectSize`, the two penalty multipliers, `schematicOrientationX/Y/Z`, `builderTickScanRadius`, `distanceTrim`, `buildIgnoreBlocks`, `buildSkipBlocks`, `okIfAir`, `buildIgnoreExisting`, `buildIgnoreDirection`, `doDeathWaypoints`). The settings that are maps or vectors upstream (`buildSubstitutes`, `buildValidSubstitutes`, `buildRepeat`, `buildIgnoreProperties`, `buildSchematicMirror`, `buildSchematicRotation`) keep their defaults.
+
 ## Where upstream's two branches disagree
 
 Measured with `tools/cost-compare --port 26.3` on every movement family, the goals, the position predicates and the whole
@@ -725,6 +774,33 @@ Not tested:
   confirmed, so a difference that neither the diff reading nor the worlds showed would be missed. The `26.3` run has no
   mutation run behind it.
 - Other values of `jumpPenalty` than the three the configurations use (2, 5 and 0.25).
+
+### D48. Elytra (R5)
+
+Ported from upstream's `ElytraProcess`, `ElytraBehavior` and `process/elytra/*` (the Java port of nether-pathfinder), including the nether terrain generator. Where it differs:
+
+1. **The angles are solved on the game thread, in the tick.** Upstream also solves one tick ahead on a second thread. The solver is fast enough per tick, and the one-tick lag is gone.
+2. **The path search generates the missing neighbour chunks one after the other**, not in parallel.
+3. **No region files.** `BaritoneRegion` and `elytraUseCache` are not ported: the chunks come from the game (packed on the game thread, `mod/src/game/elytra.rs`) and, in the nether, from the generator.
+4. **No locks, no events.** The game gives no block-change event; a changed chunk is a new `Arc` (copy on write), so the glue packs again each chunk whose `Arc` is not the one it packed (up to 24 a tick, the nearest first). `/b elytra repack` forgets all of them.
+5. **An elytra is swapped by a right click on it in the hotbar** (a slot select and `use_item`, with a 20 tick pause), not by window clicks. Both put it on the chest.
+6. **`elytraAutoJump` is ported** (D49): the walk to a ledge is a process of the path manager (`process/walk_off.rs`) with `WalkOffCalculationContext` as `CostHooks`. Without the setting, the flight starts when the player is already falling or in the air: `START_FLYING` presses jump when the vertical speed is below -0.377.
+7. **The line of sight in the world** (`Level.clip`) is the walk over the blocks the segment crosses with the raytracer's wall test (`blocks_ray`), not Minecraft's collision shapes.
+8. **The firework is used with the right button.** If the crosshair is on a block, the game uses the item on that block, as a click would.
+9. **`disconnectOnArrival`** leaves the world through a hook of the fork (`native_leave_world`): the same as the pause menu's Disconnect, at the end of the frame.
+10. **Not drawn:** the `elytraRender*` settings (the path and the simulation lines).
+11. **2b2t is not detected** (no server address at hand): `/b elytra` assumes the seed is unknown when `elytraNetherSeed` is still the default, and then turns terrain prediction off for the flight, as upstream does off 2b2t.
+- **Changes chosen paths:** no (the walking pathfinder is not touched).
+- **Decided by:** the owner: elytra is wanted, the generator may be ported.
+
+### D49. The walk of `elytraAutoJump`, `render` and `click`
+
+- **Status:** active. Engine: `process/walk_off.rs`, `ProcId::WalkOff` and `PathingCommandType::SetGoalAndPause` in `process/pathing.rs`, `CostHooks::{allow_fall_into_lava, min_fall_height, place_bucket_cost}` read by `movement/descend.rs`, the states `LocateJump`, `Pause` and `GetToJump` of `process/elytra.rs`. Glue: the elytra block of the tick in `mod/src/game/runtime.rs` runs the path manager with the walk in control while the flight asks for it.
+- **Ours, the same as upstream:** `LOCATE_JUMP` searches a path to `GoalYLevel(31)` with `WalkOffCalculationContext` (nothing placed or broken, falls of 8 or more, into lava too, no limit on the height) and stands still; the first fall of that path gives the midpoint the elytra search starts from; `GET_TO_JUMP` walks the path, and in the fall with a vertical speed below -0.377 the segment is cancelled and jump is pressed.
+- **Differs:** upstream gives the manager a `CalculationContext` object; here the same rules are the hooks of the context. `PAUSE` is a manager mode of its own (`WalkMode::Pause`), because a tick with no process answering would cancel the path.
+- **`render`** is F3+A (`native_reload_chunks`, a hook of the fork). **`click`**: Horizon gives a mod no screen with a mouse pointer over the world, so the pick is the crosshair's: the block you look at becomes the goal (on top of it) and the path starts. No drag selection.
+- **`renderCachedChunks`:** not ported. On a server, Horizon draws the far terrain from the chunks it kept itself (`server_terrain.rs`), beyond the view distance; Baritone's cache is not drawn, and `cachedChunksOpacity` has no effect.
+- **Changes chosen paths:** no (the settings are off by default; with `elytraAutoJump` on, the walk is a path of its own).
 
 ### D41. The persistent chunk cache (R2)
 

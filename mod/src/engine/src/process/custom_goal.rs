@@ -16,6 +16,8 @@ pub enum PathingCommandType {
     RevalidateGoalAndPath,
     /// Set the goal and path to it, starting a search when none runs.
     SetGoalAndPath,
+    /// Set the goal, start the search as `SetGoalAndPath` does, and pause the path (the walk of `elytraAutoJump` finds a path first and walks it later).
+    SetGoalAndPause,
     /// The process has nothing to say: the next one is asked. Nothing sends it yet; it is part of the manager's rules.
     Defer,
 }

@@ -44,7 +44,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 DEFAULT_LEDGER = os.path.join(REPO, "docs", "port-ledger.tsv")
 DEFAULT_REV = "1b8e87c"
-RUST_ROOTS = ["mod/engine/src"]
+RUST_ROOTS = ["mod/src/engine/src", "mod/src/game"]
 COLUMNS = ["class", "method", "status", "commit", "hash", "covered_by", "note"]
 STATUSES = ("port", "redesign", "drop", "later", "missing")
 
@@ -52,6 +52,30 @@ API = "src/api/java/baritone/api/"
 MAIN = "src/main/java/baritone/"
 # A path ending in "/" is a directory, searched recursively for .java files.
 SCOPE = [
+    API + "schematic/",
+    MAIN + "utils/schematic/",
+    MAIN + "process/BuilderProcess.java",
+    MAIN + "process/ElytraProcess.java",
+    MAIN + "process/elytra/NetherPathfinderContext.java",
+    MAIN + "process/elytra/ElytraBehavior.java",
+    MAIN + "process/elytra/PathCalculationException.java",
+    MAIN + "process/elytra/BlockStateOctreeInterface.java",
+    MAIN + "process/elytra/NetherPath.java",
+    MAIN + "process/elytra/UnpackedSegment.java",
+    MAIN + "process/elytra/IElytraPathFinder.java",
+    MAIN + "process/elytra/BuildLimitPathFinder.java",
+    MAIN + "process/elytra/pathfinder/Size.java",
+    MAIN + "process/elytra/pathfinder/NoiseGeneratorOctaves.java",
+    MAIN + "process/elytra/pathfinder/Raytracer.java",
+    MAIN + "process/elytra/pathfinder/PathSegment.java",
+    MAIN + "process/elytra/pathfinder/NoiseGeneratorImproved.java",
+    MAIN + "process/elytra/pathfinder/ChunkGeneratorHell.java",
+    MAIN + "process/elytra/pathfinder/NetherPathfinder.java",
+    MAIN + "process/elytra/pathfinder/NodePos.java",
+    MAIN + "process/elytra/pathfinder/PathFinder.java",
+    MAIN + "process/elytra/pathfinder/Chunk.java",
+    MAIN + "process/elytra/pathfinder/BaritoneRegion.java",
+    MAIN + "command/defaults/ElytraCommand.java",
     API + "pathing/movement/ActionCosts.java",
     MAIN + "pathing/movement/Movement.java",
     MAIN + "pathing/movement/MovementHelper.java",
@@ -89,11 +113,24 @@ SCOPE = [
     API + "command/datatypes/RelativeGoalXZ.java",
     API + "command/datatypes/RelativeGoalYLevel.java",
     MAIN + "command/defaults/GotoCommand.java",
+    MAIN + "command/defaults/ThisWayCommand.java",
+    MAIN + "command/defaults/ComeCommand.java",
+    MAIN + "command/defaults/TunnelCommand.java",
+    MAIN + "command/defaults/InvertCommand.java",
+    MAIN + "command/defaults/SurfaceCommand.java",
+    MAIN + "command/defaults/BlacklistCommand.java",
+    MAIN + "command/defaults/ForceCancelCommand.java",
+    MAIN + "command/defaults/ExecutionControlCommands.java",
     MAIN + "process/CustomGoalProcess.java",
     MAIN + "process/MineProcess.java",
     MAIN + "process/GetToBlockProcess.java",
     MAIN + "process/FollowProcess.java",
     MAIN + "process/ExploreProcess.java",
+    MAIN + "process/FarmProcess.java",
+    API + "cache/Waypoint.java",
+    API + "cache/IWaypoint.java",
+    MAIN + "cache/WaypointCollection.java",
+    MAIN + "behavior/WaypointBehavior.java",
     MAIN + "cache/CachedChunk.java",
     MAIN + "cache/CachedRegion.java",
     MAIN + "cache/CachedWorld.java",
