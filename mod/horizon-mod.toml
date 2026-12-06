@@ -1,7 +1,7 @@
 id = "baritone"
 name = "Baritone"
-version = "0.3.0"
-description = "Baritone for Horizon: a pathfinder that walks, mines, follows, explores, builds, farms and flies an elytra. /b goto, mine, follow, explore, build, farm, elytra, stop; /b help lists them."
+version = "0.3.1"
+description = "Baritone for Horizon: a pathfinder that walks, mines, follows, explores, builds, farms and flies an elytra. /b help lists the commands."
 authors = ["fosoaq"]
 license = "LGPL-3.0-or-later"
 homepage = "https://github.com/fosoaq/baritone-mors"
