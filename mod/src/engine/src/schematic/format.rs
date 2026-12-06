@@ -147,6 +147,7 @@ fn litematica(nbt: &Tag, index: &BlockIndex) -> Result<CompositeSchematic, Strin
     let min = |axis: &str| regions.iter().map(|r| min_of_subregion(r, axis)).min().unwrap_or(i32::MAX);
     let (mx, my, mz) = (min("x"), min("y"), min("z"));
     let mut out = CompositeSchematic::new(0, 0, 0);
+    let mut total_cells: i64 = 0;
     for sub in regions {
         let palette: Vec<usize> = match sub.get("BlockStatePalette") {
             Some(Tag::List(l)) => l
@@ -167,10 +168,20 @@ fn litematica(nbt: &Tag, index: &BlockIndex) -> Result<CompositeSchematic, Strin
             _ => &[],
         };
         let size = sub.get("Size").ok_or("A litematic region has no Size")?;
-        let (sx, sy, sz) = (size.int("x").abs(), size.int("y").abs(), size.int("z").abs());
+        // a region's Size may be negative (the region grows the other way): its absolute value, without overflowing on i32::MIN
+        let (sx, sy, sz) = (size.int("x").unsigned_abs(), size.int("y").unsigned_abs(), size.int("z").unsigned_abs());
+        let (sx, sy, sz) = (i32::try_from(sx).unwrap_or(i32::MAX), i32::try_from(sy).unwrap_or(i32::MAX), i32::try_from(sz).unwrap_or(i32::MAX));
         check_size(sx, sy, sz)?;
-        let mut states = Vec::with_capacity((sx * sy * sz) as usize);
-        for i in 0..(i64::from(sx) * i64::from(sy) * i64::from(sz)) as u64 {
+        let cells = i64::from(sx) * i64::from(sy) * i64::from(sz);
+        total_cells += cells;
+        if total_cells > 50_000_000 {
+            return Err("The regions of this litematic are too big to build.".to_string());
+        }
+        if (longs.len() as i64).saturating_mul(64) < cells * bits as i64 {
+            return Err("A litematic region has less block data than its Size needs".to_string());
+        }
+        let mut states = Vec::with_capacity(cells as usize);
+        for i in 0..cells as u64 {
             let v = bit_at(longs, bits, i);
             states.push(*palette.get(v).ok_or("A litematic region names a block the palette does not have")?);
         }

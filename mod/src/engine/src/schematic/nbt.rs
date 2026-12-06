@@ -111,6 +111,11 @@ impl Reader<'_> {
             9 => {
                 let item = self.u8()?;
                 let n = self.len()?;
+                // every element takes at least a byte (a list of ends takes none, and is empty in practice): a longer list than the bytes left is a lie
+                // that would make a few bytes cost a large allocation
+                if n > self.b.len().saturating_sub(self.at) {
+                    return Err("an NBT list is longer than the data".to_string());
+                }
                 let mut v = Vec::new();
                 for _ in 0..n {
                     v.push(self.payload(item, depth + 1)?);
