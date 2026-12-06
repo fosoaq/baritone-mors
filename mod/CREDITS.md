@@ -8,6 +8,12 @@ this repository.
 [Baritone](https://github.com/cabaletta/baritone) was started by Leijurv in August 2018. By commit count on
 the `26.3` branch, its largest contributors are Leijurv and Brady, followed by ZacSharp and wagyourtail.
 
+## awake-devel
+
+[awake-devel](https://github.com/awake-devel) wrote [baritone-rs](https://github.com/awake-devel/baritone-rs), the Rust
+port this repository is forked from: the engine, the way of checking it against upstream, and the first releases. This
+fork builds on that work and keeps its history.
+
 ## rfresh2
 
 rfresh2 maintains a [fork of Baritone](https://github.com/rfresh2/baritone), contributes upstream, and wrote
@@ -73,7 +79,7 @@ Each ported file keeps upstream's notice and states where it came from and that 
 
 ## Elytra pathfinder
 
-Elytra flight in this port will come from the Java pathfinder in upstream's `1.21.4` branch
+Elytra flight in this port comes from the Java pathfinder in upstream's `1.21.4` branch
 (`src/main/java/baritone/process/elytra/pathfinder/`), added by
 [pull request 5117](https://github.com/cabaletta/baritone/pull/5117) and merged as commit
 `3d3da10b0cb0fb71a80ffb2fe673fac6927924d2`.
@@ -88,6 +94,7 @@ licensed on the same terms as the rest of Baritone. That is an assumption, not a
 authors of nether-pathfinder: no license file was found in that repository on 2026-11-05. Its native code is not
 used here. If you hold rights in nether-pathfinder and object, please open an issue.
 
-**Excluded files.** `ChunkGeneratorHell` and `NoiseGeneratorImproved` describe themselves as coming from
-Minecraft, and `NoiseGeneratorOctaves` belongs with them. The assumption above does not cover them, and they will
-not be ported.
+**The terrain generator.** `ChunkGeneratorHell`, `NoiseGeneratorImproved` and `NoiseGeneratorOctaves` describe themselves
+as coming from Minecraft. On 2026-12-06 the owner decided to port them anyway: they are plain arithmetic over a seed, and
+this port is Rust code of its own, not a copy of Java. The Rust version (`elytra/hell.rs`, `noise.rs`, `random.rs`) is checked
+against the native library's hashes of 625 chunks. If you hold rights in the Minecraft generator and object, please open an issue.

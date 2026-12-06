@@ -32,6 +32,8 @@ PRIVATE = [
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){1,8}")
 EMAIL_OK = ("noreply.github.com", "example.com", "example.org", "noreply@anthropic.com")  # no-reply addresses only
 GOLDEN_NAME = re.compile(r"golden|generated|\.dump$", re.I)
+# Data that is larger than the limit on purpose: the ledger, and the numbers the elytra tests compare against.
+BIG_OK = {"docs/port-ledger.tsv", "mod/src/engine/tests/data/rays.bin"}
 ENV_DENY = "BARITONE_RS_DENYLIST"
 
 
@@ -60,7 +62,7 @@ def check_name_and_size(path, size):
         out.append(f"{path}: looks like golden or generated data (by name)")
     if ext == ".java" and not path.startswith("tools/"):
         out.append(f"{path}: Java source outside tools/")
-    if size > MAX_BYTES and not is_license:
+    if size > MAX_BYTES and not is_license and path not in BIG_OK:
         out.append(f"{path}: {size} bytes is over the {MAX_BYTES} byte limit")
     return out
 

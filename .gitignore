@@ -5,3 +5,4 @@
 __pycache__/
 /tools/facts-compare/target/
 /tools/bench/target/
+/mod/dist/
