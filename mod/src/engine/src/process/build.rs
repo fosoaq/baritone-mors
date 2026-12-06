@@ -421,6 +421,15 @@ impl Default for BuilderProcess {
     }
 }
 
+/// How much shorter than the player's block reach `toBreakNearPlayer` asks for a rotation (docs/deviations.md D50). A block whose ray meets it
+/// within a hair of the reach is accepted from one view and refused from the next (a hundredth of a degree moves the hit across the limit), so
+/// the builder aimed at one block, then at another, every tick, never held a view long enough to dig, and, answering each tick with a pause,
+/// never walked closer. With a margin the choice no longer depends on the view.
+const BREAK_REACH_MARGIN: f64 = 0.25;
+
+/// `/b trace` in the mod: one line per builder tick (the lines start with `\u{1}`; the glue sends them to the log, not to the chat).
+pub static TRACE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 impl BuilderProcess {
     pub fn new() -> BuilderProcess {
         BuilderProcess {
@@ -580,7 +589,7 @@ impl BuilderProcess {
         self.messages.push(s.into());
     }
 
-    /// `BuilderProcess.toBreakNearPlayer`: this function.
+    /// `BuilderProcess.toBreakNearPlayer`: this function. The ray is asked for `reach - BREAK_REACH_MARGIN` (docs/deviations.md D50).
     /// `BuilderProcess.toBreakNearPlayer`.
     fn to_break_near_player<W: WorldView>(&self, env: &Env<'_, W>, bcc: &Bcc, b: &BuildSettings) -> Option<(Pos, Rotation)> {
         let center = env.p.feet();
@@ -599,7 +608,7 @@ impl BuilderProcess {
                     let name = bcc.rules.index.block_of(curr).unwrap_or("");
                     if !bcc.rules.air(curr) && name != "water" && name != "lava" && !bcc.rules.valid(curr, Some(desired), false) {
                         let pos = Pos::new(x, y, z);
-                        if let Some(rot) = reachable(env, pos, env.game.reach, false) {
+                        if let Some(rot) = reachable(env, pos, (env.game.reach - BREAK_REACH_MARGIN).max(0.0), false) {
                             return Some((pos, rot));
                         }
                     }
@@ -970,7 +979,14 @@ impl BuilderProcess {
         }
         self.hooks = Some(Arc::clone(&bcc));
 
-        if let Some((pos, rot)) = self.to_break_near_player(env, &bcc, &b) {
+        let to_break = self.to_break_near_player(env, &bcc, &b);
+        if TRACE.load(std::sync::atomic::Ordering::Relaxed) {
+            self.messages.push(format!(
+                "\u{1}builder safe={} ground={} to_break={:?} cur_rot=({:.2},{:.2}) look={:?} calc_failed={} incorrect={} paused={} pos=({:.2},{:.2},{:.2})",
+                safe_to_cancel, env.p.on_ground, to_break.map(|(p, r)| ((p.x, p.y, p.z), (r.yaw, r.pitch))), env.p.rotations().yaw, env.p.rotations().pitch, env.p.looking_at.map(|h| (h.pos.x, h.pos.y, h.pos.z)), calc_failed, self.incorrect.as_ref().map_or(0, |s| s.len()), self.paused, env.p.x, env.p.y, env.p.z
+            ));
+        }
+        if let Some((pos, rot)) = to_break {
             if safe_to_cancel && env.p.on_ground {
                 // we'd like to pause to break this block; only change look direction if it's safe
                 controls.look = Some(rot);
@@ -985,6 +1001,9 @@ impl BuilderProcess {
                 }
                 if is_looking_at(env.p, pos) || env.p.rotations().is_really_close_to(rot) {
                     controls.keys.click_left = true;
+                }
+                if TRACE.load(std::sync::atomic::Ordering::Relaxed) {
+                    self.messages.push(format!("\u{1}builder click_left={} target={:?}", controls.keys.click_left, (pos.x, pos.y, pos.z)));
                 }
                 return Some(PathingCommand { goal: None, kind: PathingCommandType::CancelAndSetGoal });
             }
@@ -1013,6 +1032,9 @@ impl BuilderProcess {
                 self.assemble(env, &bcc, &all, true)
             }
         };
+        if TRACE.load(std::sync::atomic::Ordering::Relaxed) {
+            self.messages.push(format!("\u{1}builder goal={:?}", goal.as_ref().map(|g| format!("{g:?}").chars().take(160).collect::<String>())));
+        }
         let Some(goal) = goal else {
             let height = self.real_schematic.as_ref().map_or(0, |s| s.height_y());
             if b.skip_failed_layers && b.build_in_layers && self.layer * b.layer_height < height {

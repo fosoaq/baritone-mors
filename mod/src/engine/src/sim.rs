@@ -2379,6 +2379,37 @@ mod build_tests {
         assert!(!r.pathing.is_active());
     }
 
+    /// Docs/deviations.md D50: a block that the ray meets only just inside the reach is not dug from where the player stands. On a server
+    /// that gives a reach of 5.5 the builder took such blocks one view after another, turned to each, never dug and never walked closer.
+    #[test]
+    fn the_builder_digs_only_what_it_meets_well_inside_the_reach() {
+        let mut worst: f64 = 0.0;
+        for (x, z) in [(6, 8), (6, 7), (5, 9), (7, 6), (7, 5), (5, 8)] {
+            let mut w = TestWorld::flat(30, 12);
+            w.set(x, 1, z, STONE);
+            let mut r = rig(w, (2, 1, 5));
+            let settings = r.exec.build.clone();
+            r.pathing.clear_area(Pos::new(x, 1, z), Pos::new(x, 1, z), &settings);
+            let mut measured = false;
+            for _ in 0..400 {
+                r.tick();
+                if let (Some((p, _)), false) = (r.dig, measured) {
+                    measured = true;
+                    // the first tick of the dig: how far from the eye the crosshair meets the block
+                    let eye = (r.p.x, r.p.y + r.p.eye_height(), r.p.z);
+                    let hit = r.p.looking_at(&r.world).filter(|h| h.pos == p).expect("the crosshair is on the block that is dug");
+                    worst = worst.max(((hit.point.x - eye.0).powi(2) + (hit.point.y - eye.1).powi(2) + (hit.point.z - eye.2).powi(2)).sqrt());
+                }
+                if !r.pathing.builder().is_active() {
+                    break;
+                }
+            }
+            assert_eq!(r.world.state_id(x, 1, z), crate::testing::AIR as usize, "({x},{z}) was not dug; messages {:?} feet {:?}", r.messages, r.p.feet());
+        }
+        assert!(worst > 3.0, "the test never dug from far away (worst {worst})");
+        assert!(worst <= 4.5 - 0.25 + 1e-6, "a dig began with the block {worst} away, inside the margin of the reach (4.5)");
+    }
+
     #[test]
     fn a_build_of_air_that_is_already_air_is_done_at_once() {
         let mut r = rig(TestWorld::flat(16, 8), (2, 1, 2));

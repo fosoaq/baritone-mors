@@ -802,6 +802,49 @@ Ported from upstream's `ElytraProcess`, `ElytraBehavior` and `process/elytra/*` 
 - **`renderCachedChunks`:** not ported. On a server, Horizon draws the far terrain from the chunks it kept itself (`server_terrain.rs`), beyond the view distance; Baritone's cache is not drawn, and `cachedChunksOpacity` has no effect.
 - **Changes chosen paths:** no (the settings are off by default; with `elytraAutoJump` on, the walk is a path of its own).
 
+### D50. The builder asks for a rotation a quarter of a block short of the reach
+
+- **Status:** active. Engine: `BREAK_REACH_MARGIN` in `process/build.rs`, read by `BuilderProcess.to_break_near_player`; test `the_builder_digs_only_what_it_meets_well_inside_the_reach` (`sim.rs`).
+- **Upstream:** `toBreakNearPlayer` asks `RotationUtils.reachable` with the whole `getBlockReachDistance()`.
+- **Ours:** it asks with that reach minus 0.25 (never below 0). The other users of `reachable` (movements, placing) keep the whole reach.
+- **Why:** seen on the HorizonSMP test server (2026-12-06), where the client's block reach is 5.5. `/b sel cleararea` on a hill stood still for tens of seconds. The log of every builder tick (reach 5.5, 586 ticks) showed it: 516 ticks chose a block whose
+  nearest point was 5.3 or more away, and the choice changed every tick (A, B, A, B), because `reachable` takes the aim after the mouse step (`peek_rotation` from the current view) and for a block whose ray meets it a hair inside the
+  reach, a hundredth of a degree of view decides between "reachable" and "not". Each tick the builder turned to the block it had just chosen and did not click (the crosshair was not on it yet or not any more), and because the branch ends the tick
+  with `CancelAndSetGoal` it never reached the code that walks closer. No message: nothing failed. Blocks 4.5 or less away never showed it.
+- **Changes what the game does:** a block is dug from a quarter of a block nearer than upstream digs it; when none is that near, the builder walks first, as it does for a block out of reach.
+- **Changes chosen paths:** no.
+- **Decided by:** the task to find the cause of the stall of `/b sel cleararea` (owner's report, 2026-12-06).
+
+### D51. A ray ends on a plant (grass, a flower, a bush, a sapling)
+
+- **Status:** active. Engine: `plant_outline` in `raytrace.rs`, read by `blocks_ray`; tests `a_ray_ends_on_a_plant_in_front_of_the_block_it_aims_at` and `a_ray_aimed_at_a_plant_core_ends_on_it_and_the_offset_stays_within_a_quarter`.
+- **Upstream:** `RayTraceUtils.rayTraceTowards` asks `Level.clip` for the first outline shape, and a plant has one (a tuft of grass, a flower), though nothing collides with it. D25 and D46 say the engine has no shapes and takes a block
+  for a whole cube or for nothing; before this entry a plant was nothing, and the crops of D46 were the one kind of plant that had an outline.
+- **Ours:** the plants listed in `plant_outline` (grass and ferns, dead bush, bush, dry grass, the flowers, mushrooms, saplings, roots) stop a ray at a core box 0.3 wide and 0.5 high, centred on the cell's middle shifted by the
+  column's jitter (`plant_offset`, `Mth.getSeed(x,0,z)`, at most 0.25 along x and z). Every real plant box contains the core, so the engine ends a ray on a plant only where the game does. `reachable_center` aims a plant at the
+  middle of its core (`plant_aim`). Not modelled: the vertical drop of grass and ferns (up to 0.2), which the 0.25 aim height tolerates, and the wider real boxes, so a ray that grazes a plant is judged free.
+- **Why:** seen on the HorizonSMP test server (2026-12-06), where the client's block reach is 5.5. `/b sel cleararea` on a hill stood still for tens of seconds. The log of every builder tick (reach 5.5, 586 ticks) showed it: 516 ticks chose a block whose
+  nearest point was 5.3 or more away, and the choice changed every tick (A, B, A, B), because `reachable` takes the aim after the mouse step (`peek_rotation` from the current view) and for a block whose ray meets it a hair inside the
+  reach, a hundredth of a degree of view decides between "reachable" and "not". Each tick the builder turned to the block it had just chosen and did not click (the crosshair was not on it yet or not any more), and because the branch ends the tick
+  with `CancelAndSetGoal` it never reached the code that walks closer. No message: nothing failed. Blocks 4.5 or less away never showed it.
+- **Changes what the game does:** a block is dug from a quarter of a block nearer than upstream digs it; when none is that near, the builder walks first, as it does for a block out of reach.
+- **Changes chosen paths:** no.
+- **Decided by:** the task to find the cause of the stall of `/b sel cleararea` (owner's report, 2026-12-06).
+
+### D51. A ray ends on a plant (grass, a flower, a bush, a sapling)
+
+- **Status:** active. Engine: `plant_outline` in `raytrace.rs`, read by `blocks_ray`; test `a_ray_ends_on_a_plant_in_front_of_the_block_it_aims_at`.
+- **Upstream:** `RayTraceUtils.rayTraceTowards` asks `Level.clip` for the first outline shape, and a plant has one (a tuft of grass, a flower), though nothing collides with it. D25 and D46 say the engine has no shapes and takes a block
+  for a whole cube or for nothing; before this entry a plant was nothing, and the crops of D46 were the one kind of plant that had an outline.
+- **Ours:** the plants listed in `plant_outline` (grass and ferns, dead bush, bush, dry grass, the flowers, mushrooms, saplings, roots) stop a ray, as a whole cube. The real box is smaller, so a ray that passes beside the plant is
+  judged blocked.
+- **Why:** seen on the HorizonSMP test server (2026-12-06). `reachable` found the stone behind a tuft of grass reachable (the engine's ray went through the grass), the game's crosshair was on the grass, `isLookingAt(stone)` was false, and
+  the view could not come nearer to the aim than the mouse step lets it (`isReallyCloseTo` needs 0.01 degrees), so the builder neither clicked nor walked, with no message. The builder log showed `to_break` = the stone at
+  (-19364, 77, 20730), the crosshair on (-19364, 78, 20730) (short grass), `click_left=false`, 907 ticks in a row.
+- **Changes what the game does:** `reachable` (the builder, gates, `mine` and the farm all use it) refuses a block behind a plant, so a plant in the way is broken first when the build wants it gone, or the block is aimed at from elsewhere.
+- **Changes chosen paths:** no.
+- **Decided by:** the task to find the cause of the stall of `/b sel cleararea` (owner's report, 2026-12-06).
+
 ### D41. The persistent chunk cache (R2)
 
 - **Status:** active. Engine: `mod/engine/src/cache/` (`chunk.rs` packs, `region.rs` is the file, `world.rs` the regions, `worker.rs` the threads, `view.rs` the fallback under the world view, `gzip.rs`), the settings in `set.rs`, the mine and

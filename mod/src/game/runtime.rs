@@ -348,6 +348,8 @@ fn with_waypoints<R>(f: impl FnOnce(&mut WaypointCollection, &mut Vec<Waypoint>)
 }
 
 static WAS_DEAD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The "Stopped: ..." line was said for the stretch of ticks that has no player (or is dead, or in another dimension): said once, not every tick.
+static STOP_SAID: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// `WaypointBehavior.onPlayerDeath`: a `death` waypoint where the player died, with a line to click to go back. The bed waypoint of `onBlockInteract` is `on_block_interact`.
 fn on_player_death(game: &mut Game<'_>, tables: &Tables) {
@@ -981,12 +983,13 @@ fn tick_path(game: &mut Game<'_>) {
             release(m, game.player.as_mut());
         }
         m.dim = dim;
-        if was_busy {
+        if was_busy && !STOP_SAID.swap(true, std::sync::atomic::Ordering::Relaxed) {
             drop(guard);
             say(game, &format!("Stopped: {why}."));
         }
         return;
     }
+    STOP_SAID.store(false, std::sync::atomic::Ordering::Relaxed);
     let sprint_jump_facts = if m.exec.sprint_jumping { sprint_facts(game) } else { None };
     let Some(food) = game.player.as_ref().map(|p| p.health.food.food) else {
         return;
@@ -1232,6 +1235,10 @@ fn tick_path(game: &mut Game<'_>) {
     publish_draw(m, view.y);
     drop(guard);
     for line in lines {
+        if let Some(d) = line.strip_prefix('\u{1}') {
+            log::info!("{PREFIX} {d}");
+            continue;
+        }
         say(game, &line);
     }
 }
@@ -1790,7 +1797,8 @@ pub(super) fn on_command(game: &mut Game<'_>, command: &str, ran: &mut bool) {
         Some("paused") => cmd_paused(game, rest),
         Some("trace") => {
             let on = !TRACE.fetch_xor(true, std::sync::atomic::Ordering::Relaxed);
-            say(game, if on { "Trace on: one line per tick in the game log while a path runs. /b trace again to stop." } else { "Trace off." });
+            ::baritone::engine::process::build::TRACE.store(on, std::sync::atomic::Ordering::Relaxed);
+            say(game, if on { "Trace on: one line per tick in the game log while a path runs, and one per builder tick. /b trace again to stop." } else { "Trace off." });
         }
         None | Some("help") => {
             for line in help_lines() {

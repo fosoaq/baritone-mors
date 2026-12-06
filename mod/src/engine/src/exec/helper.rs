@@ -55,7 +55,9 @@ pub fn reachable_offset<W: WorldView>(env: &Env<'_, W>, pos: Pos, offset_pos: Ve
 /// `RotationUtils.reachableCenter(IPlayerContext,BlockPos,double,boolean)`: `reachableOffset` at the middle of the block. Upstream takes
 /// the middle of the block's collision shape (`VecUtils.calculateBlockCenter`); there are no shapes here (docs/deviations.md D25).
 pub fn reachable_center<W: WorldView>(env: &Env<'_, W>, pos: Pos, reach: f64, would_sneak: bool) -> Option<Rotation> {
-    reachable_offset(env, pos, block_pos_center(pos), reach, would_sneak)
+    // a plant is aimed at where its outline is, not at the middle of its cell (docs/deviations.md D51)
+    let center = crate::raytrace::plant_aim(&env.get(pos).name, pos).unwrap_or_else(|| block_pos_center(pos));
+    reachable_offset(env, pos, center, reach, would_sneak)
 }
 
 /// `RotationUtils.reachable(IPlayerContext,BlockPos,double,boolean)`: a rotation that looks at the block and reaches it. Keeps the view if
