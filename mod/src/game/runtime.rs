@@ -920,15 +920,21 @@ pub(super) fn on_level_gone(window: bool, why: &str) {
 
 // ---------------------------------------------------------------- the tick
 
+fn mod_enabled() -> bool {
+    mod_api::__private::mod_index("baritone").is_none_or(mod_api::__private::mod_index_on)
+}
+
 pub(super) fn on_tick(game: &mut Game<'_>) {
     if !game.native_window() {
         return;
     }
     // The player's tick is over (`tick_remote` runs this right after it): the player's view comes back before anything reads it.
     end_silent_look(game);
-    register_completion(game);
-    refresh_completion_players(game);
-    cache_tick(game);
+    if mod_enabled() {
+        register_completion(game);
+        refresh_completion_players(game);
+        cache_tick(game);
+    }
     let began = std::time::Instant::now();
     tick_path(game);
     PATH_TICK_US.store(began.elapsed().as_micros() as u64, std::sync::atomic::Ordering::Relaxed);
@@ -971,7 +977,7 @@ fn tick_path(game: &mut Game<'_>) {
         Some("the player died")
     } else if dim != m.dim {
         Some("the dimension changed")
-    } else if !true {
+    } else if !mod_enabled() {
         Some("the mod was turned off")
     } else {
         None
@@ -1675,7 +1681,7 @@ const COLOR_GOAL: u32 = 0xFF30_FF60;
 /// geometry (`native_render_level_stage`, AfterLevel).
 pub(super) fn on_stage(stage: mod_api::RenderLevelStage, draw: &mut horizon_client::world_geometry::WorldGeometry) {
     use mod_api::{WorldDepth, WorldLine, WorldQuad};
-    if stage != mod_api::RenderLevelStage::AfterLevel {
+    if stage != mod_api::RenderLevelStage::AfterLevel || !mod_enabled() {
         return;
     }
     let d = draw_state();
@@ -1753,8 +1759,8 @@ pub(super) fn on_command(game: &mut Game<'_>, command: &str, ran: &mut bool) {
     }
     // Claimed also when the mod is off, so that the command is not sent to the server as chat.
     *ran = true;
-    if !true {
-        say(game, "baritone-rs is turned off in the mod settings.");
+    if !mod_enabled() {
+        say(game, "Baritone is turned off in the launcher.");
         return;
     }
     let args: Vec<&str> = words.collect();

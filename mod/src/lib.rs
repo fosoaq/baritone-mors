@@ -8,7 +8,7 @@ pub use baritone_engine as engine;
 pub const ID: &str = "baritone";
 
 /// The mod's version; keep it equal to `version` in horizon-mod.toml.
-pub const VERSION: &str = "0.2.0";
+pub const VERSION: &str = "0.3.3";
 
 #[derive(Default)]
 struct Mod;
