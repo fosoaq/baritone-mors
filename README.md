@@ -64,6 +64,18 @@ A newer Horizon may need the pin and the hooks updated first.
 Layout of `mod/`: `src/engine` (Baritone's rules, free of the game, tested on its own), `src/game` (the glue compiled into
 the game), `src/mixins` (the hooks), `horizon-mod.toml`.
 
+## Releasing
+
+Raise `version` in `mod/horizon-mod.toml`, commit, then tag and push:
+
+```sh
+git tag -a vX.Y.Z -m "What changed, in a line or two"
+git push origin vX.Y.Z
+```
+
+The workflow **Release** runs the tests, packs the `.hmod` (`tools/pack_hmod.py`) and attaches it to a GitHub release;
+the tag's message becomes the release notes. Mors builds Baritone in from its submodule pin, so a fix reaches players with the next Mors release.
+
 ## Upstream
 
 The rules come from [`cabaletta/baritone`](https://github.com/cabaletta/baritone):

@@ -1,0 +1,30 @@
+name: CI
+
+# On every push and pull request: the tests, and the .hmod packs.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Tests (the engine and the tools)
+        run: |
+          cargo test --locked -p baritone-engine
+          python3 tools/check_public_tree.py || [ $? = 3 ]
+      - name: Pack the .hmod
+        run: python3 tools/pack_hmod.py mod dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hmod
+          path: dist/*.hmod
+          retention-days: 7

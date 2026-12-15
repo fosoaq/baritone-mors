@@ -1,0 +1,49 @@
+name: Release
+
+# A tag vX.Y.Z publishes Baritone X.Y.Z: the tests run, the .hmod is packed and attached to a GitHub release.
+# The tag must equal the version in mod/horizon-mod.toml. Release notes: the tag's own message when it is
+# an annotated tag (git tag -a vX.Y.Z -m "..."), else GitHub's list of changes. Mors' Discover picks the release
+# up by itself (fosoaq/mors, workflow "Mods feed").
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The tag matches the manifest
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' mod/horizon-mod.toml | head -1)
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::tag $GITHUB_REF_NAME, but horizon-mod.toml says $version"; exit 1; }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Tests (the engine and the tools)
+        run: |
+          cargo test --locked -p baritone-engine
+          python3 tools/check_public_tree.py || [ $? = 3 ]
+      - name: Pack the .hmod
+        id: pack
+        run: |
+          file=$(python3 tools/pack_hmod.py mod dist | tail -1)
+          (cd dist && sha256sum "$(basename "$file")" > "$(basename "$file").sha256")
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          notes=$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME")
+          if [ "$(git cat-file -t "$GITHUB_REF_NAME")" = tag ] && [ -n "$notes" ]; then
+            printf '%s\n' "$notes" > notes.md
+            gh release create "$GITHUB_REF_NAME" --title "Baritone $version" --notes-file notes.md dist/*
+          else
+            gh release create "$GITHUB_REF_NAME" --title "Baritone $version" --generate-notes dist/*
+          fi
