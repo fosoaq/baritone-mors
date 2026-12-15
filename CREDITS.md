@@ -95,6 +95,6 @@ authors of nether-pathfinder: no license file was found in that repository on 20
 used here. If you hold rights in nether-pathfinder and object, please open an issue.
 
 **The terrain generator.** `ChunkGeneratorHell`, `NoiseGeneratorImproved` and `NoiseGeneratorOctaves` describe themselves
-as coming from Minecraft. On 2026-12-06 the owner decided to port them anyway: they are plain arithmetic over a seed, and
+as coming from Minecraft. On 2026-12-06 they were ported anyway: they are plain arithmetic over a seed, and
 this port is Rust code of its own, not a copy of Java. The Rust version (`elytra/hell.rs`, `noise.rs`, `random.rs`) is checked
 against the native library's hashes of 625 chunks. If you hold rights in the Minecraft generator and object, please open an issue.

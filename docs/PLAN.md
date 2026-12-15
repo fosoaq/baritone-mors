@@ -25,7 +25,7 @@ which are written down nowhere else.
 **In scope:** walking, sprinting, breaking and placing along a computed path, on a pinned Horizon revision, with the chat
 open or closed. `goto`, `goal`, `path`, `stop` and a basic set of settings, plus the path drawn in the world.
 
-**Next:** R2 is done (`mine`, `follow`, the persistent cache D41, `explore` D42, the review fixes D43), once the owner's gate passes. After it: builder, farm and elytra are done too (D48, D49); what is left is the `later` rows of the ledger and the in-game checks.
+**Next:** R2 is done (`mine`, `follow`, the persistent cache D41, `explore` D42, the review fixes D43), once the gate passes. After it: builder, farm and elytra are done too (D48, D49); what is left is the `later` rows of the ledger and the in-game checks.
 
 **Later:** nothing planned; elytra is done (D48).
 
@@ -134,7 +134,7 @@ Measured in the game on 2026-11-06 at `66f3981`, in a single-player world, by `t
 
 - **The hook runs with a screen open.** `hook_calls` is 1 per tick in all 1,649 rows, with the chat or the inventory open, and the game's own movement is 0 there (the idle controls do not move at all).
 - **Sprint holds with a screen open, and `keys.sprint` is not needed.** In `sprint.rs`, `keys.sprint` only starts a sprint; the sprint is a flag on the player, and it stops by itself when forward is released, on a real collision, or when it becomes impossible (food, water). With the hook giving forward every tick, one `set_sprinting(true)` kept the flag and the speed modifier for all 60 ticks, in the chat and in the inventory, the same as setting it every tick. Releasing forward ended it on the next tick, with the screen still open. Sprint-jumping works and is not a rubber band: the one-tick burst at take-off (about 12 blocks/s) comes from the game's own jump boost.
-- **The integrated server accepts it.** After each trial the server's position of the player (`data get entity @p Pos`, run as the owner) was exactly one tick of movement behind the client's, in every trial, with a screen open or not (0.216 blocks at walking speed, 0.281 at sprinting speed, 0.065 sneaking), and the client never jumped back: the speed between two ticks after the first ticks changes by at most 0.07 blocks/s, except in the jump trials, where it is the jump itself. The log has no warning. This is the integrated server only; a remote server's anticheat is a different test (S5).
+- **The integrated server accepts it.** After each trial the server's position of the player (`data get entity @p Pos`, run with operator rights) was exactly one tick of movement behind the client's, in every trial, with a screen open or not (0.216 blocks at walking speed, 0.281 at sprinting speed, 0.065 sneaking), and the client never jumped back: the speed between two ticks after the first ticks changes by at most 0.07 blocks/s, except in the jump trials, where it is the jump itself. The log has no warning. This is the integrated server only; a remote server's anticheat is a different test (S5).
 - **Order inside a tick.** The hook runs inside `tick_remote_level`, before the player moves; `native_tick` runs after it. So a `set_sprinting(true)` from `native_tick` takes effect on the next tick's movement, and the first driven tick walks. The executor should set sprint on the tick before it wants it.
 - **Real keys during a screen (from the code).** `held(k)` is `playing && keys.contains(k)`, and `playing` needs `Screen::Playing`, so a key the player holds while the chat or the inventory is open reaches the hook as zero. The key is still recorded (`keys.press`), and `capture(true)` calls `restore_held_keys` when the screen closes, so a key still held counts again from the next tick (if the window has focus; `capture(true)` returns early without it). Opening the chat clears `game.keys`. With no screen open, the hook gets the player's real keys in its arguments first, so the executor can decide there whether to keep them, combine them or override them. Nothing in the hook tells which case it is, so the glue needs `game.screen` for that.
 - **Other screens.** Only the chat and the inventory were run. `Screen::Inventory` was set directly, like the E key does in survival, but not with the key. A container opened by the server, the pause screen or a dialog were not run; the pause screen stops the game in single player anyway, and a dialog (`dialog_open()`) also clears `playing`, so by the code they behave like the inventory, which is not a measurement.
@@ -259,7 +259,7 @@ measure, not changed here. The search worker took 0.2 to 4 ms for a short path a
 1. **Scope of the first release:** as listed above.
 2. **Command syntax:** slash commands first (`/b goto ...`), because `native_command` only sees those. Upstream's `#goto`
    would need another hook, not studied yet, and can come later if one exists.
-3. **Inputs while a path runs:** keep upstream's behaviour when a player presses keys. The owner expects it to be somewhat
+3. **Inputs while a path runs:** keep upstream's behaviour when a player presses keys. It is expected to be somewhat
    buggy, so it needs checking in upstream's code and will take work.
 
    *Read in S4 (`InputOverrideHandler`, `PlayerMovementInput` and `PathingBehavior` at 1b8e87c; not played):*

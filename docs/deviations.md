@@ -28,7 +28,6 @@ Fields: upstream, ours, why, changes chosen paths, decided by, expectation in th
 - **Ours:** store and look up with the same Y.
 - **Why:** the lookup is wrong. Special blocks (chests, spawners, and so on) come back as their plain pathing type.
 - **Changes chosen paths:** yes.
-- **Decided by:** the owner.
 - **Comparison:** none. `cache::chunk::tests::d1_a_special_block_comes_back_at_its_own_height` fails on upstream's key.
 
 ### D2. The bottom layer caution never applies
@@ -40,7 +39,6 @@ Fields: upstream, ours, why, changes chosen paths, decided by, expectation in th
 - **Ours:** compare the world Y.
 - **Why:** the check was meant to discourage breaking blocks near the bottom, where bedrock may be.
 - **Changes chosen paths:** yes, near the bottom layers.
-- **Decided by:** the owner.
 - **Comparison:** none. `cache::chunk::tests::d2_the_bottom_layers_are_cautious` fails on upstream's comparison.
 
 ### D3. Inverted flow test for water at chunk edges
@@ -56,7 +54,6 @@ Fields: upstream, ours, why, changes chosen paths, decided by, expectation in th
   cells; this is a reading of that rule, not a copy. It does not model the cancelling of two opposite flows. The block fact `blocks_fluid_flow` is compared with Java for every block state (`tools/facts-compare`); the rule itself is not.
 - **Why:** water at the edge of a chunk should be treated like water elsewhere.
 - **Changes chosen paths:** yes, around water at chunk edges.
-- **Decided by:** the owner.
 - **Comparison:** none. `cache::chunk::tests::d3_water_at_the_chunk_edge_is_not_inverted` fails on upstream's test.
 
 ### D4. Keep region files that fail to load
@@ -220,7 +217,7 @@ Fields: upstream, ours, why, changes chosen paths, decided by, expectation in th
 - **Tested:** the engine's unit tests (door and gate, open and closed) and, in the game, L3 `b11_door` and `b12_gate` (chat closed and open: a corridor whose only exit is a closed oak door or fence gate; arrived,
   and only the door's own cells changed state). Not run in the game: iron doors, doors that open towards the player, trapdoors, hinge right, other wood types.
 - **Changes chosen paths:** no.
-- **Decided by:** the owner (the fix after v0.1.0). Before, the default was off and a closed door on the only route ended the movement and looped.
+- **Decided by:** the fix after v0.1.0. Before, the default was off and a closed door on the only route ended the movement and looped.
 
 ### D16. Branches that swim, jump a gap or mine from inside a block fail by name
 
@@ -233,7 +230,7 @@ Fields: upstream, ours, why, changes chosen paths, decided by, expectation in th
   presses the left button, whatever the movement is doing, and the movement goes on (`MoveFailure::InsideWall` is gone). It aims nothing of its own, as upstream.
 - **Why:** these are outside the first release (docs/PLAN.md).
 - **Changes chosen paths:** no.
-- **Decided by:** the owner (the S4 cut, and the task for the breaking and placing step).
+- **Decided by:** the S4 cut, and the task for the breaking and placing step.
 
 ### D17. The aim
 
@@ -381,7 +378,7 @@ Fields: upstream, ours, why, changes chosen paths, decided by, expectation in th
   in the hotbar is `Unreachable` too. The incidental left clicks (the traverse's "something is in the way", the pillar's block at the feet) need `allowBreak` and are not pressed while the crosshair is on a block that
   must never be broken (`blocksToDisallowBreaking`, ice, an infested block; `may_click_left`, review finding R4). When the crosshair is on nothing or on another block they are pressed as upstream.
   The pick-up of the water after a bucket fall is not placing and is done whenever an empty bucket is in the hotbar, as upstream.
-- **Why:** the owner's task: the executor never attacks or places when the settings forbid it. Unit tests pin each guard (`exec/break_place_tests.rs`); a fixed-seed test in `sim.rs` over random worlds with edits pins that the right button is never pressed with `allowPlace` off (it fails if the guard is removed). The same test did not fail with the break guard removed, because the cost check cancels first in those worlds, so the break guard rests on its unit test.
+- **Why:** the task: the executor never attacks or places when the settings forbid it. Unit tests pin each guard (`exec/break_place_tests.rs`); a fixed-seed test in `sim.rs` over random worlds with edits pins that the right button is never pressed with `allowPlace` off (it fails if the guard is removed). The same test did not fail with the break guard removed, because the cost check cancels first in those worlds, so the break guard rests on its unit test.
 - **Changes chosen paths:** no. It changes what a running path does in the few ticks in which upstream would have broken a block that the settings forbid.
 - **Decided by:** the task for this step.
 
@@ -451,7 +448,7 @@ Fields: upstream, ours, why, changes chosen paths, decided by, expectation in th
 - **Status:** active, in `search/astar.rs` (the height check), `config.rs` (`SearchSettings::walk_on_build_limit`) and `set.rs`.
 - **Upstream:** the search drops any node whose feet are above `maxY`, so nothing moves from the top layer (U15).
 - **Ours:** a new setting, `allowWalkOnBuildLimit`, lets the feet be at `maxY + 1` and no higher. The mod's settings default it to
-  **true** (owner's choice, 2026-11-07, for 6b6t's spawn floor at y 319); `SearchSettings::default()` keeps it false, so the Java
+  **true** (chosen 2026-11-07, for 6b6t's spawn floor at y 319); `SearchSettings::default()` keeps it false, so the Java
   comparisons (L2) still run upstream's search. Test: `walking_on_the_top_layer_needs_the_build_limit_setting`.
 - **Changes chosen paths:** yes, but only for a player or a path on the top layer.
 
@@ -476,13 +473,12 @@ Fields: upstream, ours, why, changes chosen paths, decided by, expectation in th
   outgoing packets but set to the aim the tick carried; when the mode is `NONE` or there is no target it is the player's own view. (4) The player's third-person model and the lead of a held lead (`rope_rot_old`) are ticked
   inside the swap, so for that one tick they see the aim; the first-person view does not. (5) If the player's tick is skipped (the chunk is not loaded, an error), the swap is not made; if it ends early,
   the view is put back at the next input step. (6) Smooth look does not average the pitch (upstream does only while gliding).
-- **Why:** the owner's wish that the camera stays the player's own while the server and the movement follow the path (task of 2026-11-07).
+- **Why:** the wish that the camera stays the player's own while the server and the movement follow the path (task of 2026-11-07).
 - **Changes chosen paths:** no (the search never reads the view). It changes what the executor sees as its own rotation while a path runs (the aim is made against the rotation the server was sent, as upstream).
-- **Decided by:** the owner.
 
 ### Upstream behaviour kept, found in S3 (reported, not fixed)
 
-The port does what upstream does here; a change would change paths, so it is the owner's call.
+The port does what upstream does here; a change would change paths, so it is a judgement call.
 
 - **U1. `getDistFromStartSq` is an `int` and wraps.** A best node 46,341 to 65,535 blocks from the start has a squared
   distance that wraps to a value below 25 or negative, so the partial path is refused as "no path". In a one-wide corridor
@@ -498,7 +494,7 @@ The port does what upstream does here; a change would change paths, so it is the
   the search for the old goal finishes and its path is followed to its end; the new goal is searched from there.
 - **U4. A descend is never sprinted through into a traverse.** `canSprintFromDescendInto` compares the traverse's direction `(1, 0, 0)` with the
   descend's `(1, -1, 0)`; older Baritone compared `next.getDirection().down()`. At 1b8e87c the descend into a traverse slows to a stop; a
-  descend into a descend, and into a diagonal, still sprints. Fixing it changes how fast stairs down are walked, so it is the owner's call.
+  descend into a descend, and into a diagonal, still sprints. Fixing it changes how fast stairs down are walked, so it is a judgement call.
 - **U5. When the goal is reached, `CustomGoalProcess` answers `CANCEL_AND_SET_GOAL` with a null goal** (it builds the command after `onLostControl`), and
   `PathingBehavior` sets its goal to null. Harmless.
 - **U6. `CANCELED` is queued on every tick without a process** (`cancelSegmentIfSafe` runs each idle tick). The events are only for the chat.
@@ -507,7 +503,7 @@ The port does what upstream does here; a change would change paths, so it is the
   26.3 branch starts from the same `1.0f`. The formula `WALK_ONE_IN_WATER_COST * (1 - m) + WALK_ONE_BLOCK_COST * m` then gives 4.633 ticks a block, not 9.091,
   so a player without boots is priced as faster in water than one with Depth Strider I (m = 0.33). The search takes water it should avoid. In the game (S4
   scenarios 5 and 10) moves through deep water took about 2.2 times their estimate. A value of 0 would match the 9.091 constant. Fixing it changes
-  paths, so it is the owner's call.
+  paths, so it is a judgement call.
 
 ### Upstream behaviour kept, found in the breaking and placing step (reported, not fixed)
 
@@ -520,7 +516,7 @@ The port does what upstream does here; a change would change paths, so it is the
   so `toBreak` of a diagonal is empty for any path a search returns.
 - **U13. `ToolSet.getMaterialCost` always answers -1 for a tool.** It tests the stack against `ItemTags.WOODEN_TOOL_MATERIALS` and the other five, which hold the repair materials (`wooden_tool_materials` is `#minecraft:planks`, `iron_tool_materials` is the iron ingot; read in the 26.3 tag files, and 1.21.4's tags have the same names), not the tools.
   A stone pickaxe and a diamond pickaxe are never told apart by material, so a tie in speed goes to the first slot (and to silk touch). The glue computes it the same way, with the same tags, so it is -1 for a tool here too. Fixing it
-  would change which of two equal tools is used, so it is the owner's call.
+  would change which of two equal tools is used, so it is a judgement call.
 - **U14. The pillar breaks the block at its feet with the throwaway block in hand.** `MovementPillar` selects the throwaway block (`selectThrowawayForLocation`) and then clicks the block at the feet
   when it is neither air nor replaceable, with no `switchToBestToolFor`. It matters only for a block that the cost lets through but is neither walkable nor replaceable (a torch, a carpet, a sign): it is dug by hand.
   Kept (`exec/review_tests.rs` R3).
@@ -528,12 +524,12 @@ The port does what upstream does here; a change would change paths, so it is the
   (`minY + height - 1`, 319 in the Overworld), and a player standing on the highest block layer has feet at `maxY + 1`. So every
   move from there, even a flat step, is refused and the search ends with no path. Found on 6b6t.org (2026-11-07), whose main-world
   spawn is an obsidian floor at y 319: `/b goto` 50 blocks away on that floor answered "No path to the goal was found." at once. The
-  port kept this until the owner chose to change it: D34 (`allowWalkOnBuildLimit`, on by default in the mod).
+  port kept this until it was changed: D34 (`allowWalkOnBuildLimit`, on by default in the mod).
 - **U16. Adventure mode is not considered.** Nothing in upstream reads the game mode or `mayBuild`, so with `allowBreak` on (the
   default) the search still plans to dig. The game refuses the break, the movement times out after its cost plus
   `movementTimeoutTicks`, the new search finds the same path, and the player stands still in that loop until stopped. Found in
   6b6t.org's lobby (2026-11-07): an Ascend through dirt and grass (cost 43.6) repeated every 148 ticks. `/b set allowBreak false`
-  avoids it. The port does the same; the owner chose to keep it (2026-11-07).
+  avoids it. The port does the same, kept on purpose (2026-11-07).
 
 ### D36. Three processes, and the scans are jobs
 
@@ -574,7 +570,7 @@ The port does what upstream does here; a change would change paths, so it is the
   7. **`GetToBlockCalculationContext`** (the context that ignores `allowBreak` when places are picked) is the same scan run with `allowBreak` on. The walk itself still obeys `allowBreak`.
   8. **The new goals print with `Debug`** (`goal_to_string`), as the other goals the commands do not make. No command prints them.
 - **Changes chosen paths:** no. The search and the costs are untouched; the goals the processes send are upstream's.
-- **Decided by:** the task for this step (the owner's R2: `mine` first).
+- **Decided by:** the task for this step (R2: `mine` first).
 
 ### D38. The glue of `mine` and `goto <block>` (mod only, found by running it)
 
@@ -651,7 +647,7 @@ What the mod feeds the engine (`mod/runtime.rs`), where it differs from upstream
 ### Upstream behaviour kept, found in the R2 reviews (reported, not fixed)
 
 - **U17. A head stuck in a block is mined with no `allowBreak` check.** `Movement.update` presses the left button with the best tool for whatever the crosshair is on when `isInWall`, whatever `allowBreak`,
-  `blocksToDisallowBreaking` or `avoidBreaking` say. With `allowBreak false` the player still digs out of a block that lands on his head (sand, gravel) while a walk runs. Kept; a guard would not change a path, but it is the owner's call.
+  `blocksToDisallowBreaking` or `avoidBreaking` say. With `allowBreak false` the player still digs out of a block that lands on his head (sand, gravel) while a walk runs. Kept; a guard would not change a path, but it is a judgement call.
 - **U18. The shaft click of `mine` re-checks only `air` and `avoidBreaking`.** A dropped item resting in a cell of the player's own column (a torch, a flower) is a known place (`mineScanDroppedItems`), and `MineProcess.onTick` clicks
   the block of the shaft without asking whether the filter or `allowBreak` would let the search break it. With `allowBreak false` and an `allowBreakAnyway` filter the mod can click such a cell. Kept.
 - **U19. Some numeric settings have no bound.** `allowOnlyExposedOresDistance` loops over `(2r+1)^3` cells per candidate and `mineMaxOreLocationsCount` can make the scan keep every match; a huge value set by the user costs time or
@@ -729,16 +725,16 @@ result can need two rules.
 
 | Rule | Where | Results that differ when it alone is left out | We follow | Status |
 |---|---|---|---|---|
-| Swimming | `1.21.4` adds `allowSwimming` and `SWIM_ONE_BLOCK_COST`, and caps the water walk speed with it (`CalculationContext`). `26.3` has neither. | 1,435: traverse 1,284, diagonal 151. Needs the swimming and sprint configs. | `1.21.4` | Decided by the owner |
-| `isWaterloggedSolidTop` in `canWalkOnBlockState` | Only in `1.21.4`: waterlogged top slabs, top stairs, top trapdoors and scaffolding are not water to walk on. `26.3` treats any water state as maybe. | 15,746: predicates 10,181, registry sweep 586, traverse 1,673, ascend 1,134, downward 1,137, descend 471, diagonal 317, parkour 235, pillar 12. Most of the other `isWaterloggedSolidTop` results ride on this one. | `1.21.4` | Decided by the owner |
-| `isWaterloggedSolidTop` in `MovementDescend` | The water landing branch skips a waterlogged solid top (`1.21.4`). | 471 descend | `1.21.4` | Decided by the owner |
-| `isWaterloggedSolidTop` in `MovementParkour` | The take-off test with `assumeWalkOnWater` skips a waterlogged solid top (`1.21.4`). | 88 parkour | `1.21.4` | Decided by the owner |
-| `isWaterloggedSolidTop` in `MovementPillar` | The last condition: `isLiquid(fromDown) && !isWaterloggedSolidTop(fromDown) && assumeWalkOnWater` in `1.21.4`, without the middle term in `26.3`. | 387 pillar | `1.21.4` | Decided by the owner |
-| `jumpPenalty` on the diagonal ascend | `1.21.4` adds `context.jumpPenalty` to a diagonal ascend. `26.3` does not. | 3,351 diagonal | `1.21.4` | Decided by the owner |
-| `isBlockingDoor` in `MovementDiagonal` | Only in `1.21.4`: an early return, the `ALow`/`BLow` test, and `+1` on the mining time of the two side cells. | 565 diagonal | `1.21.4` | Decided by the owner |
-| Magma corner in `MovementDiagonal` | `1.21.4` tests `cuttingOver2` for magma at the second corner. `26.3` tests `cuttingOver1` twice, so a magma block at that corner is not refused. This looks like a bug in `26.3`. | 108 diagonal | `1.21.4` | Decided by the owner |
-| `GoalRunAway.heuristic()` box | `26.3` has `maxX = Math.max(minX, ...)` (the same for Y and Z), so with several points its scan box is too small and the heuristic is wrong. `1.21.4` has `Math.max(maxX, ...)`. This is a bug in `26.3`. | 36: `GoalRunAway` 34 (14 wrong, 20 within 1e-9), `GoalComposite` 2 | `1.21.4` | Decided by the owner |
-| Doors in `canWalkThroughBlockState` | `1.21.4` asks `DoorBlock.isWoodenDoor`. `26.3` accepts every door and gate except `Blocks.IRON_DOOR`. | 0 (see below) | `1.21.4` | Decided by the owner |
+| Swimming | `1.21.4` adds `allowSwimming` and `SWIM_ONE_BLOCK_COST`, and caps the water walk speed with it (`CalculationContext`). `26.3` has neither. | 1,435: traverse 1,284, diagonal 151. Needs the swimming and sprint configs. | `1.21.4` | Chosen |
+| `isWaterloggedSolidTop` in `canWalkOnBlockState` | Only in `1.21.4`: waterlogged top slabs, top stairs, top trapdoors and scaffolding are not water to walk on. `26.3` treats any water state as maybe. | 15,746: predicates 10,181, registry sweep 586, traverse 1,673, ascend 1,134, downward 1,137, descend 471, diagonal 317, parkour 235, pillar 12. Most of the other `isWaterloggedSolidTop` results ride on this one. | `1.21.4` | Chosen |
+| `isWaterloggedSolidTop` in `MovementDescend` | The water landing branch skips a waterlogged solid top (`1.21.4`). | 471 descend | `1.21.4` | Chosen |
+| `isWaterloggedSolidTop` in `MovementParkour` | The take-off test with `assumeWalkOnWater` skips a waterlogged solid top (`1.21.4`). | 88 parkour | `1.21.4` | Chosen |
+| `isWaterloggedSolidTop` in `MovementPillar` | The last condition: `isLiquid(fromDown) && !isWaterloggedSolidTop(fromDown) && assumeWalkOnWater` in `1.21.4`, without the middle term in `26.3`. | 387 pillar | `1.21.4` | Chosen |
+| `jumpPenalty` on the diagonal ascend | `1.21.4` adds `context.jumpPenalty` to a diagonal ascend. `26.3` does not. | 3,351 diagonal | `1.21.4` | Chosen |
+| `isBlockingDoor` in `MovementDiagonal` | Only in `1.21.4`: an early return, the `ALow`/`BLow` test, and `+1` on the mining time of the two side cells. | 565 diagonal | `1.21.4` | Chosen |
+| Magma corner in `MovementDiagonal` | `1.21.4` tests `cuttingOver2` for magma at the second corner. `26.3` tests `cuttingOver1` twice, so a magma block at that corner is not refused. This looks like a bug in `26.3`. | 108 diagonal | `1.21.4` | Chosen |
+| `GoalRunAway.heuristic()` box | `26.3` has `maxX = Math.max(minX, ...)` (the same for Y and Z), so with several points its scan box is too small and the heuristic is wrong. `1.21.4` has `Math.max(maxX, ...)`. This is a bug in `26.3`. | 36: `GoalRunAway` 34 (14 wrong, 20 within 1e-9), `GoalComposite` 2 | `1.21.4` | Chosen |
+| Doors in `canWalkThroughBlockState` | `1.21.4` asks `DoorBlock.isWoodenDoor`. `26.3` accepts every door and gate except `Blocks.IRON_DOOR`. | 0 (see below) | `1.21.4` | Chosen |
 
 Reasoning:
 
@@ -757,7 +753,7 @@ Reasoning:
 - The other differences read in the two branches (`canPlaceAgainst` and `avoidBreaking` through precomputed flags, `minY`
   and `maxY`, the mining cache, `ToolSet` internals, `openDoors` and the other executor code) showed no change in results.
 
-The owner chose `1.21.4` for the swimming and `isWaterloggedSolidTop` rules on 2026-11-05, and for the other rules in the table on 2026-11-06. The risk for the first two was that Horizon's facts
+`1.21.4` was chosen for the swimming and `isWaterloggedSolidTop` rules on 2026-11-05, and for the other rules in the table on 2026-11-06. The risk for the first two was that Horizon's facts
 might differ from Java's for these blocks. S2 checked that: `tools/facts-compare` finds no difference on any state, including
 the 2,344 waterlogged states with a sturdy top. Swimming is a setting, so it has no block fact to check.
 
@@ -791,7 +787,7 @@ Ported from upstream's `ElytraProcess`, `ElytraBehavior` and `process/elytra/*` 
 10. **Not drawn:** the `elytraRender*` settings (the path and the simulation lines).
 11. **2b2t is not detected** (no server address at hand): `/b elytra` assumes the seed is unknown when `elytraNetherSeed` is still the default, and then turns terrain prediction off for the flight, as upstream does off 2b2t.
 - **Changes chosen paths:** no (the walking pathfinder is not touched).
-- **Decided by:** the owner: elytra is wanted, the generator may be ported.
+- **Decided by:** elytra is wanted, and the generator may be ported.
 
 ### D49. The walk of `elytraAutoJump`, `render` and `click`
 
@@ -813,7 +809,7 @@ Ported from upstream's `ElytraProcess`, `ElytraBehavior` and `process/elytra/*` 
   with `CancelAndSetGoal` it never reached the code that walks closer. No message: nothing failed. Blocks 4.5 or less away never showed it.
 - **Changes what the game does:** a block is dug from a quarter of a block nearer than upstream digs it; when none is that near, the builder walks first, as it does for a block out of reach.
 - **Changes chosen paths:** no.
-- **Decided by:** the task to find the cause of the stall of `/b sel cleararea` (owner's report, 2026-12-06).
+- **Decided by:** the task to find the cause of the stall of `/b sel cleararea` (reported 2026-12-06).
 
 ### D51. A ray ends on a plant (grass, a flower, a bush, a sapling)
 
@@ -829,7 +825,7 @@ Ported from upstream's `ElytraProcess`, `ElytraBehavior` and `process/elytra/*` 
   with `CancelAndSetGoal` it never reached the code that walks closer. No message: nothing failed. Blocks 4.5 or less away never showed it.
 - **Changes what the game does:** a block is dug from a quarter of a block nearer than upstream digs it; when none is that near, the builder walks first, as it does for a block out of reach.
 - **Changes chosen paths:** no.
-- **Decided by:** the task to find the cause of the stall of `/b sel cleararea` (owner's report, 2026-12-06).
+- **Decided by:** the task to find the cause of the stall of `/b sel cleararea` (reported 2026-12-06).
 
 ### D51. A ray ends on a plant (grass, a flower, a bush, a sapling)
 
@@ -843,7 +839,7 @@ Ported from upstream's `ElytraProcess`, `ElytraBehavior` and `process/elytra/*` 
   (-19364, 77, 20730), the crosshair on (-19364, 78, 20730) (short grass), `click_left=false`, 907 ticks in a row.
 - **Changes what the game does:** `reachable` (the builder, gates, `mine` and the farm all use it) refuses a block behind a plant, so a plant in the way is broken first when the build wants it gone, or the block is aimed at from elsewhere.
 - **Changes chosen paths:** no.
-- **Decided by:** the task to find the cause of the stall of `/b sel cleararea` (owner's report, 2026-12-06).
+- **Decided by:** the task to find the cause of the stall of `/b sel cleararea` (reported 2026-12-06).
 
 ### D41. The persistent chunk cache (R2)
 
@@ -856,7 +852,7 @@ Ported from upstream's `ElytraProcess`, `ElytraBehavior` and `process/elytra/*` 
   `pruneRegionsFromRAM`, `chunkPackerQueueMaxSize`, `cachedChunksExpirySeconds`, `maxCachedWorldScanCount`, `extendCacheOnThreshold`, `repackOnAnyBlockChange`, with upstream's defaults. The search and the movement costs are not touched: the cache is a
   `WorldView` wrapper (`cache::WithCache`) under the snapshot the search and the scans read, and under the live world the executor re-checks against.
 - **Differs from upstream:**
-  1. **D1 to D4**, the fixes the owner decided: special blocks are looked up at the Y they were stored at; the caution near the bottom compares the world Y; the flow test at a chunk edge is the right way round; a region file that fails to load is kept.
+  1. **D1 to D4**, the chosen fixes: special blocks are looked up at the Y they were stored at; the caution near the bottom compares the world Y; the flow test at a chunk edge is the right way round; a region file that fails to load is kept.
   2. **Where the files are.** `<mod data folder>/cache/<key>/<namespace>/<dimension>_<logical height>/cache/r.<x>.<z>.bcr` (the mod data folder is `horizon-mods/.horizon-mod-data/baritone_rs/` of the game install; the code uses `native_data_dir`, no path of a home).
      `<key>` is `sp-<world name>` for a single player world and `srv-` and a hash of the address for a server, so no address is a folder name or in a log line. Every part is made safe as a folder name (`..`, separators and anything but letters, digits, `-`, `_`, `.` are replaced), so a world or
      dimension name cannot leave the folder. Upstream puts a server's cache under the address itself. A single player world is told apart by its name, not by its folder (the game does not give the folder to the mod); two worlds with the same name share a cache.
@@ -875,7 +871,7 @@ Ported from upstream's `ElytraProcess`, `ElytraBehavior` and `process/elytra/*` 
   10. **Not ported:** `renderCachedChunks` and `cachedChunksOpacity` (the cached chunks are not drawn), `pathThroughCachedOnly` (the wrapper has `cached_only`, no setting reaches it), `FindCommand`, `SaveAllCommand`, `ReloadAllCommand`, `WaypointCollection` and the waypoints, `FasterWorldScanner.repack` and `scanChunk`, and
      nothing else of the cache: `regionLoaded` and `tryLoadFromDisk(Async)` are ported with the explore process (D42).
 - **Changes chosen paths:** yes, as upstream's cache does: the search plans through chunks the game does not have loaded. D1 to D3 change what the cached blocks say. Nothing in the search or the costs changed.
-- **Decided by:** the task for this step; D1 to D4 by the owner.
+- **Decided by:** the task for this step; D1 to D4 chosen on purpose.
 
 ### D42. `explore` and `explorefilter` (R2)
 
@@ -910,7 +906,7 @@ Ported from upstream's `ElytraProcess`, `ElytraBehavior` and `process/elytra/*` 
 ### D43. Fixes from the R2 reviews (cache)
 
 - **Status:** active (R2, `cache::{world,region,worker,mod}` and the cache tick in `mod/runtime.rs`). Each has a test named `review_N_...` (or in `cache::worker` / `cache::mod`) that fails without it. They are fixes of faults in the port or of upstream faults that do not change a
-  chosen path, so they needed no decision; where one could, it is listed under "for the owner" below.
+  chosen path, so they needed no decision; where one could, it is listed under "Open points" below.
 - **Ours, differs from upstream:**
   1. **`prune` with `chunkCaching` off.** Upstream's `save()` prunes far regions even when it writes nothing. The port kept a region that "has unsaved changes", and with `chunkCaching` off that flag never clears, so every region stayed in memory. Now such a region is pruned (nothing could save it).
   2. **One save at a time per world.** The timer's save and the save when the world is left (and the one at server stop) shared the temporary file names; a lock around `save` makes the second find nothing to write. Upstream's parallel saves have the same overlap.
@@ -926,19 +922,19 @@ Ported from upstream's `ElytraProcess`, `ElytraBehavior` and `process/elytra/*` 
 - **Changes chosen paths:** no, apart from 3 to 5 which decide only which chunks are cached at all (more are now) and 8, which refuses what could never be a real place.
 - **Decided by:** the task for this step.
 
-#### For the owner (reported by the reviews, not changed)
+#### Open points (reported by the reviews, not changed)
 
-- **D3 at the chunk edge looked only at air.** Minecraft's flow vector counts any neighbour that does not block flow (grass, a torch, a plant) with water below it; `edge_flow` asked for air. **Done**, fixed on the owner's decision (2026-11-08): `edge_flow` now uses the fact `blocks_fluid_flow` (see D3). Cached types at chunk edges, and so paths, change for such cells.
+- **D3 at the chunk edge looked only at air.** Minecraft's flow vector counts any neighbour that does not block flow (grass, a torch, a plant) with water below it; `edge_flow` asked for air. **Done**, fixed on purpose (2026-11-08): `edge_flow` now uses the fact `blocks_fluid_flow` (see D3). Cached types at chunk edges, and so paths, change for such cells.
 - **Dimension folders carry the logical height only** (`<path>_<logical height>`, upstream's name). A server that changes `min_y` or `height` under the same dimension id and the same logical height shifts old data silently. A fix would add `min_y` to the folder name and so move every existing cache. Not changed.
-- **A world created again with the same name** reads the old world's cache (the game gives the mod a name, not a folder or a seed). Needs the seed or a world id from Horizon. **Owner (2026-11-08): kept as a known edge case, not fixed for now.**
-- **No cap on disk or memory.** `cachedChunksExpirySeconds` is -1, nothing counts the bytes, and the folders of deleted worlds stay (69 MB in 236 files in the test instance). **Owner (2026-11-08): not a concern, kept as is.** Memory is pruned only in `save` (every 10 minutes), a full region costs about 29 MB, an empty one 1.2 MB, and
+- **A world created again with the same name** reads the old world's cache (the game gives the mod a name, not a folder or a seed). Needs the seed or a world id from Horizon. **Decision (2026-11-08): kept as a known edge case, not fixed for now.**
+- **No cap on disk or memory.** `cachedChunksExpirySeconds` is -1, nothing counts the bytes, and the folders of deleted worlds stay (69 MB in 236 files in the test instance). **Decision (2026-11-08): not a concern, kept as is.** Memory is pruned only in `save` (every 10 minutes), a full region costs about 29 MB, an empty one 1.2 MB, and
   `WorldProvider` keeps every opened world and its two threads for the process. Upstream is the same.
-- **Quitting on a server saves on a detached thread** (no stop hook there): up to 10 minutes of cache can be lost. Quitting from a single player world saves on the server thread, which freezes in proportion to the dirty regions (0.86 s for a full noisy region in the review). **Owner (2026-11-08): kept as a known edge case.** Nothing is lost when the player disconnects and stays in the game a few seconds; region files are written to a temporary file and moved into place, so a cut save never corrupts them.
+- **Quitting on a server saves on a detached thread** (no stop hook there): up to 10 minutes of cache can be lost. Quitting from a single player world saves on the server thread, which freezes in proportion to the dirty regions (0.86 s for a full noisy region in the review). **Decision (2026-11-08): kept as a known edge case.** Nothing is lost when the player disconnects and stays in the game a few seconds; region files are written to a temporary file and moved into place, so a cut save never corrupts them.
 - **Smaller:** `/b set cachedChunksExpirySeconds <small>` deletes cached chunks at the next save with nothing kept aside; region files get the default permissions (0644); `server_key` is an unsalted hash, so a guessed address can be tested; a panic outside `catch_unwind` in the pack or save thread stops it silently.
 
 ### Upstream behaviour kept, found in the R2 cache reviews (reported, not fixed)
 
 - **U22. Cache growth has no bound.** `cachedChunksExpirySeconds` defaults to -1, nothing counts bytes, the folders of old worlds stay, and regions leave memory only in `save` (every 10 minutes). Same in upstream.
 - **U23. The over-full pack queue drops the oldest chunks** (`chunkPackerQueueMaxSize`), and a dropped chunk is cached only if it is packed again. The port keeps the rule and avoids reaching it with `has_room` (D43.5).
-- **U24. The flow vector at a chunk edge counts any non-blocking neighbour**, not only air (see "For the owner" in D43). Upstream asks the fluid, so it is right there. **Fixed** (2026-11-08): the port's reading (D3) now counts the same neighbours.
+- **U24. The flow vector at a chunk edge counts any non-blocking neighbour**, not only air (see "Open points" in D43). Upstream asks the fluid, so it is right there. **Fixed** (2026-11-08): the port's reading (D3) now counts the same neighbours.
 - **U25. The cache is keyed by a name that can repeat.** Upstream keys a single player world by its folder, which is unique; the game gives the mod only the name (D41.2, D43.3), so a world made again with the same name reads the old cache.

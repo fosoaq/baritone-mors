@@ -88,14 +88,14 @@ told to expect it. An exception must be as narrow as the behaviour. It names the
 "ignore this function".
 
 Candidates from the audit are fixes such as the cache's wrong Y key and the inverted water flow test. Fixes with no effect
-on which paths get chosen need no decision: fix them and record them. Fixes that change which paths get chosen need the
-owner's decision. Two examples are making spawner avoidance work, which is dead upstream, and the Y heuristic, which is
+on which paths get chosen need no decision: fix them and record them. Fixes that change which paths get chosen need a
+deliberate decision. Two examples are making spawner avoidance work, which is dead upstream, and the Y heuristic, which is
 kept as is for now.
 
 A bug that also exists upstream is fixed here, in the port, and recorded as a deviation. This project doesn't maintain
 upstream, so nothing is sent there.
 
-The owner has decided to take three such fixes, although they change which paths get chosen:
+Three such fixes were taken, although they change which paths get chosen:
 
 - Special blocks in the cache being looked up 64 blocks too low.
 - The bottom layer caution that never applies.
@@ -303,7 +303,7 @@ them on unchanged code takes about a minute for that step.
 
 ### S4 result (walking, sprinting, breaking and placing goto)
 
-S4 as the owner cut it for the first release: `/b goto`, `/b goal`, `/b path`, `/b stop`, `/b eta`, `/b set` (about 80 settings with upstream's names, types and defaults, saved at once to the mod's
+S4 as cut for the first release: `/b goto`, `/b goal`, `/b path`, `/b stop`, `/b eta`, `/b set` (about 80 settings with upstream's names, types and defaults, saved at once to the mod's
 folder), `/b help`, `/b trace`, and tab completion of the subcommands and their arguments. The path walks, sprints, **breaks and places blocks**, with the chat closed or open. Parkour and swimming stay
 off, as upstream's defaults (`allowParkour`, `allowSwimming`), and their branches fail by name (D16). Every other setting keeps upstream's default, among them `allowBreak` and `allowPlace` (true),
 `allowWaterBucketFall` (true) and `maxFallHeightBucket` (20). The work came in two parts: walking and sprinting, then breaking, placing and the commands.
@@ -349,7 +349,7 @@ reading is from the diff, not measured (the load on the machine during the run w
 | 1500 blocks, unloaded chunks | pass / not run | 6567.2 / 9986 | 1.9 s (10 searches) |
 
 Estimates against the game, as in the first part: on land the costs hold (Traverse 1.05 and Diagonal 0.95 on the natural walk), and moves touching deep water take about 2.2 times their estimate
-(130 Traverse moves: 602 estimated, 1331 actual), which is U8 and the owner's call. Ascend ran 1.16 times its estimate in the first part's natural walk and the steps scenario took 137 ticks against 119; this is
+(130 Traverse moves: 602 estimated, 1331 actual), which is U8 and a judgement call. Ascend ran 1.16 times its estimate in the first part's natural walk and the steps scenario took 137 ticks against 119; this is
 not explained yet.
 
 **Breaking and placing, in the game (L3 `b01` to `b09`).** Each scenario was run with the chat closed and open and passed both times. The checks per run: every changed cell of the watch box was in a
@@ -419,7 +419,7 @@ Measured effort: the first part took a workflow of 7 agents, 3 h 39 min and 1.96
 
 ### S5, first session (6b6t.org, 2026-11-07)
 
-L4 on **6b6t.org** only, with the owner's account, the S4 build (`3218596`) and Horizon `66f3981`. Commands were typed through the control
+L4 on **6b6t.org** (a public anarchy server) only, with a test account, the S4 build (`3218596`) and Horizon `66f3981`. Commands were typed through the control
 socket (`horizon-ctl chat`), with the chat closed. Each run sampled the player's position every 0.1 s and counted any jump of more than 3
 blocks between samples as a server setback. Gear was never at risk: the account had an empty inventory and no armour.
 
@@ -444,7 +444,7 @@ fails without the fix). The fix is not yet in a build that ran on the server.
 key t` does not open it, so all runs had it closed), small setbacks under 3 blocks (the method can't see them), any anticheat kick
 (none happened, but the runs were short), and another server.
 
-**After the owner's decision on U15:** `allowWalkOnBuildLimit` (D34, on by default) was built (`native-66f3981-08329dda4b30`) and run on
+**After the decision on U15:** `allowWalkOnBuildLimit` (D34, on by default) was built (`native-66f3981-08329dda4b30`) and run on
 6b6t's roof: `/b goto` 50 blocks away arrived, 50.7 blocks in 9.2 s, with no setback. The repeated-cancel fix was in that build too.
 
 **Free look (`freeLook`, D35, 2026-11-07).** `freeLook`, `blockFreeLook`, `antiCheatCompatibility`, `smoothLook` and `smoothLookTicks` are read now, with upstream's
@@ -460,24 +460,24 @@ still takes effect one tick after the mod decides it, as before.
 
 **S5, second session (6b6t.org, 2026-11-07, build with free look, `d0b08a4`).** All runs on the main world's roof at y 319, `freeLook` on
 (the default), commands typed through the control socket, the position sampled every 0.1 s:
-- **500 blocks:** arrived in 89.7 s (5.6 blocks/s, sprinting), no setback. The owner moved the real mouse during this run: the view stayed
+- **500 blocks:** arrived in 89.7 s (5.6 blocks/s, sprinting), no setback. The real mouse was moved during this run: the view stayed
   theirs and the walk went on, so a real mouse turn during a path has now run, on a server.
 - **1500 blocks:** arrived in 333.3 s, no setback. Sprinting stopped when the hunger bar reached 6 (the game forbids sprinting below 7):
   5.59 blocks/s, then 4.32 blocks/s walking for the rest, as the game requires.
 - **Chat open:** the chat screen stayed open for the whole of a 100-block run (207 of 208 samples), and the player walked 97.9 blocks
   with no setback before another player killed it 2 blocks from the goal (health 20 to 5 to 0 in half a second, in the air). Moving with
   the chat open now has a server result too.
-- No kick, no anticheat message, and no setback in any run. Deaths on 6b6t in this and the owner's sessions were other players and
-  the owner's own `/kill`, not the mod.
+- No kick, no anticheat message, and no setback in any run. Deaths on 6b6t in these sessions were other players and
+  a `/kill` typed by hand, not the mod.
 - **Still not run on a server:** breaking and placing. Every account starts on the roof with an empty inventory, and `/kit` answers
   nothing on 6b6t, so there was nothing to place and no tool.
 
-**S5 closed (owner's decision, 2026-11-07)** with one server only (6b6t.org) and with breaking and placing on a server **not run**: they
+**S5 closed (2026-11-07)** with one server only (6b6t.org) and with breaking and placing on a server **not run**: they
 rest on the single-player scenarios (L3) alone. Both stay open for a later L4 session.
 
 ### Bug fixes after v0.1.0
 
-Two behaviours that differed from upstream, found by the owner, are now upstream's (no path changes; the search and the costs were not touched). (1) With the head in a block (sand or gravel that landed there),
+Two behaviours that differed from upstream, found in play, are now upstream's (no path changes; the search and the costs were not touched). (1) With the head in a block (sand or gravel that landed there),
 `Movement.update` switches to the best tool for the block under the crosshair and presses the left button, and the movement goes on; before, it ended as `InsideWall` and the path was searched again (D16, D31).
 (2) A closed wooden door or fence gate on the route is opened with a right click that goes through the pinned input hook (`Intent::use_block` now counts as a press); the gate branch clicks only when `RotationUtils.reachable`
 finds a rotation; the setting `can_use_blocks` and `MoveFailure::NeedsUseBlock` are removed (D15). What ran: unit tests (`exec.rs` door and gate tests, the in-wall tests, and a simulator test with sand in the head cell),
@@ -527,7 +527,7 @@ in `mod/runtime.rs` counts that screen (m03 fails without it).
 | The first scan ran on the game thread, and D36 and D38 contradicted each other | **Fixed.** The first scan is a job; the process answers `RequestPause` until it comes (D39). Simulator test `the_first_scan_is_a_job_and_the_process_holds_still_until_it_answers`. The player now stands still for the length of the scan instead of the game freezing. |
 | `cmd_goto_block` printed "Going to a block: ..." where upstream says nothing | **Fixed**, the line is removed. |
 | Dead branch for a failed `open_doors` in the fall override | **Removed.** |
-| A head stuck in a block is mined with no `allowBreak` check (safety) | Upstream's behaviour, **kept**, U17. A guard would not change a path; the owner's call. |
+| A head stuck in a block is mined with no `allowBreak` check (safety) | Upstream's behaviour, **kept**, U17. A guard would not change a path; a judgement call. |
 | The shaft click can hit a cell the filter would not let the search break (safety) | Upstream's behaviour, **kept**, U18. |
 | Unbounded numeric settings, a button held one extra tick (safety) | Upstream's, **kept**, U19, U20. The second was read, not measured. |
 | `in_wall` in the glue is "the eye cell has full collision" | Listed in D31 already (broader than `isInWall`). |
@@ -548,7 +548,7 @@ scenario failed in that run. It now mines a `gold_block`, which does not occur n
 **Left out.** Follow, explore, the cached world (`maxCachedWorldScanCount`, `extendCacheOnThreshold`, `repack`, `scanChunk`), the failed-mine desktop notification, build, farm, elytra, `SET_GOAL_AND_PAUSE`, non-zero process priorities,
 property completion inside `[...]`.
 
-**The gate.** This section reports what ran. It does not claim the gate passed: the owner's session runs it.
+**The gate.** This section reports what ran. It does not claim the gate passed: the gate runs separately.
 
 ### R2: `follow`
 
@@ -612,13 +612,13 @@ Whole suite timing: median mod tick 34 microseconds, max 13.4 ms; median search 
 - Informational: `inputs.entities` keeps its last list after the follow ends until the next tick's inputs (bounded).
 
 **Left out.** `explore`, the cache (`cache` / `explorefilter` and the world cache), and `FollowProcess.pickup` has no command, as upstream. Other players were not tested in the game (single player has none), nor were `followOffsetDistance` / `followOffsetDirection`, dropped items as targets, or a server. Mob targets in L3 are NoAI mobs the scenario teleports; the judge takes their positions from the scenario's schedule, not from the game.
-This section does not say the gate passed: the owner's session runs the gate.
+This section does not say the gate passed: the gate runs separately.
 
 ### R2: the persistent chunk cache
 
 **What works.** Every chunk the client loads is packed on a thread of its own (2 bits per block, the top block of each column, the 66 special blocks, a height map), kept in regions of 32 x 32 chunks and saved to `r.<x>.<z>.bcr` files in upstream's format (gzip). The search reads a block in a chunk that is
 not loaded from its cached region and plans through it (`cache::WithCache` under the snapshot, the scans and the executor's live world; no search or cost code changed). `mine` and `goto <block>` take the blocks of upstream's tracked list from the cache
-(`maxCachedWorldScanCount`, `extendCacheOnThreshold`). D1 to D4 (the owner's fixes) are in, each with a test that fails on upstream's behaviour. The seven cache settings are `/b set` settings with upstream's defaults. Everything is in D41 (docs/deviations.md), with the list of what differs and what is not ported.
+(`maxCachedWorldScanCount`, `extendCacheOnThreshold`). D1 to D4 (the chosen fixes) are in, each with a test that fails on upstream's behaviour. The seven cache settings are `/b set` settings with upstream's defaults. Everything is in D41 (docs/deviations.md), with the list of what differs and what is not ported.
 
 **What ran, and where.**
 
@@ -697,7 +697,7 @@ are not. `/b stop` and the other processes take control from it as they do from 
 ### R2: cache and explore
 
 The result of the R2 steps that follow `follow`: the persistent chunk cache (D41), `explore` and `explorefilter` (D42), six cache and explore scenarios in L3, two independent reviews, and the fixes after them (D43). This section does not say the gate passed: the
-owner's session runs the gate.
+gate runs separately.
 
 **What works.**
 
@@ -719,13 +719,13 @@ owner's session runs the gate.
 
 Final L3 pass count: **72 of 72**, from a run that finished. The earlier run on the build before the fixes was also 72 of 72 (`full3`); no scenario that passed before failed in this one, so there was no rerun. Numbers of this run: search median of medians 4.5 ms (largest 1.8 s,
 the 1500-block `s10`), snapshot 111 us (largest 1.2 ms), mod tick median 33 us (largest 11.8 ms). Cache in the game: 0 chunks dropped from the pack queue in every log line (36 of them); the first game-thread tick of the cache 164 ms (it makes the block table when no
-command did); the save of 12 regions (5.3 MB) when the world was left took 2.7 s on the server thread (D43 "for the owner").
+command did); the save of 12 regions (5.3 MB) when the world was left took 2.7 s on the server thread (D43 "Open points").
 
-**D1 to D4 as applied** (the owner's decisions, each with a test that fails on upstream's behaviour; D41 and docs/deviations.md have the text).
+**D1 to D4 as applied** (the chosen fixes, each with a test that fails on upstream's behaviour; D41 and docs/deviations.md have the text).
 
 - D1: a special block is stored and looked up at the same Y (upstream looks 64 blocks too low in the Overworld). `d1_a_special_block_comes_back_at_its_own_height`.
 - D2: the caution near the bottom layers compares the world Y (upstream's test could never be true). `d2_the_bottom_layers_are_cautious`.
-- D3: water at a chunk edge is not inverted: still water is `WATER`, flowing is `AVOID`; the flow is read from the cells around, the neighbouring chunk's included. Not compared with Java; narrower than the game's rule (review finding 2, open, for the owner). `d3_...`.
+- D3: water at a chunk edge is not inverted: still water is `WATER`, flowing is `AVOID`; the flow is read from the cells around, the neighbouring chunk's included. Not compared with Java; narrower than the game's rule (review finding 2, open). `d3_...`.
 - D4: a region file that fails to load is moved aside (`.corrupt`), not written over. `d4_a_file_that_fails_to_load_is_kept`, `a_file_in_another_blocks_table_is_kept_too`.
 
 **Reviews and fixes.** Two independent reviews of the branch: one against upstream (line by line, with scratch tests), one for safety (fuzz of the loader, 3000 mutated regions with no panic, thread and lock reading, measurements). Neither found a difference in the search or the costs.
@@ -738,7 +738,7 @@ Fixed (D43), each with a test that fails without it:
 - more than 65536 of one special block corrupted the file: `review_6_...`; a chunk outside the world border landed in region (0,0): `review_7_...`; a region load that panicked blocked `explore` for that region: `review_10_...`;
 - a world entered at a far render distance queued thousands of chunks at once and the over-full rule dropped half unpacked: `WorldData::has_room` and the glue (unit test `the_queue_has_room_until_half_the_limit`; the glue is read and run in L3, not unit tested).
 
-**Limits, kept or left to the owner** (D43 "For the owner", U22 to U25). D3 looks at air only; the dimension folder carries only the logical height; a world made again with the same name reads the old cache; no bound on disk and memory growth; quitting on a server saves on a
+**Limits, kept or left open** (D43 "Open points", U22 to U25). D3 looks at air only; the dimension folder carries only the logical height; a world made again with the same name reads the old cache; no bound on disk and memory growth; quitting on a server saves on a
 detached thread (up to 10 minutes can be lost); quitting from a single player world freezes the server thread for the save; a chunk is not packed when it unloads and a change more than 5 chunks from the player is missed (D41.4); file permissions are the default.
 
 **What is left out.** Rendering of cached chunks (`renderCachedChunks`), `pathThroughCachedOnly`, `find`, `saveall`, `reloadall`, waypoints, `FasterWorldScanner.repack` and `scanChunk`, `notificationOnExploreFinished` (D41.10, D42.7).
@@ -749,7 +749,7 @@ detached thread (up to 10 minutes can be lost); quitting from a single player wo
 - The review fixes for the glue (`singleplayer_key`, `has_room`) ran in L3 only through the world names of the scenarios (all plain, so unchanged folders) and a render distance of 16; a name with a space, and a far render distance, were not run in the game.
 - The earlier `m02_mine_quantity_chat0` failure did not come back in `full1`, `full3` or this run; its cause is still unknown.
 - `c03_explore` checks movement and a safe stop, not the cache growth. `goto ender_chest` depends on the instance's `blocksToDisallowBreaking ender_chest`, left as it was.
-- The gate (the owner's session) has not been run on this branch.
+- The gate has not been run on this branch.
 
 ## Reports
 
@@ -762,7 +762,7 @@ Reports hold metadata only and may be committed. Generated data stays local.
 ## What must never enter the repository
 
 - Minecraft code, data or generated golden files.
-- Anything from Sunset, closed clients or other private projects.
+- Anything from closed clients or other private projects.
 - The elytra pathfinder's terrain generator files, which upstream describes as coming from Minecraft.
 - Tokens, account names, private hostnames or home paths.
 
@@ -776,7 +776,7 @@ would allow that.
 
 ## Stages
 
-Each stage ends with a report to the owner, who decides whether to continue.
+Each stage ends with a report, and the next one starts only after it is reviewed.
 
 | Stage | Work | Done when |
 |---|---|---|
@@ -792,7 +792,7 @@ top of them.
 
 ## Testing rules in the game
 
-- Use a separate instance and world, never one with other mods or the owner's own worlds.
+- Use a separate instance and world, never one with other mods or real worlds.
 - Run one full client build at a time, and check that no game or build is already running.
 - Use a normal window on the desktop. Never nest a compositor or add outputs.
 - Close the game when done.
