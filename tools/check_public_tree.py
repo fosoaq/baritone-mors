@@ -25,12 +25,12 @@ BAD_EXT = {".jar", ".class", ".war", ".zip", ".nbt", ".mca", ".dat"}
 PRIVATE = [
     ("/" + "home/", "absolute home path"),
     ("/" + "Users/", "absolute home path"),
-    ("/" + "tmp/claude", "scratch path"),
+    ("/" + "private/tmp/", "scratch path"),
     ("/" + "run/user/", "runtime path"),
 ]
 # Bounded, so that a long run of letters cannot make the scan quadratic.
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){1,8}")
-EMAIL_OK = ("noreply.github.com", "example.com", "example.org", "noreply@anthropic.com")  # no-reply addresses only
+EMAIL_OK = ("noreply.github.com", "example.com", "example.org")  # no-reply addresses only
 GOLDEN_NAME = re.compile(r"golden|generated|\.dump$", re.I)
 # Data that is larger than the limit on purpose: the ledger, and the numbers the elytra tests compare against.
 BIG_OK = {"docs/port-ledger.tsv", "mod/src/engine/tests/data/rays.bin"}
