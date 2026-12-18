@@ -25,7 +25,7 @@ BAD_EXT = {".jar", ".class", ".war", ".zip", ".nbt", ".mca", ".dat"}
 PRIVATE = [
     ("/" + "home/", "absolute home path"),
     ("/" + "Users/", "absolute home path"),
-    ("/" + "private/tmp/", "scratch path"),
+    ("/" + "tmp/", "scratch path"),  # any temp folder, macOS's private one too
     ("/" + "run/user/", "runtime path"),
 ]
 # Bounded, so that a long run of letters cannot make the scan quadratic.

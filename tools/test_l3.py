@@ -178,10 +178,10 @@ class JudgeTests(unittest.TestCase):
 class OwnershipTests(unittest.TestCase):
     def test_only_the_game_started_by_this_run_is_listed(self):
         import subprocess
-        spec = "/tmp/some-spec.json"
+        spec = "spec/some.json"
         ours = subprocess.Popen(["sleep", "30"], env=dict(os.environ, BARITONE_RS_L3_SPEC=spec))
         theirs = subprocess.Popen(["sleep", "30"], env={k: v for k, v in os.environ.items() if k != "BARITONE_RS_L3_SPEC"})
-        other_spec = subprocess.Popen(["sleep", "30"], env=dict(os.environ, BARITONE_RS_L3_SPEC="/tmp/other.json"))
+        other_spec = subprocess.Popen(["sleep", "30"], env=dict(os.environ, BARITONE_RS_L3_SPEC="spec/other.json"))
         procs = (ours, theirs, other_spec)
         saved = run.running
         try:
