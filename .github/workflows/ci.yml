@@ -17,6 +17,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      - name: Format
+        run: |
+          # The mod's crate needs the game to build, so its files are checked one by one (rustfmt follows their modules).
+          cargo fmt --all --check
+          git ls-files 'mod/src/game/*.rs' 'mod/src/mixins/*.rs' 'mod/src/lib.rs' | xargs rustfmt --check --edition 2024
       - name: Tests (the engine and the tools)
         run: |
           cargo test --locked -p baritone-engine

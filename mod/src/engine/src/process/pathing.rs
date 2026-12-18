@@ -372,12 +372,7 @@ impl<R: SearchRunner<S>, S> Pathing<R, S> {
 
     /// What the elytra process reads of the manager in a tick.
     pub fn walk_off_view(&self) -> super::walk_off::WalkView {
-        super::walk_off::WalkView {
-            calc_failed: self.in_control_last_tick == Some(ProcId::WalkOff) && self.calc_failed_last_tick,
-            safe_to_cancel: self.is_safe_to_cancel(),
-            path: self.walk_off_path_view(),
-            in_fall: self.walk_off_in_fall(),
-        }
+        super::walk_off::WalkView { calc_failed: self.in_control_last_tick == Some(ProcId::WalkOff) && self.calc_failed_last_tick, safe_to_cancel: self.is_safe_to_cancel(), path: self.walk_off_path_view(), in_fall: self.walk_off_in_fall() }
     }
 
     /// The elytra process asks for a pause (`REQUEST_PAUSE`) and keeps the path.
@@ -1048,7 +1043,23 @@ impl<R: SearchRunner<S>, S> Pathing<R, S> {
         let (primary, failure) = plan::timeouts(self.current.is_some(), &tk.ctx.cfg.search);
         let generation = self.next_generation;
         self.next_generation += 1;
-        let job = SearchJob { generation, start, goal, previous: self.current.as_ref().map(|c| c.path().clone()), feet: tk.env.player.feet(), tables: Arc::clone(tk.env.tables), border: tk.env.border, primary_timeout_ms: primary, failure_timeout_ms: failure, max_nodes: self.max_nodes, hooks: match self.in_control_this_tick { Some(ProcId::Builder) => self.build.hooks(), Some(ProcId::WalkOff) => Some(Arc::new(super::walk_off::WalkOffHooks)), _ => None } };
+        let job = SearchJob {
+            generation,
+            start,
+            goal,
+            previous: self.current.as_ref().map(|c| c.path().clone()),
+            feet: tk.env.player.feet(),
+            tables: Arc::clone(tk.env.tables),
+            border: tk.env.border,
+            primary_timeout_ms: primary,
+            failure_timeout_ms: failure,
+            max_nodes: self.max_nodes,
+            hooks: match self.in_control_this_tick {
+                Some(ProcId::Builder) => self.build.hooks(),
+                Some(ProcId::WalkOff) => Some(Arc::new(super::walk_off::WalkOffHooks)),
+                _ => None,
+            },
+        };
         self.in_progress = Some(InProgress { generation, start });
         let snapshot = (tk.snapshot)();
         self.runner.start(job, snapshot);

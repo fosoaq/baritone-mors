@@ -10,7 +10,7 @@
 use ::baritone::engine::blocks::{Block, Direction, Fluid, Half, SlabType, StairShape, State};
 use horizon_items::blocks::{BlockFacts, StateFacts};
 use horizon_world::fluid::FluidKind;
-use horizon_world::level::{data::state_flags, Behaviours};
+use horizon_world::level::{Behaviours, data::state_flags};
 use horizon_world::registry::{BlockRegistry, BlockStateId};
 
 pub struct Sources<'a> {
@@ -121,11 +121,7 @@ pub fn state_from_horizon(src: &Sources<'_>, id: BlockStateId, land: bool) -> St
 }
 
 fn half(value: Option<&str>) -> Half {
-    if value == Some("top") {
-        Half::Top
-    } else {
-        Half::Bottom
-    }
+    if value == Some("top") { Half::Top } else { Half::Bottom }
 }
 
 /// The two tools the check covers. Every other tool waits for the glue that reads the hotbar.

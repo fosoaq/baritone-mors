@@ -47,15 +47,7 @@ impl NetherPathfinder {
     /// `seed` is the world's, for generating terrain where no chunk is known; `max_height` is the height the search and rays stay under, 1 to 384.
     pub fn new(seed: i64, max_height: i32) -> NetherPathfinder {
         assert!(max_height > 0 && max_height <= HEIGHT as i32, "Invalid max height (must be between 0 and 384)");
-        NetherPathfinder {
-            chunks: RwLock::new(HashMap::new()),
-            cancel_flag: AtomicBool::new(false),
-            generator: ChunkGeneratorHell::from_seed(seed),
-            air: Chunk::air(),
-            solid: Chunk::solid(),
-            seed,
-            max_height,
-        }
+        NetherPathfinder { chunks: RwLock::new(HashMap::new()), cancel_flag: AtomicBool::new(false), generator: ChunkGeneratorHell::from_seed(seed), air: Chunk::air(), solid: Chunk::solid(), seed, max_height }
     }
 
     pub fn seed(&self) -> i64 {

@@ -20,8 +20,8 @@
 pub mod blockmeta;
 pub mod blocks;
 pub mod buttons;
-pub mod chat;
 pub mod cache;
+pub mod chat;
 pub mod command;
 pub mod config;
 pub mod costs;
@@ -40,9 +40,9 @@ pub mod raytrace;
 pub mod scan;
 pub mod schematic;
 pub mod search;
-pub mod waypoints;
 pub mod set;
 pub mod settings;
+pub mod waypoints;
 pub mod worker;
 pub mod world;
 

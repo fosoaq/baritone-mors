@@ -19,42 +19,13 @@ use crate::world::WorldView;
 use std::sync::Arc;
 
 /// `FarmProcess.Harvest`'s blocks, in its order: the name, and for a crop the age it is grown at.
-const HARVEST: [(&str, Option<i32>); 11] = [
-    ("wheat", Some(7)),
-    ("carrots", Some(7)),
-    ("potatoes", Some(7)),
-    ("beetroots", Some(3)),
-    ("pumpkin", None),
-    ("melon", None),
-    ("nether_wart", None),
-    ("cocoa", None),
-    ("sugar_cane", None),
-    ("bamboo", None),
-    ("cactus", None),
-];
+const HARVEST: [(&str, Option<i32>); 11] = [("wheat", Some(7)), ("carrots", Some(7)), ("potatoes", Some(7)), ("beetroots", Some(3)), ("pumpkin", None), ("melon", None), ("nether_wart", None), ("cocoa", None), ("sugar_cane", None), ("bamboo", None), ("cactus", None)];
 
 /// `FarmProcess.FARMLAND_PLANTABLE`.
 const FARMLAND_PLANTABLE: [&str; 6] = ["beetroot_seeds", "melon_seeds", "wheat_seeds", "pumpkin_seeds", "potato", "carrot"];
 
 /// `FarmProcess.PICKUP_DROPPED`.
-const PICKUP_DROPPED: [&str; 16] = [
-    "beetroot_seeds",
-    "beetroot",
-    "melon_seeds",
-    "melon_slice",
-    "melon",
-    "wheat_seeds",
-    "wheat",
-    "pumpkin_seeds",
-    "pumpkin",
-    "potato",
-    "carrot",
-    "nether_wart",
-    "cocoa_beans",
-    "sugar_cane",
-    "bamboo",
-    "cactus",
-];
+const PICKUP_DROPPED: [&str; 16] = ["beetroot_seeds", "beetroot", "melon_seeds", "melon_slice", "melon", "wheat_seeds", "wheat", "pumpkin_seeds", "pumpkin", "potato", "carrot", "nether_wart", "cocoa_beans", "sugar_cane", "bamboo", "cactus"];
 
 /// Direction.Plane.HORIZONTAL.
 const HORIZONTAL: [Direction; 4] = [Direction::North, Direction::East, Direction::South, Direction::West];

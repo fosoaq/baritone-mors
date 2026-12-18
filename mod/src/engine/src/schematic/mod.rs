@@ -354,11 +354,19 @@ impl MirroredSchematic {
     }
 
     fn mirror_x(&self, x: i32) -> i32 {
-        if self.mirror == Mirror::FrontBack { self.width_x() - x - 1 } else { x }
+        if self.mirror == Mirror::FrontBack {
+            self.width_x() - x - 1
+        } else {
+            x
+        }
     }
 
     fn mirror_z(&self, z: i32) -> i32 {
-        if self.mirror == Mirror::LeftRight { self.length_z() - z - 1 } else { z }
+        if self.mirror == Mirror::LeftRight {
+            self.length_z() - z - 1
+        } else {
+            z
+        }
     }
 }
 
@@ -425,13 +433,21 @@ impl RotatedSchematic {
 
 impl ISchematic for RotatedSchematic {
     fn width_x(&self) -> i32 {
-        if self.flips() { self.schematic.length_z() } else { self.schematic.width_x() }
+        if self.flips() {
+            self.schematic.length_z()
+        } else {
+            self.schematic.width_x()
+        }
     }
     fn height_y(&self) -> i32 {
         self.schematic.height_y()
     }
     fn length_z(&self) -> i32 {
-        if self.flips() { self.schematic.width_x() } else { self.schematic.length_z() }
+        if self.flips() {
+            self.schematic.width_x()
+        } else {
+            self.schematic.length_z()
+        }
     }
     fn in_schematic(&self, x: i32, y: i32, z: i32, current: usize) -> bool {
         self.schematic.in_schematic(self.rotate_x(x, z), y, self.rotate_z(x, z), transform::rotate(&self.index, current, self.inverse))

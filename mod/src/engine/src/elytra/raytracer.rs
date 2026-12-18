@@ -405,8 +405,8 @@ pub fn refine(ctx: &NetherPathfinder, path: &[Pos]) -> Vec<Pos> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::chunk::Chunk;
+    use super::*;
 
     fn world(side: i32) -> NetherPathfinder {
         let ctx = NetherPathfinder::new(146008555100680, 128);

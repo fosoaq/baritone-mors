@@ -3,7 +3,7 @@
 // solution of the angles is made on the game thread at each tick (upstream also solves one tick ahead on a second thread; docs/deviations.md D48).
 // LGPL-3.0-or-later, see lib.rs.
 use super::context::{BuildLimitPathFinder, NetherPathfinderContext, PathError, Plan, SearchSettings, SkyView, UnpackedSegment};
-use super::flight::{Aabb, FireworkBoost, FlightWorld, SolverContext, SolverSettings, Solver, TickableAim, V};
+use super::flight::{Aabb, FireworkBoost, FlightWorld, Solver, SolverContext, SolverSettings, TickableAim, V};
 use crate::look::{AimProcessor, Rotation};
 use crate::pos::Pos;
 use crate::settings::ElytraSettings;
@@ -221,11 +221,7 @@ fn pos_str(p: Pos) -> String {
 
 impl ElytraBehavior {
     pub fn new(npf: Arc<NetherPathfinderContext>, destination: Pos, append_destination: bool, settings: ElytraSettings, world: &dyn FlightWorld) -> Result<ElytraBehavior, String> {
-        let build_limit = if npf.is_nether() {
-            settings.allow_above_roof && settings.allow_above_build_limit
-        } else {
-            settings.allow_above_build_limit
-        };
+        let build_limit = if npf.is_nether() { settings.allow_above_roof && settings.allow_above_build_limit } else { settings.allow_above_build_limit };
         let build_limit = if build_limit { Some(BuildLimitPathFinder::new(&Sky(world), &npf, settings.long_distance_threshold)?) } else { None };
         Ok(ElytraBehavior {
             destination,
@@ -453,12 +449,7 @@ impl ElytraBehavior {
     }
 
     fn solver<'a>(&'a self, input: &'a FlightInput<'a>) -> Solver<'a> {
-        Solver {
-            world: input.world,
-            npf: &self.npf,
-            settings: SolverSettings { minimum_avoidance: self.settings.minimum_avoidance, pitch_range: self.settings.pitch_range, simulation_ticks: self.settings.simulation_ticks },
-            landing_mode: self.landing_mode,
-        }
+        Solver { world: input.world, npf: &self.npf, settings: SolverSettings { minimum_avoidance: self.settings.minimum_avoidance, pitch_range: self.settings.pitch_range, simulation_ticks: self.settings.simulation_ticks }, landing_mode: self.landing_mode }
     }
 
     /// `onChunkEvent`'s packing and `queueBlockUpdate`, and the server's set-back (`onReceivePacket`).
@@ -598,17 +589,7 @@ impl ElytraBehavior {
 
     fn solver_context(&self, input: &FlightInput<'_>) -> SolverContext {
         let boost = FireworkBoost::new(input.attached_firework_age, self.minimum_boost_ticks);
-        SolverContext {
-            path: self.path_manager.path.clone(),
-            player_near: self.path_manager.player_near,
-            start: input.pos,
-            motion: input.motion,
-            bounding_box: input.bounding_box,
-            ignore_lava: input.in_lava,
-            boost,
-            aim: TickableAim { aim: AimProcessor::new(input.mouse_sensitivity), prev: input.rotation },
-            player_rotation: input.rotation,
-        }
+        SolverContext { path: self.path_manager.path.clone(), player_near: self.path_manager.player_near, start: input.pos, motion: input.motion, bounding_box: input.bounding_box, ignore_lava: input.in_lava, boost, aim: TickableAim { aim: AimProcessor::new(input.mouse_sensitivity), prev: input.rotation }, player_rotation: input.rotation }
     }
 
     /// `ElytraBehavior.tick`: while the process is in control and the player flies.

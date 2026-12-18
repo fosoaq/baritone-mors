@@ -111,11 +111,7 @@ fn block_of_item(index: &BlockIndex, slot: &SlotInfo) -> Option<String> {
 
 /// `BuilderProcess.approxPlaceable`: for each of `size` slots the state its block would have placed on the top of the block at the feet, or air.
 pub fn approx_placeable(index: &BlockIndex, slots: &[SlotInfo], size: usize, yaw: f32, pitch: f32, air: usize) -> Vec<usize> {
-    (0..size)
-        .map(|i| {
-            slots.get(i).and_then(|s| block_of_item(index, s)).and_then(|b| state_for_placement(index, &b, Direction::Up, 0.0, yaw, pitch)).unwrap_or(air)
-        })
-        .collect()
+    (0..size).map(|i| slots.get(i).and_then(|s| block_of_item(index, s)).and_then(|b| state_for_placement(index, &b, Direction::Up, 0.0, yaw, pitch)).unwrap_or(air)).collect()
 }
 
 /// The rules of `BuilderProcess.valid` and `sameBlockstate` over a block table: shared with the worker thread, so everything is owned.
@@ -432,24 +428,7 @@ pub static TRACE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool:
 
 impl BuilderProcess {
     pub fn new() -> BuilderProcess {
-        BuilderProcess {
-            incorrect: None,
-            observed_completed: HashSet::new(),
-            name: String::new(),
-            real_schematic: None,
-            schematic: None,
-            origin: (0, 0, 0),
-            ticks: 0,
-            paused: false,
-            layer: 0,
-            start_layer: 0,
-            num_repeats: 0,
-            approx: vec![],
-            stop_at_height: 0,
-            index: None,
-            messages: vec![],
-            hooks: None,
-        }
+        BuilderProcess { incorrect: None, observed_completed: HashSet::new(), name: String::new(), real_schematic: None, schematic: None, origin: (0, 0, 0), ticks: 0, paused: false, layer: 0, start_layer: 0, num_repeats: 0, approx: vec![], stop_at_height: 0, index: None, messages: vec![], hooks: None }
     }
 
     /// The block index the glue made; the process cannot start without it.
@@ -929,26 +908,12 @@ impl BuilderProcess {
             }
             let real = Arc::clone(self.real_schematic.as_ref()?);
             // layer = 0 should be nothing, layer = realSchematic.heightY() should be everything
-            let (max_y, min_y) = if b.layer_order {
-                (real.height_y() - 1, real.height_y() - self.layer * b.layer_height)
-            } else {
-                (self.layer * b.layer_height - 1, 0)
-            };
+            let (max_y, min_y) = if b.layer_order { (real.height_y() - 1, real.height_y() - self.layer * b.layer_height) } else { (self.layer * b.layer_height - 1, 0) };
             self.schematic = Some(Arc::new(LayerSchematic { real, min_y, max_y }));
         }
         let rules = Rules { s: Arc::clone(&b), index: Arc::clone(&index), tables: Arc::clone(tables) };
         let cfg = env.ctx.cfg;
-        let bcc = Arc::new(Bcc {
-            schematic: Arc::clone(self.schematic.as_ref()?),
-            origin: self.origin,
-            approx: self.approx.clone(),
-            rules,
-            has_throwaway: cfg.has_throwaway,
-            allow_break: cfg.allow_break,
-            allow_break_anyway: cfg.allow_break_anyway.iter().cloned().collect(),
-            place_cost: cfg.place_penalty,
-            border: env.ctx.border,
-        });
+        let bcc = Arc::new(Bcc { schematic: Arc::clone(self.schematic.as_ref()?), origin: self.origin, approx: self.approx.clone(), rules, has_throwaway: cfg.has_throwaway, allow_break: cfg.allow_break, allow_break_anyway: cfg.allow_break_anyway.iter().cloned().collect(), place_cost: cfg.place_penalty, border: env.ctx.border });
         if !self.recalc(env, &bcc) {
             if b.build_in_layers && self.layer * b.layer_height < self.stop_at_height {
                 self.say(format!("Starting layer {}", self.layer));
@@ -983,7 +948,18 @@ impl BuilderProcess {
         if TRACE.load(std::sync::atomic::Ordering::Relaxed) {
             self.messages.push(format!(
                 "\u{1}builder safe={} ground={} to_break={:?} cur_rot=({:.2},{:.2}) look={:?} calc_failed={} incorrect={} paused={} pos=({:.2},{:.2},{:.2})",
-                safe_to_cancel, env.p.on_ground, to_break.map(|(p, r)| ((p.x, p.y, p.z), (r.yaw, r.pitch))), env.p.rotations().yaw, env.p.rotations().pitch, env.p.looking_at.map(|h| (h.pos.x, h.pos.y, h.pos.z)), calc_failed, self.incorrect.as_ref().map_or(0, |s| s.len()), self.paused, env.p.x, env.p.y, env.p.z
+                safe_to_cancel,
+                env.p.on_ground,
+                to_break.map(|(p, r)| ((p.x, p.y, p.z), (r.yaw, r.pitch))),
+                env.p.rotations().yaw,
+                env.p.rotations().pitch,
+                env.p.looking_at.map(|h| (h.pos.x, h.pos.y, h.pos.z)),
+                calc_failed,
+                self.incorrect.as_ref().map_or(0, |s| s.len()),
+                self.paused,
+                env.p.x,
+                env.p.y,
+                env.p.z
             ));
         }
         if let Some((pos, rot)) = to_break {

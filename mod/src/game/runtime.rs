@@ -15,17 +15,22 @@
 // The block table comes from `baritone_rs_facts` (mod/glue/state_facts.rs, the file tools/facts-compare also compiles).
 // The test-only scenario trigger at the end does nothing unless BARITONE_RS_SCENARIO_DIR is set.
 use super::{Game, Screen};
+use ::baritone::engine::blockmeta::{BlockIndex, StateEntry};
 use ::baritone::engine::blocks::{Direction, State};
 use ::baritone::engine::buttons::Buttons;
-use ::baritone::engine::blockmeta::{BlockIndex, StateEntry};
 use ::baritone::engine::cache::worker::{PackJob, WorldData, WorldProvider};
 use ::baritone::engine::cache::{CacheEnv, CacheReader, CachedWorld, Dimension, PackSource, WithCache};
-use ::baritone::engine::command::{invert_command, no_arguments, sea_level, surface_command, thisway_command, tunnel_command, SurfaceAction, TunnelAction, TUNNEL_BAD_SIZE, complete_blocks, complete_follow, eta_command, explore_command, explore_filter_command, follow_command, goal_command, goal_to_string, goto_block, goto_goal, mine_command, path_command, GoalAction, GotoError, PathAction, PlayerRef};
+use ::baritone::engine::chat::{ChatLine, Click};
+use ::baritone::engine::command::{
+    GoalAction, GotoError, PathAction, PlayerRef, SurfaceAction, TUNNEL_BAD_SIZE, TunnelAction, complete_blocks, complete_follow, eta_command, explore_command, explore_filter_command, follow_command, goal_command, goal_to_string, goto_block, goto_goal, invert_command, mine_command, no_arguments, path_command, sea_level, surface_command, thisway_command, tunnel_command,
+};
 use ::baritone::engine::config::Config;
 use ::baritone::engine::exec::movements::GameFacts;
 use ::baritone::engine::exec::state::{CancelReason, PlayerView};
+use ::baritone::engine::freelook::{LookSettings, LookState, Plan, restored_view};
 use ::baritone::engine::goals::Goal;
-use ::baritone::engine::inventory::{calculate_speed_vs_block, get_str_vs_block, potion_amplifier, Inventory, SlotInfo, ToolSettings, HOTBAR};
+use ::baritone::engine::inventory::{HOTBAR, Inventory, SlotInfo, ToolSettings, calculate_speed_vs_block, get_str_vs_block, potion_amplifier};
+use ::baritone::engine::look::Rotation;
 use ::baritone::engine::look::Vec3;
 use ::baritone::engine::movement::helper::Border;
 use ::baritone::engine::pos::Pos;
@@ -33,22 +38,19 @@ use ::baritone::engine::process::pathing::{PathEvent, Pathing, Tables, TickEnv};
 use ::baritone::engine::process::{EntityInfo, ItemEntity as DroppedItem, ProcessInputs, ScanJob, ScanResult};
 use ::baritone::engine::raytrace::BlockHit;
 use ::baritone::engine::set::{Registry, SetEffect, Settings};
-use ::baritone::engine::freelook::{restored_view, LookSettings, LookState, Plan};
-use ::baritone::engine::look::Rotation;
 use ::baritone::engine::settings::ExecSettings;
-use ::baritone::engine::worker::{monotonic_ms_clock, Worker};
-use ::baritone::engine::world::{falling_box_hits, known_state, WorldView};
-use std::cell::OnceCell;
-use horizon_client::motion::PlayerMotion;
+use ::baritone::engine::waypoints::{Tag, Waypoint, WaypointCollection, for_waypoints, pos_string, waypoints_command};
+use ::baritone::engine::worker::{Worker, monotonic_ms_clock};
+use ::baritone::engine::world::{WorldView, falling_box_hits, known_state};
 use horizon_client::chat::ChatSource;
+use horizon_client::motion::PlayerMotion;
 use horizon_client::text::{ClickEvent, Style, Text};
-use ::baritone::engine::chat::{ChatLine, Click};
-use ::baritone::engine::waypoints::{for_waypoints, pos_string, waypoints_command, Tag, Waypoint, WaypointCollection};
-use horizon_items::blocks::BlockFacts;
-use horizon_items::items::{ItemStack, Items};
 use horizon_client_render::chunk::Chunk;
 use horizon_client_render::world::World;
+use horizon_items::blocks::BlockFacts;
+use horizon_items::items::{ItemStack, Items};
 use horizon_world::registry::{BlockRegistry, BlockStateId};
+use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
@@ -512,14 +514,7 @@ fn read_hotbar(game: &Game<'_>) -> Hotbar {
     let items = game.items();
     let stacks: Vec<Option<ItemStack>> = (0..HOTBAR).map(|i| game.inventory.get(i).and_then(|s| s.clone()).filter(|s| s.count > 0)).collect();
     let offhand = game.offhand.clone().filter(|s| s.count > 0);
-    let efficiency = stacks
-        .iter()
-        .map(|s| {
-            s.as_ref()
-                .and_then(|stack| game.stations().enchantments.attributes(stack).into_iter().find(|(attr, _, _, _)| attr == "minecraft:mining_efficiency"))
-                .map_or(0.0, |(_, _, amount, _)| amount as f32)
-        })
-        .collect();
+    let efficiency = stacks.iter().map(|s| s.as_ref().and_then(|stack| game.stations().enchantments.attributes(stack).into_iter().find(|(attr, _, _, _)| attr == "minecraft:mining_efficiency")).map_or(0.0, |(_, _, amount, _)| amount as f32)).collect();
     let infos = stacks.iter().map(|s| s.as_ref().map_or_else(SlotInfo::empty, |st| slot_info(items, st))).collect();
     let off_info = offhand.as_ref().map_or_else(SlotInfo::empty, |st| slot_info(items, st));
     let effects = &game.potions.effects;
@@ -557,9 +552,7 @@ impl Inventory for GameInv<'_> {
         self.hb.amplifier
     }
     fn main_slots(&self) -> Vec<SlotInfo> {
-        self.main_infos
-            .get_or_init(|| self.main.iter().take(36).map(|s| s.as_ref().filter(|st| st.count > 0).map_or_else(SlotInfo::empty, |st| slot_info(self.items, st))).collect())
-            .clone()
+        self.main_infos.get_or_init(|| self.main.iter().take(36).map(|s| s.as_ref().filter(|st| st.count > 0).map_or_else(SlotInfo::empty, |st| slot_info(self.items, st))).collect()).clone()
     }
 }
 
@@ -581,7 +574,7 @@ fn land_from_mob_data(root: &std::path::Path, states: usize, facts: usize) -> Re
 
 /// The states as the engine reads them, from Horizon's block data.
 fn build_base(game: &Game<'_>) -> Result<Base, String> {
-    use super::baritone_facts::{state_from_horizon, Sources};
+    use super::baritone_facts::{Sources, state_from_horizon};
     let started = std::time::Instant::now();
     let registry: &BlockRegistry = game.pack.assets.registry;
     let facts = game.res.facts();
@@ -801,7 +794,30 @@ fn ensure_started(game: &Game<'_>) -> Result<(), String> {
         cfg.allow_walk_on_magma = true;
         Arc::new(CacheEnv::new(&base.states, &base.default_of, &base.air_like, &|s: &State| ::baritone::engine::movement::helper::avoid_walking_into(s, &cfg)))
     };
-    let mut m = Mod { sel: Default::default(), index_arc, pathing, cache_env, tables, base, scanner, sig: None, settings, settings_rev, ts, exec, look_settings, look: LookState::new(), aim: ::baritone::engine::look::AimProcessor::seeded(0.5, wall_ms() as u64 ^ 0x9e37_79b9), dim: game.dim.id(), target: None, was_active: false, auto_jump_saved: None, reported_cancel: None, unsprint: false, elytra: super::baritone_elytra::Elytra::new() };
+    let mut m = Mod {
+        sel: Default::default(),
+        index_arc,
+        pathing,
+        cache_env,
+        tables,
+        base,
+        scanner,
+        sig: None,
+        settings,
+        settings_rev,
+        ts,
+        exec,
+        look_settings,
+        look: LookState::new(),
+        aim: ::baritone::engine::look::AimProcessor::seeded(0.5, wall_ms() as u64 ^ 0x9e37_79b9),
+        dim: game.dim.id(),
+        target: None,
+        was_active: false,
+        auto_jump_saved: None,
+        reported_cancel: None,
+        unsprint: false,
+        elytra: super::baritone_elytra::Elytra::new(),
+    };
     let food = game.player.as_ref().map_or(20, |p| p.health.food.food);
     refresh_tables(game, &mut m, &read_hotbar(game), food);
     let mut s = state();
@@ -1100,11 +1116,7 @@ fn tick_path(game: &mut Game<'_>) {
     // What `mine` and `goto <block>` read besides the world: the clock, the dropped items, whether a container is open. The answers of the scans
     // that finished since the last tick go to their processes first.
     if m.pathing.is_active() || m.pathing.wants_entities() {
-        let item_entities = game
-            .dropped
-            .iter()
-            .map(|e| DroppedItem { item: e.stack.item.strip_prefix("minecraft:").unwrap_or(&e.stack.item).to_string(), pos: Pos::new(e.position.x.floor() as i32, e.position.y.floor() as i32, e.position.z.floor() as i32) })
-            .collect();
+        let item_entities = game.dropped.iter().map(|e| DroppedItem { item: e.stack.item.strip_prefix("minecraft:").unwrap_or(&e.stack.item).to_string(), pos: Pos::new(e.position.x.floor() as i32, e.position.y.floor() as i32, e.position.z.floor() as i32) }).collect();
         // The follow process decides whether it is active by looking at them, so they are listed while it holds a filter, and only then.
         let entities = if m.pathing.wants_entities() { follow_entities(game) } else { Vec::new() };
         m.pathing.set_inputs(ProcessInputs { now_ms: wall_ms(), item_entities, container_open: container_is_open(game), entities });
@@ -1709,12 +1721,7 @@ pub(super) fn on_stage(stage: mod_api::RenderLevelStage, draw: &mut horizon_clie
             let (bx, by, bz) = (f64::from(*x) + 0.5, d.base_y.floor() - 1.0, f64::from(*z) + 0.5);
             let half = 0.15;
             let (x0, x1, z0, z1, y1) = (bx - half, bx + half, bz - half, bz + half, by + 256.0);
-            for corners in [
-                [[x0, by, z0], [x0, y1, z0], [x1, y1, z0], [x1, by, z0]],
-                [[x1, by, z0], [x1, y1, z0], [x1, y1, z1], [x1, by, z1]],
-                [[x1, by, z1], [x1, y1, z1], [x0, y1, z1], [x0, by, z1]],
-                [[x0, by, z1], [x0, y1, z1], [x0, y1, z0], [x0, by, z0]],
-            ] {
+            for corners in [[[x0, by, z0], [x0, y1, z0], [x1, y1, z0], [x1, by, z0]], [[x1, by, z0], [x1, y1, z0], [x1, y1, z1], [x1, by, z1]], [[x1, by, z1], [x1, y1, z1], [x0, y1, z1], [x0, by, z1]], [[x0, by, z1], [x0, y1, z1], [x0, y1, z0], [x0, by, z0]]] {
                 quads.push(WorldQuad::new(corners, COLOR_GOAL, WorldDepth::ThroughWalls));
             }
         }
@@ -2889,8 +2896,6 @@ fn register_completion(game: &Game<'_>) {
         completion_blocks(game);
     }
 }
-
-
 
 // ---------------------------------------------------------------- build and sel
 

@@ -689,17 +689,7 @@ mod tests {
         }
         let world = Open { air: air(), stone: State::default(), floor: -1 };
         let path: Vec<Pos> = (0..40).map(|i| Pos::new(0, 80, 10 * i + 10)).collect();
-        let ctx = SolverContext {
-            path: Arc::new(path),
-            player_near: 0,
-            start: [0.5, 80.0, 0.5],
-            motion: [0.0, 0.0, 1.0],
-            bounding_box: Aabb { min: [0.2, 80.0, 0.2], max: [0.8, 80.6, 0.8] },
-            ignore_lava: false,
-            boost: FireworkBoost::new(None, 0),
-            aim: TickableAim { aim: AimProcessor::new(0.5), prev: Rotation::new(0.0, 0.0) },
-            player_rotation: Rotation::new(0.0, 0.0),
-        };
+        let ctx = SolverContext { path: Arc::new(path), player_near: 0, start: [0.5, 80.0, 0.5], motion: [0.0, 0.0, 1.0], bounding_box: Aabb { min: [0.2, 80.0, 0.2], max: [0.8, 80.6, 0.8] }, ignore_lava: false, boost: FireworkBoost::new(None, 0), aim: TickableAim { aim: AimProcessor::new(0.5), prev: Rotation::new(0.0, 0.0) }, player_rotation: Rotation::new(0.0, 0.0) };
         let solver = Solver { world: &world, npf: &npf, settings: SolverSettings { minimum_avoidance: 0.2, pitch_range: 25, simulation_ticks: 20 }, landing_mode: false };
         let s = solver.solve_angles(&ctx, &|| false).expect("a solution");
         assert!(s.solved_pitch);
