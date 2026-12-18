@@ -1,5 +1,5 @@
 // baritone-rs test tool: compares what Horizon says about every block state with what Java Minecraft says (L1).
-// LGPL-3.0-or-later, see ../../../mod/engine/src/lib.rs.
+// LGPL-3.0-or-later, see ../../../mod/src/engine/src/lib.rs.
 //
 //   facts-compare RESOURCES JAVA_DUMP EXPECTED [REPORT]
 //
@@ -7,7 +7,7 @@
 // EXPECTED lists the differences that are explained. Every other difference fails, and so does an entry that matches nothing.
 // A difference counts as harmless only if the engine's predicates still agree, and the tool checks that.
 
-#[path = "../../../mod/glue/state_facts.rs"]
+#[path = "../../../mod/src/game/facts.rs"]
 mod state_facts;
 
 use baritone_engine::blocks::{Block, Direction, Fluid, Half, SlabType, StairShape, State};

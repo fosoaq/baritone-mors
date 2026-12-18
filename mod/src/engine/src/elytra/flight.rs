@@ -653,10 +653,7 @@ mod tests {
     }
 
     fn air() -> State {
-        let mut s = State::default();
-        s.air = true;
-        s.fluid = Fluid::None;
-        s
+        State { air: true, fluid: Fluid::None, ..Default::default() }
     }
 
     #[test]

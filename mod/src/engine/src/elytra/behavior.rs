@@ -686,13 +686,11 @@ impl ElytraBehavior {
                 out.use_item = true;
                 self.swap_cooldown = 20;
             }
-            Some(_) => {
-                if !self.said_no_elytra {
-                    self.said_no_elytra = true;
-                    self.say("The worn elytra is nearly broken and the good one is not in the hotbar: put it there and it is worn.");
-                }
+            Some(_) if !self.said_no_elytra => {
+                self.said_no_elytra = true;
+                self.say("The worn elytra is nearly broken and the good one is not in the hotbar: put it there and it is worn.");
             }
-            None => {}
+            Some(_) | None => {}
         }
     }
 }

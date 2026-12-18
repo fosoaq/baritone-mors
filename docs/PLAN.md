@@ -80,7 +80,7 @@ native_tick  read player and hotbar
 - **World:** chunks are `Arc<Chunk>` holding `Arc<Section>` with copy on write, and the mesher already reads them from
   another thread. A search owns its clones, so it needs no locks. That the types are `Send` and `Sync` is inferred. The
   cost of copy on write under block updates is not measured.
-- **Blocks:** the engine sees state ids and a table indexed by them. `mod/glue/state_facts.rs` builds it from Horizon's block
+- **Blocks:** the engine sees state ids and a table indexed by them. `mod/src/game/facts.rs` builds it from Horizon's block
   data on the game thread, and it's shared read-only. `tools/facts-compare` compiles the same file and checks every field
   for every state. `isPathfindable` comes from `mob-data.json`, which Horizon exports from Java: `StateData.flags & LAND`.
 - **Settings:** a search gets one immutable snapshot and reads nothing global.
@@ -177,7 +177,7 @@ The control: the same buttons with the chat open and **no** screen change did no
 
 ### Breaking and placing: the engine side
 
-Done in the engine on 2026-11-07, with no client build, and **not connected to the glue yet**. It runs on the simulator in `mod/engine/src/sim.rs` (a path that breaks a wall, bridges a
+Done in the engine on 2026-11-07, with no client build, and **not connected to the glue yet**. It runs on the simulator in `mod/src/engine/src/sim.rs` (a path that breaks a wall, bridges a
 gap with and without a floor beside it, pillars up, digs down; the same rules with the settings off), which is not evidence of the game. What the glue has to do:
 
 - **Each tick, before `Pathing::tick`:** fill `PlayerView` (new field `looking_at`: the block the game's crosshair is on, with the face; `None` if unknown, but then bridging never places),

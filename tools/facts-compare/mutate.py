@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Injects errors into mod/glue/state_facts.rs and checks that facts-compare fails on each. A file that doesn't build fails
+"""Injects errors into mod/src/game/facts.rs and checks that facts-compare fails on each. A file that doesn't build fails
 the run, because that error tested nothing. The file is always restored.
 
   python3 tools/facts-compare/mutate.py RESOURCES JAVA_DUMP
@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-GLUE = os.path.join(HERE, "..", "..", "mod", "glue", "state_facts.rs")
+GLUE = os.path.join(HERE, "..", "..", "mod", "src", "game", "facts.rs")
 EXPECTED = os.path.join(HERE, "expected-differences.txt")
 
 # Rules that make a small, plausible error at each match, one per mutation.

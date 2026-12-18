@@ -127,7 +127,7 @@ public class SpikeGoldenDump {
     }
 
     // ------------------------------------------------------------------------------------------------------------
-    // Configurations: every setting that mod/engine/src/config.rs holds, written to the file in full.
+    // Configurations: every setting that mod/src/engine/src/config.rs holds, written to the file in full.
     // ------------------------------------------------------------------------------------------------------------
 
     static final class Cfg {

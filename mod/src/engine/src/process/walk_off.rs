@@ -8,8 +8,9 @@ use crate::goals::Goal;
 use crate::movement::helper::CostHooks;
 
 /// What the walk asks of the manager.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum WalkMode {
+    #[default]
     Off,
     /// `LOCATE_JUMP`: search for a path to a fall, and stand still (`SET_GOAL_AND_PAUSE`).
     Locate,

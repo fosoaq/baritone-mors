@@ -370,10 +370,7 @@ impl<'a, W: WorldView> Ctx<'a, W> {
             }
             return is_water(&up) ^ self.cfg.assume_walk_on_water;
         }
-        if is_lava(s) && !self.is_flowing(x, y, z, s) && self.cfg.assume_walk_on_lava {
-            return true;
-        }
-        false
+        is_lava(s) && !self.is_flowing(x, y, z, s) && self.cfg.assume_walk_on_lava
     }
 
     /// `MovementHelper.canWalkThrough(CalculationContext,int,int,int,BlockState)`: state flags first, then the position check if the state says maybe.

@@ -135,7 +135,7 @@ fn a_static_schematic_is_read_by_column() {
 fn a_map_art_builds_from_the_lowest_block_of_each_column_up() {
     // 2 x 3 x 1: column 0 is air, stone, air; column 1 is all air
     let mut states = vec![AIR; 6];
-    states[(1 * 1 + 0) * 2] = STONE; // x 0, y 1, z 0
+    states[2] = STONE; // x 0, y 1, z 0
     let art: Arc<dyn ISchematic> = Arc::new(StaticSchematic::new(2, 3, 1, states));
     let masked = MaskSchematic::map_art(art, &|st| st == AIR);
     // `lastIndexMatching` takes the highest block that is not air: y 1, so y 0 is outside and y 1 and 2 are in

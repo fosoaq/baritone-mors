@@ -188,7 +188,7 @@ class Gate:
         ):
             rcode, out = self.sh(cmd, REPO, env, low)
             if rcode:
-                self.record(label, FAIL, "\n" + out[:3000])
+                self.record(label, FAIL, "\n" + out[-3000:])
                 return
             self.record(label, PASS)
 
@@ -234,7 +234,7 @@ class Gate:
         ):
             rcode, out = self.sh(cmd, REPO, env, busy())
             if rcode:
-                self.record(label, FAIL, "\n" + out[:3000])
+                self.record(label, FAIL, "\n" + out[-3000:])
                 return
             self.record(label, PASS)
         report = load_report(rf.REPORT)

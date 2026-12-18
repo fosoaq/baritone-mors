@@ -12,7 +12,7 @@
 // With no goal ever given, the mod touches no key and walks nowhere. It does read the chunks the game loads, in a world: the persistent chunk cache
 // (`cache_tick`, docs/deviations.md D41) packs them on a thread of its own and saves them to the mod's data folder, as upstream's does.
 //
-// The block table comes from `baritone_rs_facts` (mod/glue/state_facts.rs, the file tools/facts-compare also compiles).
+// The block table comes from `baritone_rs_facts` (mod/src/game/facts.rs, the file tools/facts-compare also compiles).
 // The test-only scenario trigger at the end does nothing unless BARITONE_RS_SCENARIO_DIR is set.
 use super::{Game, Screen};
 use ::baritone::engine::blockmeta::{BlockIndex, StateEntry};

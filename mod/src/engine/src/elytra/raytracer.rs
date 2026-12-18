@@ -301,7 +301,7 @@ pub fn raytrace(ctx: &NetherPathfinder, from: [f64; 3], to: [f64; 3], miss: Cach
     let vy = ty - fy;
     let vz = tz - fz;
     let target_len = (vx * vx + vy * vy + vz * vz).sqrt();
-    if !(target_len < f64::INFINITY) {
+    if target_len.partial_cmp(&f64::INFINITY) != Some(std::cmp::Ordering::Less) {
         // NaN, or an infinite coordinate: dividing by it would make the direction NaN and the walk below would step from node to node for ever.
         return Err(format!("ray with a coordinate that is not a finite number: ({fx}, {fy}, {fz}) to ({tx}, {ty}, {tz})"));
     }
@@ -375,8 +375,7 @@ fn last_visible_node(ctx: &NetherPathfinder, path: &[Pos], current: usize) -> us
     }
     let from = path[current];
     let mut last_visible = current + 1; // can assume that the next node is always visible from the previous
-    for i in last_visible + 1..path.len() {
-        let c = path[i];
+    for (i, &c) in path.iter().enumerate().skip(last_visible + 1) {
         if from == c {
             continue; // the pathfinder can produce 2 consecutive equal points and that breaks the raytracer
         }
