@@ -394,7 +394,7 @@ class PublicTree(unittest.TestCase):
         self.assertIn("outside tools/", f[0])
 
     def test_private_paths(self):
-        texts = (HOME, "/" + "Users/x", "/" + "tmp/claude-1", "/" + "run/user/1000")
+        texts = (HOME, "/" + "Users/x", "/" + "private/tmp/run-1", "/" + "run/user/1000")
         f = self.run_check({f"n{i}.md": t.encode() for i, t in enumerate(texts)})
         self.assertEqual([m.split(":")[0] for m in f], [f"n{i}.md" for i in range(len(texts))], f)
 
