@@ -5,7 +5,7 @@
 Usage: mutate.py REPO GOLDEN_FILE ["name|name|..."]    run the mutations (all, or the named ones)
        mutate.py REPO --where                          check that every pattern occurs exactly once and every name is unique, without building
 
-The parts of the workspace the comparison needs (root Cargo.toml and Cargo.lock, rustfmt.toml, mod/engine, tools/search-compare and
+The parts of the workspace the comparison needs (root Cargo.toml and Cargo.lock, rustfmt.toml, mod/src/engine, tools/search-compare and
 tools/cost-compare's manifest and sources) are copied into a temporary directory, once per worker, each with its own target folder; the
 repository is never touched. BARITONE_MUTATE_JOBS sets the number of workers (default as in tools/cost-compare/mutate.py, whose
 low_priority and default_jobs are imported: half of the threads, or 2 while a game or another build is running).
@@ -33,7 +33,7 @@ import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-E = "mod/engine/src/"
+E = "mod/src/engine/src/"
 ASTAR = E + "search/astar.rs"
 NODE = E + "search/node.rs"
 HEAP = E + "search/open_set.rs"
@@ -557,7 +557,7 @@ M += [
 
 RUN_TIMEOUT = 300  # seconds; the unmutated comparison takes under a minute
 TEST_TIMEOUT = 600
-COPIED = ["Cargo.toml", "Cargo.lock", "rustfmt.toml", "mod/engine/Cargo.toml", "mod/engine/src", "tools/search-compare/Cargo.toml", "tools/search-compare/src", "tools/cost-compare/Cargo.toml", "tools/cost-compare/src"]
+COPIED = ["Cargo.toml", "Cargo.lock", "rustfmt.toml", "mod/src/engine/Cargo.toml", "mod/src/engine/src", "tools/search-compare/Cargo.toml", "tools/search-compare/src", "tools/cost-compare/Cargo.toml", "tools/cost-compare/src"]
 REPORT = re.compile(r'"mismatches":(\d+)')
 
 

@@ -80,8 +80,8 @@ def source_hashes(repo=REPO, port=None):
             out["port/" + rel] = sha256_file(os.path.join(crate, *rel.split("/")))
     for rel in java_files(crate):
         out["java/" + rel] = sha256_file(os.path.join(crate, "java", *rel.split("/")))
-    files = ["Cargo.toml", "Cargo.lock", "rustfmt.toml", "tools/cost-compare/Cargo.toml", "mod/engine/Cargo.toml"]
-    for top in ("tools/cost-compare/src", "mod/engine/src"):
+    files = ["Cargo.toml", "Cargo.lock", "rustfmt.toml", "tools/cost-compare/Cargo.toml", "mod/src/engine/Cargo.toml"]
+    for top in ("tools/cost-compare/src", "mod/src/engine/src"):
         for d, _, names in os.walk(os.path.join(repo, *top.split("/"))):
             for n in names:
                 if n.endswith(".rs"):
@@ -128,7 +128,7 @@ def rules_explain_every_difference(golden, scratch):
     os.makedirs(os.path.join(copy, "tools"))
     for name in ("Cargo.toml", "Cargo.lock", "rustfmt.toml"):
         shutil.copy(os.path.join(REPO, name), copy)
-    shutil.copytree(os.path.join(REPO, "mod", "engine"), os.path.join(copy, "mod", "engine"), ignore=shutil.ignore_patterns("target"))
+    shutil.copytree(os.path.join(REPO, "mod", "src", "engine"), os.path.join(copy, "mod", "src", "engine"), ignore=shutil.ignore_patterns("target"))
     shutil.copytree(CRATE, os.path.join(copy, "tools", "cost-compare"), ignore=shutil.ignore_patterns("target", "__pycache__", "java", "port-26.3"))
     # The root workspace lists it as a member, so Cargo needs it there, although this run does not build it.
     shutil.copytree(os.path.join(REPO, "tools", "search-compare"), os.path.join(copy, "tools", "search-compare"), ignore=shutil.ignore_patterns("target", "__pycache__", "java"))

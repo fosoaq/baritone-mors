@@ -234,12 +234,7 @@ impl Goal {
             // `GoalTwoBlocks.isInGoal`
             Goal::TwoBlocks { x: gx, y: gy, z: gz } => x == *gx && (y == *gy || y == gy.wrapping_sub(1)) && z == *gz,
             // `GoalGetToBlock.isInGoal`
-            Goal::GetToBlock { x: gx, y: gy, z: gz } => {
-                let x_diff = x.wrapping_sub(*gx);
-                let y_diff = y.wrapping_sub(*gy);
-                let z_diff = z.wrapping_sub(*gz);
-                x_diff.wrapping_abs().wrapping_add((if y_diff < 0 { y_diff + 1 } else { y_diff }).wrapping_abs()).wrapping_add(z_diff.wrapping_abs()) <= 1
-            }
+            Goal::GetToBlock { x: gx, y: gy, z: gz } => get_to_block_in(x, y, z, *gx, *gy, *gz),
             // `GoalNear.isInGoal`
             Goal::Near { x: gx, y: gy, z: gz, range_sq } => {
                 let x_diff = x.wrapping_sub(*gx);

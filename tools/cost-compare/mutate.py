@@ -4,7 +4,7 @@
 Usage: mutate.py REPO GOLDEN_FILE ["name|name|..."]    run the mutations (all, or the named ones)
        mutate.py REPO --where                          list where each pattern matches, without building anything
 
-The workspace parts the comparison needs (root Cargo.toml and Cargo.lock, rustfmt.toml, mod/engine, tools/cost-compare)
+The workspace parts the comparison needs (root Cargo.toml and Cargo.lock, rustfmt.toml, mod/src/engine, tools/cost-compare)
 are copied into a temporary directory, once per worker; the repository is never touched. BARITONE_MUTATE_JOBS sets the number
 of workers (default: half of the threads, or 2 while a game or another build is running). A mutation is CAUGHT when any family's
 WRONG or close count differs from the unmutated run, or when the comparison aborts or runs over RUN_TIMEOUT seconds
@@ -28,7 +28,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-E = "mod/engine/src/"
+E = "mod/src/engine/src/"
 HELPER = E + "movement/helper.rs"
 TRAVERSE = E + "movement/traverse.rs"
 DESCEND = E + "movement/descend.rs"
@@ -117,10 +117,10 @@ M = [
     (DESCEND, "if unprotected <= 11 && is_climbable(&onto) {", "if false {", "fall: climb reset"),
     (DESCEND, "if is_bottom_slab(&onto) {", "if false {", "fall: bottom slab"),
     (DESCEND, "unprotected <= ctx.cfg.max_fall_no_water + 1", "unprotected <= ctx.cfg.max_fall_no_water", "fall: off by one"),
-    (DESCEND, "res.cost = tentative + ctx.cfg.place_penalty;", "res.cost = tentative;", "fall: bucket cost"),
+    (DESCEND, "res.cost = tentative + ctx.place_bucket_cost();", "res.cost = tentative;", "fall: bucket cost"),
     (ASCEND, "if !ctx.can_walk_on(dest_x, y, dest_z, to_place) {", "if !ctx.can_walk_on(dest_z, y, dest_x, to_place) {", "ascend: can_walk_on args swapped"),
     (ASCEND, "let to_place = ctx.get(dest_x, y, dest_z);", "let to_place = ctx.get(dest_x, y - 1, dest_z);", "ascend: landing cell one too low"),
-    (ASCEND, "ctx.cost_of_placing_at(dest_x, dest_z, &to_place)", "ctx.cost_of_placing_at(x, z, &to_place)", "ascend: placing cost at the start column"),
+    (ASCEND, "ctx.cost_of_placing_at(dest_x, y, dest_z, &to_place)", "ctx.cost_of_placing_at(x, y, z, &to_place)", "ascend: placing cost at the start column"),
     (ASCEND, "if additional_placement_cost >= COST_INF {\n            return COST_INF;", "if false {\n            return COST_INF;", "ascend: placing cost infinite"),
     (ASCEND, "if !ctx.is_replaceable(dest_x, dest_z, &to_place) {\n            return COST_INF;", "if false {\n            return COST_INF;", "ascend: not replaceable"),
     (ASCEND, "[(0, 0, -1), (0, 0, 1), (1, 0, 0), (-1, 0, 0), (0, -1, 0)]", "[(0, 0, -1), (0, 0, 1), (1, 0, 0), (-1, 0, 0)]", "ascend: no place against below"),
@@ -178,7 +178,7 @@ M = [
     (PILLAR, "let up = ctx.get(x, y + 1, z);\n        src_up = Some(up);", "let up = ctx.get(x, y + 2, z);\n        src_up = Some(up);", "pillar: water cell above one too high"),
     (PILLAR, "if is_water(&up) {\n            return LADDER_UP_ONE_COST;", "if false {\n            return LADDER_UP_ONE_COST;", "pillar: swim up"),
     (PILLAR, "return LADDER_UP_ONE_COST;\n        }\n    }\n    let mut place_cost", "return LADDER_DOWN_ONE_COST;\n        }\n    }\n    let mut place_cost", "pillar: swim up cost"),
-    (PILLAR, "place_cost = ctx.cost_of_placing_at(x, z, &from_state);", "place_cost = ctx.cost_of_placing_at(x, z, &from_down);", "pillar: placing cost on the floor"),
+    (PILLAR, "place_cost = ctx.cost_of_placing_at(x, y, z, &from_state);", "place_cost = ctx.cost_of_placing_at(x, y, z, &from_down);", "pillar: placing cost on the floor"),
     (PILLAR, "if place_cost >= COST_INF {\n            return COST_INF;", "if false {\n            return COST_INF;", "pillar: placing cost infinite"),
     (PILLAR, "if from_down.air {\n            place_cost += 0.1;", "if false {\n            place_cost += 0.1;", "pillar: air below extra"),
     (PILLAR, "place_cost += 0.1;", "place_cost += 0.2;", "pillar: air below extra amount"),
@@ -429,7 +429,7 @@ M = [
     (PARKOUR, "let dest_x = x.wrapping_add(i.wrapping_mul(x_diff));", "let dest_x = x.wrapping_add(i.wrapping_mul(z_diff));", "parkour: place x from z"),
     (PARKOUR, "let dest_z = z.wrapping_add(i.wrapping_mul(z_diff));", "let dest_z = z.wrapping_add(i.wrapping_mul(x_diff));", "parkour: place z from x"),
     (PARKOUR, "let to_replace = ctx.get(dest_x, y.wrapping_sub(1), dest_z);", "let to_replace = ctx.get(dest_x, y, dest_z);", "parkour: replaced cell offset"),
-    (PARKOUR, "let place_cost = ctx.cost_of_placing_at(dest_x, dest_z, &to_replace);", "let place_cost = ctx.cost_of_placing_at(x, z, &to_replace);", "parkour: placing cost position"),
+    (PARKOUR, "let place_cost = ctx.cost_of_placing_at(dest_x, y.wrapping_sub(1), dest_z, &to_replace);", "let place_cost = ctx.cost_of_placing_at(x, y.wrapping_sub(1), z, &to_replace);", "parkour: placing cost position"),
     (PARKOUR, "if place_cost >= COST_INF {\n            i -= 1;", "if false {\n            i -= 1;", "parkour: placing cost infinite"),
     (PARKOUR, "if !ctx.is_replaceable(dest_x, dest_z, &to_replace) {\n            i -= 1;", "if false {\n            i -= 1;", "parkour: not replaceable"),
     (PARKOUR, "if !check_overshoot_safety(ctx, dest_x.wrapping_add(x_diff), y, dest_z.wrapping_add(z_diff)) {\n            i -= 1;", "if false {\n            i -= 1;", "parkour: place overshoot safety"),
@@ -824,8 +824,8 @@ M = [
     (HELPER, "if !self.border.can_place_at(x, z) {\n            return COST_INF;\n        }\n        if !self.cfg.allow_place_source", "if false {\n            return COST_INF;\n        }\n        if !self.cfg.allow_place_source", "place: border"),
     (HELPER, "if !self.cfg.has_throwaway {\n            return COST_INF;", "if false {\n            return COST_INF;", "place: throwaway"),
     (HELPER, "        self.cfg.place_penalty\n    }", "        0.0\n    }", "place: penalty"),
-    (HELPER, "self.border.can_place_at(x, z) && self.pre.flags[self.get(x, y, z).id].place_against", "self.pre.flags[self.get(x, y, z).id].place_against", "place against: border"),
-    (HELPER, "self.border.can_place_at(x, z) && self.pre.flags[self.get(x, y, z).id].place_against", "self.border.can_place_at(x, z)", "place against: flag"),
+    (HELPER, "pub fn can_place_against(&self, x: i32, y: i32, z: i32) -> bool {\n        self.border.can_place_at(x, z) && self.pre.flags[self.get(x, y, z).id].place_against", "pub fn can_place_against(&self, x: i32, y: i32, z: i32) -> bool {\n        self.pre.flags[self.get(x, y, z).id].place_against", "place against: border"),
+    (HELPER, "pub fn can_place_against(&self, x: i32, y: i32, z: i32) -> bool {\n        self.border.can_place_at(x, z) && self.pre.flags[self.get(x, y, z).id].place_against", "pub fn can_place_against(&self, x: i32, y: i32, z: i32) -> bool {\n        self.border.can_place_at(x, z)", "place against: flag"),
     (HELPER, "!self.border.can_place_at(x, z) || self.pre.flags[b.id].never_break || self.avoid_adjacent_breaking(x, y + 1, z, true) || self.avoid_adjacent_breaking(x + 1, y, z, false) || self.avoid_adjacent_breaking(x - 1, y, z, false) || self.avoid_adjacent_breaking(x, y, z + 1, false) || self.avoid_adjacent_breaking(x, y, z - 1, false)", "self.pre.flags[b.id].never_break || self.avoid_adjacent_breaking(x, y + 1, z, true) || self.avoid_adjacent_breaking(x + 1, y, z, false) || self.avoid_adjacent_breaking(x - 1, y, z, false) || self.avoid_adjacent_breaking(x, y, z + 1, false) || self.avoid_adjacent_breaking(x, y, z - 1, false)", "avoid breaking: drop !border.can_place_at(x, z)"),
     (HELPER, "!self.border.can_place_at(x, z) || self.pre.flags[b.id].never_break || self.avoid_adjacent_breaking(x, y + 1, z, true) || self.avoid_adjacent_breaking(x + 1, y, z, false) || self.avoid_adjacent_breaking(x - 1, y, z, false) || self.avoid_adjacent_breaking(x, y, z + 1, false) || self.avoid_adjacent_breaking(x, y, z - 1, false)", "!self.border.can_place_at(x, z) || self.avoid_adjacent_breaking(x, y + 1, z, true) || self.avoid_adjacent_breaking(x + 1, y, z, false) || self.avoid_adjacent_breaking(x - 1, y, z, false) || self.avoid_adjacent_breaking(x, y, z + 1, false) || self.avoid_adjacent_breaking(x, y, z - 1, false)", "avoid breaking: drop pre.flags[b.id].never_break"),
     (HELPER, "!self.border.can_place_at(x, z) || self.pre.flags[b.id].never_break || self.avoid_adjacent_breaking(x, y + 1, z, true) || self.avoid_adjacent_breaking(x + 1, y, z, false) || self.avoid_adjacent_breaking(x - 1, y, z, false) || self.avoid_adjacent_breaking(x, y, z + 1, false) || self.avoid_adjacent_breaking(x, y, z - 1, false)", "!self.border.can_place_at(x, z) || self.pre.flags[b.id].never_break || self.avoid_adjacent_breaking(x + 1, y, z, false) || self.avoid_adjacent_breaking(x - 1, y, z, false) || self.avoid_adjacent_breaking(x, y, z + 1, false) || self.avoid_adjacent_breaking(x, y, z - 1, false)", "avoid breaking: drop avoid_adjacent_breaking(x, y + 1, z, true)"),
@@ -889,21 +889,32 @@ M = [
 
 RUN_TIMEOUT = 300  # seconds; the unmutated comparison takes under a minute on 10000 grids
 ABORTED = {"aborted": (0, 0)}  # what build_and_run returns when the comparison itself exits with an error
-COPIED = ["Cargo.toml", "Cargo.lock", "rustfmt.toml", "mod/engine/Cargo.toml", "mod/engine/src", "tools/cost-compare/Cargo.toml", "tools/cost-compare/src", "tools/search-compare/Cargo.toml", "tools/search-compare/src"]
+COPIED = ["Cargo.toml", "Cargo.lock", "rustfmt.toml", "mod/src/engine/Cargo.toml", "mod/src/engine/src", "tools/cost-compare/Cargo.toml", "tools/cost-compare/src", "tools/search-compare/Cargo.toml", "tools/search-compare/src"]
 FAMILY = re.compile(r"^(\w+): \d+ evals, \d+ finite, \d+ distinct, exact \d+, within 1e-9 (\d+), WRONG (\d+)\s*$", re.M)
 
 
 def where(repo):
-    for name_file, pat, _, name in [(f, a, b, n) for f, a, b, n in M]:
+    """Lists where each pattern matches. Returns 1 when one is missing, occurs twice or a name is used twice, so that CI can run it."""
+    bad = 0
+    for name_file, pat, _, name in M:
         with open(os.path.join(repo, name_file), encoding="utf-8") as f:
             text = f.read()
         i = text.find(pat)
         if i < 0:
+            bad += 1
             print(f"NOT FOUND  {name}  ({name_file})")
             continue
         line = text.count("\n", 0, i) + 1
         fn = re.findall(r"^\s*(?:pub )?fn (\w+)", text[:i], re.M)
-        print(f"{name_file}:{line} in {fn[-1] if fn else '-'}: {name}" + ("  (AMBIGUOUS: pattern occurs " + str(text.count(pat)) + " times)" if text.count(pat) > 1 else ""))
+        twice = text.count(pat) > 1
+        bad += twice
+        print(f"{name_file}:{line} in {fn[-1] if fn else '-'}: {name}" + ("  (AMBIGUOUS: pattern occurs " + str(text.count(pat)) + " times)" if twice else ""))
+    names = [m[3] for m in M]
+    dup = sorted({n for n in names if names.count(n) > 1})
+    if dup:
+        print("names used twice:", dup)
+    print(f"{len(M)} mutations, {bad} without exactly one match")
+    return 1 if bad or dup else 0
 
 
 def counts(output):
@@ -1047,8 +1058,7 @@ class Worker:
 def main():
     repo = os.path.abspath(sys.argv[1])
     if len(sys.argv) > 2 and sys.argv[2] == "--where":
-        where(repo)
-        return 0
+        return where(repo)
     gold = os.path.abspath(sys.argv[2])
     mutations = M
     if len(sys.argv) > 3:

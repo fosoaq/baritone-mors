@@ -216,7 +216,7 @@ rewrites, with no such oracle from S4 on.
 The gate passed at Horizon Nightly `66f3981`, upstream `26.3` commit `25111da` and upstream `1.21.4` commit `1b8e87c`.
 
 **Horizon's facts against Java's (L1).** All 1,786,150 facts of all 35,723 block states of `26.3` are equal, and each state's
-id, name and properties match. No exception is listed. The table comes from `mod/glue/state_facts.rs`, which the mod will
+id, name and properties match. No exception is listed. The table comes from `mod/src/game/facts.rs`, which the mod will
 use. Of 103 errors injected into that file, 97 are caught, and the other 6 cannot show in vanilla's data (the reasons are in
 `tools/facts-compare/mutate.py`).
 

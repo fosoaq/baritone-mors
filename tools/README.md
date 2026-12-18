@@ -4,16 +4,16 @@ Test tools for the port. They are not part of the mod.
 
 ## cost-compare
 
-Compares upstream's real Java classes with `mod/engine`, bit for bit. The Java side never holds a second implementation of
+Compares upstream's real Java classes with `mod/src/engine`, bit for bit. The Java side never holds a second implementation of
 a rule: it builds worlds and settings, calls upstream's own classes, and writes down what they answer.
 
 1. `java/` is a JUnit test to copy into a checkout of upstream's `src/test/java/` (`run_compare.py` does it). It writes one
    golden file:
    - `S` lines: the palette (about 190 block states, oak doors over facing, hinge and open, copper and iron doors, gates,
      trapdoors, stairs, slabs, snow, fluids of every level, bamboo, a moving piston, and more). Each carries the raw game facts
-     that `mod/engine/src/blocks.rs` `State` holds, and the mining strength with a pickaxe and with an empty hand (kept out of
+     that `mod/src/engine/src/blocks.rs` `State` holds, and the mining strength with a pickaxe and with an empty hand (kept out of
      `State`: the comparison builds the `tool_strength` slice from them). Baritone's rules are never exported as facts.
-   - `C` lines: 14 configurations. Each setting of `mod/engine/src/config.rs` takes two different values in at least one of
+   - `C` lines: 14 configurations. Each setting of `mod/src/engine/src/config.rs` takes two different values in at least one of
      them, including the three block lists; `main.rs` checks that and fails if a setting is missing a value.
      Settings are applied to `Baritone.settings()` before each context is built, and `PrecomputedData.forCurrentSettings`
      rebuilds its table by itself when they changed.
@@ -41,7 +41,7 @@ a rule: it builds worlds and settings, calls upstream's own classes, and writes 
 2. `src/main.rs` is the comparison. It reads the golden file, runs the engine (`Moves::ALL[ordinal].apply`, the rule
    functions, the goals) and prints one line per family: evals, finite, distinct, exact, within 1e-9 and WRONG. A family
    with no finite result tested nothing, so `run_compare.py` fails on it. `cost-compare` is a member of the root workspace
-   and depends on `mod/engine` by path; it has no `Cargo.lock` or profile of its own.
+   and depends on `mod/src/engine` by path; it has no `Cargo.lock` or profile of its own.
 3. `mutate.py` puts one deliberate error at a time into a copy of the engine and reports whether the comparison notices.
    Use it to check that the data is strong enough, because a clean comparison can also mean a weak test. Each mutation is
    `(file, pattern, replacement, name)`; `mutate.py REPO --where` shows where every pattern matches. To save time, a run stops at its
@@ -94,8 +94,8 @@ The engine follows 1.21.4's rules, so with `--port 26.3` the differences between
 recorded in the report and are not a failure; every other check still applies (a family with no finite result still fails).
 The registry sweep covers all 35,723 block states of 26.3.
 
-`rules-26.3.patch` makes a scratch copy of `mod/engine` behave like 26.3's rules, one group of hunks per rule (each has a
-`# rule:` line). Never apply it to the real engine. To use it, copy `Cargo.toml`, `Cargo.lock`, `mod/engine` and
+`rules-26.3.patch` makes a scratch copy of `mod/src/engine` behave like 26.3's rules, one group of hunks per rule (each has a
+`# rule:` line). Never apply it to the real engine. To use it, copy `Cargo.toml`, `Cargo.lock`, `mod/src/engine` and
 `tools/cost-compare` (without `target` and `java`) to a scratch directory, run `patch -p1 -F0 < rules-26.3.patch` there, and
 run `cargo run --release -p cost-compare -- GOLDEN` in it with the golden file of the 26.3 run. At 10,000 grids the
 unpatched engine differs from 26.3 in 22,349 results; with the whole patch there are 0 wrong and 0 close in every family.
@@ -124,7 +124,7 @@ Known limits:
 
 L2: does the same world, goal and settings give the same search? It compares whole searches of upstream's real classes
 (`AStarPathFinder`, `Path`, `CutoffPath`, `SplicedPath`, `Favoring`, `Avoidance`, and `PathingBehavior.createPathfinder` by
-reflection) with `mod/engine`, node by node. The Java side never holds a second implementation: it builds worlds and settings, runs
+reflection) with `mod/src/engine`, node by node. The Java side never holds a second implementation: it builds worlds and settings, runs
 upstream and writes down what it answered.
 
 1. `java/baritone/pathing/calc/SearchGoldenDump.java` is a JUnit test. It sits in upstream's package `baritone.pathing.calc`,
@@ -208,7 +208,7 @@ Known limits:
 
 ## bench
 
-Times upstream's real search against `mod/engine`'s on the same large generated worlds, and compares them by seed. The results and
+Times upstream's real search against `mod/src/engine`'s on the same large generated worlds, and compares them by seed. The results and
 their limits are in [`docs/BENCHMARK.md`](../docs/BENCHMARK.md). Like the other comparisons it holds no second Java search: it times
 `PathingBehavior.createPathfinder` and `AbstractNodeCostSearch.calculate` of the checkout.
 
@@ -249,7 +249,7 @@ crates in the git-ignored `upstream/horizon-nightly`.
 - `java/baritone/FactsDump.java` writes what real Minecraft says about every block state, with the fields of the engine's
   `State`. It binds the vanilla block and fluid tags first. A bare `Bootstrap` has neither, and without the fluid tags
   Java says that lava is pathfindable.
-- `src/main.rs` compiles `mod/glue/state_facts.rs`, the mapping the mod will use, and compares field by field. A state's
+- `src/main.rs` compiles `mod/src/game/facts.rs`, the mapping the mod will use, and compares field by field. A state's
   identity (its id, name and properties) has to match too.
 - `expected-differences.txt` lists the explained differences. It is empty today. An unlisted difference fails, and so does
   an entry that matches nothing. For each difference, the tool also says whether the engine's answers change.
@@ -337,10 +337,10 @@ It replaces the mod built into the instance, so build `mod/` again afterwards. N
 
 ## The mod and its scenario trigger
 
-`mod/` is the native mod (id `baritone_rs`): the bundle `horizon-mixin.toml`, `runtime.rs` (state, snapshots, the tick, the commands, the
-drawing, and the scenario trigger below), small hook helpers (`tick.rs`, `movement.rs`, `command.rs`, `commands.rs`, `list.rs`,
-`primitives.rs`, `unload.rs`, `disconnecting.rs`), `engine/` as a `[[crate]]`, and `glue/state_facts.rs`, which is injected as the module
-`baritone_rs_facts` and is also the file `tools/facts-compare` compiles (one file, no copy). It pins Horizon `66f3981`. In the game:
+`mod/` is the native mod (id `baritone`, its data folder `baritone_rs`): the manifest `horizon-mod.toml`; `src/game/` with `runtime.rs` (state, snapshots,
+the tick, the commands, the drawing, and the scenario trigger below), `elytra.rs`, and `facts.rs`, which is injected as the module `baritone_facts` and
+is also the file `tools/facts-compare` compiles (one file, no copy); `src/mixins/` with the small hook helpers; and `src/engine` as a crate. It pins
+Horizon `3ef578d`. In the game:
 
 - `/b goto <x> <y> <z>`, `/b goto <x> <z>`, `/b goto <y>` (a `~` makes a number relative to the player; `k` and `m` scale), `/b goal [<x> <y> <z> | <x> <z> | <y> | clear]` (no argument: the player's feet),
   `/b path`, `/b eta`, `/b set [list | modified | reset <name|all> | toggle <name> | save | load | <name> [value]]`, `/b stop`, `/b help`, `/b trace`. `/baritone` is the same, and so are `cancel` for `stop` and `setting`/`settings` for `set`.

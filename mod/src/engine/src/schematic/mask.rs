@@ -58,11 +58,6 @@ impl StaticMask {
         StaticMask::Cylinder { width, height, length, filled, alignment }
     }
 
-    /// `StaticMask.not`.
-    pub fn not(self) -> StaticMask {
-        StaticMask::Not(Box::new(self))
-    }
-
     /// `StaticMask.union`.
     pub fn union(self, other: StaticMask) -> StaticMask {
         StaticMask::Binary { a: Box::new(self), b: Box::new(other), operator: Operator::Or }
@@ -164,6 +159,15 @@ impl StaticMask {
     }
 }
 
+/// `StaticMask.not`.
+impl std::ops::Not for StaticMask {
+    type Output = StaticMask;
+
+    fn not(self) -> StaticMask {
+        StaticMask::Not(Box::new(self))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -196,7 +200,7 @@ mod tests {
         let b = StaticMask::cylinder(7, 7, 7, true, Axis::Y);
         let both = a.clone().intersection(b.clone());
         let either = a.clone().union(b.clone());
-        let neither = either.clone().not();
+        let neither = !either.clone();
         for x in 0..7 {
             for y in 0..7 {
                 for z in 0..7 {

@@ -61,12 +61,6 @@ pub struct ElytraOut {
     pub cancel_segment: bool,
 }
 
-impl Default for WalkMode {
-    fn default() -> WalkMode {
-        WalkMode::Off
-    }
-}
-
 /// A position of the landing search, ordered so the heap gives the one closest to the target (and the highest) first.
 #[derive(PartialEq, Eq)]
 struct Queued {
@@ -689,13 +683,8 @@ mod tests {
 
     impl Flat {
         fn new() -> Flat {
-            let mut air = BlockState::default();
-            air.air = true;
-            air.name = "air".to_string();
-            air.fluid = Fluid::None;
-            let mut stone = BlockState::default();
-            stone.name = "stone".to_string();
-            stone.shape_full = true;
+            let air = BlockState { air: true, name: "air".to_string(), fluid: Fluid::None, ..Default::default() };
+            let stone = BlockState { name: "stone".to_string(), shape_full: true, ..Default::default() };
             Flat { air, stone }
         }
     }

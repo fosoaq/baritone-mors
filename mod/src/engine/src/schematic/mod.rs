@@ -15,6 +15,9 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use transform::{Mirror, Turns};
 
+/// A selection's `(min, max)` corners.
+pub type SelectionBox = ((i32, i32, i32), (i32, i32, i32));
+
 /// `ISchematic`: what a build wants the world to be, block by block, relative to its own corner.
 pub trait ISchematic: Send + Sync {
     /// `ISchematic.widthX`.
@@ -99,7 +102,7 @@ pub enum MaskKind {
     /// `MapArtSchematic`: from the lowest non-air block of a column up. `height_map[x * length + z]`; `i32::MAX` for a column with no block.
     MapArt { height_map: Vec<i32>, length: i32 },
     /// `SelectionSchematic`: the selections as `(min, max)` corners relative to the schematic's origin.
-    Selections(Vec<((i32, i32, i32), (i32, i32, i32))>),
+    Selections(Vec<SelectionBox>),
 }
 
 /// `MaskSchematic`: another schematic, on the positions a mask lets through.

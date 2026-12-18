@@ -38,21 +38,20 @@ impl ChunkGeneratorHell {
         let pnr = self.perlin_noise1.generate(x_offset, y_offset, z_offset, X_SIZE, Y_SIZE, Z_SIZE, 8.555150000000001, 34.2206, 8.555150000000001);
         let mut i = 0;
         let mut adouble = [0.0f64; Y_SIZE];
-        for j in 0..Y_SIZE {
-            adouble[j] = (j as f64 * std::f64::consts::PI * 6.0 / Y_SIZE as f64).cos() * 2.0;
+        for (j, a) in adouble.iter_mut().enumerate() {
+            *a = (j as f64 * std::f64::consts::PI * 6.0 / Y_SIZE as f64).cos() * 2.0;
             let mut d2 = j as f64;
             if j > Y_SIZE / 2 {
                 d2 = (Y_SIZE - 1 - j) as f64;
             }
             if d2 < 4.0 {
                 d2 = 4.0 - d2;
-                adouble[j] -= d2 * d2 * d2 * 10.0;
+                *a -= d2 * d2 * d2 * 10.0;
             }
         }
         for _l in 0..X_SIZE {
             for _i1 in 0..Z_SIZE {
-                for k in 0..Y_SIZE {
-                    let d4 = adouble[k];
+                for (k, &d4) in adouble.iter().enumerate() {
                     let d5 = ar[i] / 512.0;
                     let d6 = br[i] / 512.0;
                     let d7 = (pnr[i] / 10.0 + 1.0) / 2.0;

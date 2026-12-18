@@ -67,12 +67,15 @@ impl Selection {
     }
 }
 
+/// A build `sel` starts: the schematic's file name, the schematic, and its origin.
+pub type SelectionBuild = (String, Arc<dyn ISchematic>, (i32, i32, i32));
+
 /// What `sel` answered: chat lines, an error (the text of the exception) and a build to start.
 #[derive(Default)]
 pub struct SelOutcome {
     pub lines: Vec<String>,
     pub error: Option<String>,
-    pub build: Option<(String, Arc<dyn ISchematic>, (i32, i32, i32))>,
+    pub build: Option<SelectionBuild>,
 }
 
 impl SelOutcome {

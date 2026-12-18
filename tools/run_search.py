@@ -54,8 +54,8 @@ def source_hashes():
     out = {}
     for rel, p in sorted(java_files().items()):
         out["java/" + rel] = rc.sha256_file(p)
-    files = ["Cargo.toml", "Cargo.lock", "rustfmt.toml", "tools/search-compare/Cargo.toml", "mod/engine/Cargo.toml", "tools/run_search.py"]
-    for top in ("tools/search-compare/src", "mod/engine/src"):
+    files = ["Cargo.toml", "Cargo.lock", "rustfmt.toml", "tools/search-compare/Cargo.toml", "mod/src/engine/Cargo.toml", "tools/run_search.py"]
+    for top in ("tools/search-compare/src", "mod/src/engine/src"):
         for d, _, names in os.walk(os.path.join(REPO, *top.split("/"))):
             for n in names:
                 if n.endswith(".rs"):

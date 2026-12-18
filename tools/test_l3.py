@@ -176,6 +176,7 @@ class JudgeTests(unittest.TestCase):
 
 
 class OwnershipTests(unittest.TestCase):
+    @unittest.skipUnless(os.path.isdir("/proc"), "reads /proc/<pid>/environ: Linux only")
     def test_only_the_game_started_by_this_run_is_listed(self):
         import subprocess
         spec = "spec/some.json"

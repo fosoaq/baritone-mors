@@ -510,7 +510,7 @@ impl BuilderProcess {
             let mirror = if b.build_schematic_mirror == 1 { crate::schematic::transform::Mirror::LeftRight } else { crate::schematic::transform::Mirror::FrontBack };
             sch = Arc::new(MirroredSchematic::new(sch, mirror, Arc::clone(&index)));
         }
-        if b.build_schematic_rotation % 4 != 0 {
+        if !b.build_schematic_rotation.is_multiple_of(4) {
             sch = Arc::new(RotatedSchematic::new(sch, b.build_schematic_rotation % 4, Arc::clone(&index)));
         }
         sch = Arc::new(SkipSchematic { inner: sch, skip: vec![], index: Arc::clone(&index), skip_blocks: b.build_skip_blocks.clone() });

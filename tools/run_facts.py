@@ -31,7 +31,7 @@ EXPECTED = os.path.join(TOOL, "expected-differences.txt")
 REPORT = os.path.join(REPO, "reports", "facts-compare-26.3.json")
 MUTATE = os.path.join(TOOL, "mutate.py")
 INPUTS = (
-    "mod/glue/state_facts.rs",
+    "mod/src/game/facts.rs",
     "tools/facts-compare/Cargo.lock",
     "tools/facts-compare/Cargo.toml",
     "tools/facts-compare/expected-differences.txt",
@@ -40,7 +40,7 @@ INPUTS = (
     "tools/facts-compare/src/main.rs",
     "tools/run_facts.py",
 )
-ENGINE = os.path.join(REPO, "mod", "engine", "src")
+ENGINE = os.path.join(REPO, "mod", "src", "engine", "src")
 EXPORTS = ("facts.json", "gameplay-facts.json", "block-behaviours.json", "block-tags.json", "mob-data.json")
 TEST = "baritone.FactsDump"
 

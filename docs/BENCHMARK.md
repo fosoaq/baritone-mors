@@ -1,6 +1,6 @@
 # Benchmark: search speed against upstream Baritone
 
-How fast is the port's search (`mod/engine`) next to upstream Baritone's real search, on the same world, start, goal and
+How fast is the port's search (`mod/src/engine`) next to upstream Baritone's real search, on the same world, start, goal and
 settings? The question: compare by seed (a comparison across different seeds means nothing; several seeds give
 more comparisons), and show how much further Rust gets in the same time limit. Every number below is a pair measured on one world.
 
@@ -33,7 +33,7 @@ None of this says what a player would see. It times the search alone, on this ma
 
 Upstream's own classes: `PathingBehavior.createPathfinder` and `AbstractNodeCostSearch.calculate(primary, failure)` of the pinned checkout (`upstream/baritone-1.21.4`, commit
 `1b8e87c`), through the same harness as L2 (`SearchGoldenDump`'s palette, configuration and context helpers). The Rust side calls `create_pathfinder` and `calculate` of
-`mod/engine`. The timed span is the same on both sides: from the creation of the finder to the returned result, which includes
+`mod/src/engine`. The timed span is the same on both sides: from the creation of the finder to the returned result, which includes
 `postProcess`, the two cutoffs and the result type. It leaves out the world, the settings and the context (block tables, tool strengths), and the JVM start.
 
 ### Worlds, one generator

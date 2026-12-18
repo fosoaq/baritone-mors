@@ -1,6 +1,7 @@
 name: CI
 
-# On every push and pull request: the tests, and the .hmod packs.
+# On every push and pull request: format, clippy, the tests, and the .hmod packs. verify.yml runs the gate against
+# upstream's Java classes.
 
 on:
   push:
@@ -16,15 +17,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - name: Format
         run: |
           # The mod's crate needs the game to build, so its files are checked one by one (rustfmt follows their modules).
           cargo fmt --all --check
           git ls-files 'mod/src/game/*.rs' 'mod/src/mixins/*.rs' 'mod/src/lib.rs' | xargs rustfmt --check --edition 2024
-      - name: Tests (the engine and the tools)
+      - name: Clippy
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - name: Tests (the engine, the comparisons and the tools)
         run: |
-          cargo test --locked -p baritone-engine
+          cargo test --locked --workspace
+          python3 -m unittest discover -s tools -p 'test_*.py'
+          # The mutation tools match source text: every pattern must still occur exactly once.
+          python3 tools/cost-compare/mutate.py . --where > /dev/null
+          python3 tools/search-compare/mutate.py . --where
           python3 tools/check_public_tree.py || [ $? = 3 ]
       - name: Pack the .hmod
         run: python3 tools/pack_hmod.py mod dist

@@ -734,8 +734,8 @@ def main(argv=None):
 
 def source_files():
     out = ["tools/run_bench.py", "tools/bench/Cargo.toml", "tools/bench/src/main.rs", "tools/bench/java/baritone/pathing/calc/SearchBench.java",
-           "tools/search-compare/src/parse.rs", "mod/engine/Cargo.toml"]
-    for d, _, names in os.walk(os.path.join(REPO, "mod", "engine", "src")):
+           "tools/search-compare/src/parse.rs", "mod/src/engine/Cargo.toml"]
+    for d, _, names in os.walk(os.path.join(REPO, "mod", "src", "engine", "src")):
         for n in names:
             if n.endswith(".rs"):
                 out.append(os.path.relpath(os.path.join(d, n), REPO).replace(os.sep, "/"))

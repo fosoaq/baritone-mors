@@ -149,6 +149,7 @@ fn thin_height(name: &str) -> Option<f64> {
 
 /// Where the segment meets the box of a cell that is `height` high: the time (0 to 1) and the face it enters by, or `None` when it passes by. A start
 /// inside the box is a hit at time 0.
+#[cfg(test)]
 fn clip_box(s: [f64; 3], dir: [f64; 3], cell: [i32; 3], height: f64) -> Option<(f64, Direction)> {
     let lo = [f64::from(cell[0]), f64::from(cell[1]), f64::from(cell[2])];
     clip_aabb(s, dir, lo, [lo[0] + 1.0, lo[1] + height, lo[2] + 1.0])

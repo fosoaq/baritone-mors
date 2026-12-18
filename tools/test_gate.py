@@ -77,7 +77,7 @@ class ParseCompare(unittest.TestCase):
 
     def test_source_hashes_cover_inputs(self):
         h = rc.source_hashes()
-        for k in ("tools/cost-compare/src/main.rs", "mod/engine/src/movement/helper.rs", "mod/engine/src/goals.rs", "Cargo.toml", "Cargo.lock", "rustfmt.toml", "tools/cost-compare/Cargo.toml", "mod/engine/Cargo.toml"):
+        for k in ("tools/cost-compare/src/main.rs", "mod/src/engine/src/movement/helper.rs", "mod/src/engine/src/goals.rs", "Cargo.toml", "Cargo.lock", "rustfmt.toml", "tools/cost-compare/Cargo.toml", "mod/src/engine/Cargo.toml"):
             self.assertIn(k, h)
         self.assertNotIn("tools/cost-compare/src/lib.rs", h)
         self.assertTrue(any(k.startswith("java/") for k in h))
@@ -177,14 +177,14 @@ class Mutation(unittest.TestCase):
 
 class CurrentReport(unittest.TestCase):
     def setUp(self):
-        self.src = {"mod/engine/src/lib.rs": "a", "tools/cost-compare/src/main.rs": "b"}
+        self.src = {"mod/src/engine/src/lib.rs": "a", "tools/cost-compare/src/main.rs": "b"}
         self.rep = {"sources": dict(self.src, golden="g"), "upstream_commit": "c1", "grids": 5, "gate": {"mutation_inputs": "m1"}}
 
     def test_same(self):
         self.assertTrue(gate.comparison_current(self.rep, self.src, "c1", 5, "m1"))
 
     def test_changed_source(self):
-        self.assertFalse(gate.comparison_current(self.rep, dict(self.src, **{"mod/engine/src/lib.rs": "z"}), "c1", 5, "m1"))
+        self.assertFalse(gate.comparison_current(self.rep, dict(self.src, **{"mod/src/engine/src/lib.rs": "z"}), "c1", 5, "m1"))
 
     def test_changed_commit_or_grids(self):
         self.assertFalse(gate.comparison_current(self.rep, self.src, "c2", 5, "m1"))
