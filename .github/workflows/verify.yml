@@ -73,9 +73,10 @@ jobs:
                 --facts-upstream "$RUNNER_TEMP/up263" --facts-jdk "$JAVA_HOME_25_X64")
           [ "$MUTATION" = true ] || args+=(--no-mutation)
           python3 tools/gate.py "${args[@]}" || code=$?
-          # Exit 2 is "nothing failed, but a step was skipped": only the block facts may be.
+          # Exit 2 is "nothing failed, but a step was skipped": only the block facts, the public-tree deny list (not set up
+          # here; ci.yml runs the check without it) and a mutation step that was asked to be left out may be.
           if [ "${code:-0}" = 2 ]; then
-            python3 -c 'import json,sys; s=json.load(open("gate-result.json"))["skipped"]; print("skipped:", s); sys.exit(0 if all(x=="facts" or x.startswith("mutation") or x.startswith("search mutation") for x in s) else 1)'
+            python3 -c 'import json,sys; s=json.load(open("gate-result.json"))["skipped"]; print("skipped:", s); sys.exit(0 if all(x in ("facts", "public tree") or x.endswith("mutation") for x in s) else 1)'
           elif [ "${code:-0}" != 0 ]; then
             exit "$code"
           fi
