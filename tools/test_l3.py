@@ -7,6 +7,7 @@ import os
 import re
 import sys
 import tempfile
+import time
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "l3"))
@@ -187,6 +188,11 @@ class OwnershipTests(unittest.TestCase):
         saved = run.running
         try:
             run.running = lambda name: [str(p.pid) for p in procs]
+            # A fresh process shows its environment in /proc only a moment after it starts.
+            for _ in range(50):
+                if run.started_by(spec):
+                    break
+                time.sleep(0.1)
             self.assertEqual(run.started_by(spec), [str(ours.pid)])
         finally:
             run.running = saved
