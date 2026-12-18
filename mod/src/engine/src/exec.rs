@@ -442,7 +442,7 @@ impl PathExecutor {
         controls.keys.jump = true;
     }
 
-    /// `PathExecutor.canStartHeadHitting`: 
+    /// `PathExecutor.canStartHeadHitting`:
     fn can_start_head_hitting<W: WorldView>(&self, env: &Env<'_, W>, controls: &Controls, current: &Movement, dir: Pos) -> bool {
         if !matches!(current.kind, MovementKind::Traverse | MovementKind::Diagonal) || dir.y != 0 {
             return false; // head hitting only applies to flat walking movements
@@ -460,7 +460,7 @@ impl PathExecutor {
         !controls.keys.sneak
     }
 
-    /// `PathExecutor.underHeadBonkCeiling`: 
+    /// `PathExecutor.underHeadBonkCeiling`:
     fn under_head_bonk_ceiling<W: WorldView>(&self, env: &Env<'_, W>, dir: Pos, feet: Pos) -> bool {
         let ceiling = feet.above(2);
         if env.fully_passable(ceiling) || !crate::movement::helper::is_block_normal_cube(env.get(ceiling).s) {
@@ -470,7 +470,7 @@ impl PathExecutor {
         self.clear_of_ceiling_entrance(env, feet, dir.x, 0) && self.clear_of_ceiling_entrance(env, feet, 0, dir.z)
     }
 
-    /// `PathExecutor.clearOfCeilingEntrance`: 
+    /// `PathExecutor.clearOfCeilingEntrance`:
     fn clear_of_ceiling_entrance<W: WorldView>(&self, env: &Env<'_, W>, feet: Pos, dx: i32, dz: i32) -> bool {
         if dx == 0 && dz == 0 {
             return true;

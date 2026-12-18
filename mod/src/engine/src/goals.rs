@@ -84,13 +84,31 @@ pub enum Goal {
     /// `false` and `heuristic()` to negative infinity: a goal that is never reached, only walked away from. Holds the `GoalRunAway`.
     NeverInGoal(Box<Goal>),
     /// BuilderProcess.GoalBreak: `GoalGetToBlock` that is not satisfied from above.
-    Break { x: i32, y: i32, z: i32 },
+    Break {
+        x: i32,
+        y: i32,
+        z: i32,
+    },
     /// The anonymous `GoalGetToBlock` of `BuilderProcess.breakGoal`, on the block above the one to break: any neighbour of it except itself and anything higher.
-    BreakFromAbove { x: i32, y: i32, z: i32 },
+    BreakFromAbove {
+        x: i32,
+        y: i32,
+        z: i32,
+    },
     /// BuilderProcess.GoalAdjacent: stand next to `(x, y, z)` but not on it and not on `no`.
-    Adjacent { x: i32, y: i32, z: i32, no: (i32, i32, i32), allow_same_level: bool },
+    Adjacent {
+        x: i32,
+        y: i32,
+        z: i32,
+        no: (i32, i32, i32),
+        allow_same_level: bool,
+    },
     /// BuilderProcess.GoalPlace: a `GoalBlock` on top of the position to place at, pulled to low y.
-    Place { x: i32, y: i32, z: i32 },
+    Place {
+        x: i32,
+        y: i32,
+        z: i32,
+    },
     /// BuilderProcess.JankyGoalComposite: in the goal for either, but only `primary` gives the heuristic.
     Janky(Box<Goal>, Box<Goal>),
 }

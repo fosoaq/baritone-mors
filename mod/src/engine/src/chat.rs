@@ -94,10 +94,7 @@ pub fn paginate(entries: &[ChatLine], page: Option<&str>, command_prefix: Option
         (true, Some(prefix)) => Part { text: text.to_string(), hover: Some(hover.to_string()), click: Some(Click::Run(format!("{prefix} {to}"))), ..Part::default() },
         _ => Part { text: text.to_string(), color: Some(DARK_GRAY), ..Part::default() },
     };
-    let pager = ChatLine { parts: vec![arrow("<<", has_prev, current.saturating_sub(1), "Click to view previous page")] }
-        .push(Part { text: " | ".to_string(), color: Some(GRAY), ..Part::default() })
-        .push(arrow(">>", has_next, current + 1, "Click to view next page"))
-        .push(Part { text: format!(" {current}/{max_page}"), color: Some(GRAY), ..Part::default() });
+    let pager = ChatLine { parts: vec![arrow("<<", has_prev, current.saturating_sub(1), "Click to view previous page")] }.push(Part { text: " | ".to_string(), color: Some(GRAY), ..Part::default() }).push(arrow(">>", has_next, current + 1, "Click to view next page")).push(Part { text: format!(" {current}/{max_page}"), color: Some(GRAY), ..Part::default() });
     out.push(pager);
     Ok(out)
 }

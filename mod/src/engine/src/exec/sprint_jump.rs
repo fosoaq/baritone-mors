@@ -100,18 +100,7 @@ impl SprintJump {
         let diagonal = dir.x != 0 && dir.z != 0;
         let feet = p.feet();
         // the head tops out at y + 3.05, so y + 3 has to be clear. a ceiling at y + 2 is a head hitter, not ours
-        if !p.on_ground
-            || !p.sprinting
-            || p.in_water
-            || p.in_lava
-            || is_climbable(&env.get(feet))
-            || feet != start
-            || (p.y - f64::from(start.y)).abs() > 1e-3
-            || diagonal && !env.set.sprint_jumping_diagonals
-            || !facts.plain_physics
-            || !solid_floor(env, start.below(1))
-            || !clear(env, start.x, start.y, start.z, start.y + 3)
-        {
+        if !p.on_ground || !p.sprinting || p.in_water || p.in_lava || is_climbable(&env.get(feet)) || feet != start || (p.y - f64::from(start.y)).abs() > 1e-3 || diagonal && !env.set.sprint_jumping_diagonals || !facts.plain_physics || !solid_floor(env, start.below(1)) || !clear(env, start.x, start.y, start.z, start.y + 3) {
             return None;
         }
         let mut floors = vec![0.0; MAX_RUNWAY + 1];
@@ -124,15 +113,7 @@ impl SprintJump {
             let walking = if diagonal { m.kind == MovementKind::Diagonal && dest.y == src.y } else { matches!(m.kind, MovementKind::Traverse | MovementKind::Ascend | MovementKind::Descend) };
             // breaking is like 5x slower when you're jumping, and momentum doesn't wait for a block to be placed.
             // on a diagonal the hitbox corners sweep through both side cells, and drift can land us in one
-            if !walking
-                || dest.x - src.x != dir.x
-                || dest.z - src.z != dir.z
-                || !to_break(m, env.ctx).is_empty()
-                || !to_place(m, env.ctx).is_empty()
-                || !solid_floor(env, dest.below(1))
-                || !clear(env, dest.x, dest.y, dest.z, top)
-                || diagonal && !(side(env, src.x + dir.x, src.y, src.z, top) && side(env, src.x, src.y, src.z + dir.z, top))
-            {
+            if !walking || dest.x - src.x != dir.x || dest.z - src.z != dir.z || !to_break(m, env.ctx).is_empty() || !to_place(m, env.ctx).is_empty() || !solid_floor(env, dest.below(1)) || !clear(env, dest.x, dest.y, dest.z, top) || diagonal && !(side(env, src.x + dir.x, src.y, src.z, top) && side(env, src.x, src.y, src.z + dir.z, top)) {
                 break;
             }
             floors[n] = f64::from(dest.y - start.y);
@@ -325,10 +306,7 @@ impl SprintJump {
         let cell = (l.s / self.spacing).round();
         // the lip of a step puts our feet in a block that isn't on the path. and we slide after landing (v / (1 - 0.546)
         // with W let go), which has to end over the runway too in case the path turns right after it
-        cell >= 0.0
-            && (cell as usize) < self.floors.len()
-            && (self.floors[cell as usize] - l.y).abs() < EPS
-            && self.highest(l.s + l.v.max(0.0) / (1.0 - GROUND_FRICTION)) != f64::INFINITY
+        cell >= 0.0 && (cell as usize) < self.floors.len() && (self.floors[cell as usize] - l.y).abs() < EPS && self.highest(l.s + l.v.max(0.0) / (1.0 - GROUND_FRICTION)) != f64::INFINITY
     }
 
     /// `SprintJump.highest`: see the same method upstream.

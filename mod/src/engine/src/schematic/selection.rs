@@ -279,7 +279,13 @@ impl SelState {
                 let targets: Vec<usize> = match rest[0].to_ascii_lowercase().as_str() {
                     "all" | "a" => (0..n).collect(),
                     "newest" | "n" => n.checked_sub(1).into_iter().collect(),
-                    "oldest" | "o" => if n > 0 { vec![0] } else { vec![] },
+                    "oldest" | "o" => {
+                        if n > 0 {
+                            vec![0]
+                        } else {
+                            vec![]
+                        }
+                    }
                     _ => return SelOutcome::err("Invalid transform type"),
                 };
                 let Some(d) = direction_by_name(rest[1]) else {

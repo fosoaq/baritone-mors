@@ -19,13 +19,13 @@ use crate::pos::Pos;
 pub use build::BuilderProcess;
 pub use custom_goal::{CustomGoalProcess, PathingCommand, PathingCommandType};
 pub use elytra::ElytraProcess;
-pub use farm::FarmProcess;
-pub use walk_off::{WalkMode, WalkOffHooks, WalkOffProcess, WalkPath, WalkView};
 pub use explore::{ExploreProcess, JsonChunkFilter};
+pub use farm::FarmProcess;
 pub use follow::{FollowFilter, FollowProcess};
 pub use get_to_block::GetToBlockProcess;
 pub use mine::{MineProcess, ScanJob, ScanKind, ScanResult};
 pub use pathing::{path_start, PathEvent, Pathing, SearchJob, SearchOutcome, SearchRunner, Tables, TickEnv, TickOutput};
+pub use walk_off::{WalkMode, WalkOffHooks, WalkOffProcess, WalkPath, WalkView};
 
 /// A dropped item the player could see: `ItemEntity` with the block its position is in (`Entity.blockPosition`).
 #[derive(Clone, Debug, PartialEq, Eq)]

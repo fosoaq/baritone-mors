@@ -150,11 +150,7 @@ impl NetherPathfinderContext {
     pub fn path_find(&self, src: Pos, dst: Pos, s: SearchSettings) -> Result<UnpackedSegment, PathError> {
         let generate = s.predict_terrain && self.nether;
         let m = self.min_y;
-        let segment = self
-            .npf
-            .path_find(src.below(m), dst.below(m), !s.allow_tight_spaces, false, 10000, !generate, 8.0)
-            .map_err(PathError::Other)?
-            .ok_or(PathError::Failed)?;
+        let segment = self.npf.path_find(src.below(m), dst.below(m), !s.allow_tight_spaces, false, 10000, !generate, 8.0).map_err(PathError::Other)?.ok_or(PathError::Failed)?;
         Ok(UnpackedSegment { path: segment.blocks.iter().map(|p| p.above(m)).collect(), finished: segment.finished })
     }
 }

@@ -140,7 +140,16 @@ pub fn rotate(index: &BlockIndex, id: usize, turns: Turns) -> usize {
     if let Some(a) = get(&props, "axis").map(str::to_string) {
         // `RotatedPillarBlock.rotatePillar`: a quarter turn swaps x and z
         if turns % 2 == 1 {
-            set(&mut props, "axis", match a.as_str() { "x" => "z", "z" => "x", o => o }.to_string());
+            set(
+                &mut props,
+                "axis",
+                match a.as_str() {
+                    "x" => "z",
+                    "z" => "x",
+                    o => o,
+                }
+                .to_string(),
+            );
         }
     }
     if let Some(r) = get(&props, "rotation").and_then(|v| v.parse::<i32>().ok()) {
@@ -176,14 +185,18 @@ pub fn mirror(index: &BlockIndex, id: usize, mirror: Mirror) -> usize {
         match shape.as_deref() {
             // `StairBlock.mirror`: across the stair's own axis the corner turns over as well
             Some(s) if is_stair_shape(s) && turns == 2 => {
-                set(&mut props, "shape", match s {
-                    "inner_left" => "inner_right",
-                    "inner_right" => "inner_left",
-                    "outer_left" => "outer_right",
-                    "outer_right" => "outer_left",
-                    o => o,
-                }
-                .to_string());
+                set(
+                    &mut props,
+                    "shape",
+                    match s {
+                        "inner_left" => "inner_right",
+                        "inner_right" => "inner_left",
+                        "outer_left" => "outer_right",
+                        "outer_right" => "outer_left",
+                        o => o,
+                    }
+                    .to_string(),
+                );
             }
             _ => {}
         }

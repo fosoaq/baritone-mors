@@ -5,9 +5,9 @@
 // for a changed block, but a changed chunk is a new `Arc` (copy on write), so a chunk whose `Arc` is not the one packed is packed again.
 use super::Game;
 use ::baritone::engine::blocks::State;
+use ::baritone::engine::elytra::Chunk as NpfChunk;
 use ::baritone::engine::elytra::behavior::{FlightInput, StackFacts};
 use ::baritone::engine::elytra::flight::{Aabb, FlightWorld};
-use ::baritone::engine::elytra::Chunk as NpfChunk;
 use ::baritone::engine::look::Rotation;
 use ::baritone::engine::pos::Pos;
 use ::baritone::engine::process::elytra::{ElytraOut, ElytraProcess};
@@ -64,13 +64,7 @@ impl Elytra {
         self.refresh_solid(tables);
         // chunks the game dropped are dropped here as well
         self.packed.retain(|k, _| game.world.chunks.contains_key(k));
-        let mut todo: Vec<((i32, i32), &Arc<Chunk>)> = game
-            .world
-            .chunks
-            .iter()
-            .filter(|(k, c)| self.packed.get(*k).is_none_or(|p| !Arc::ptr_eq(p, c)) || !npf.has_chunk(k.0, k.1))
-            .map(|(k, c)| (*k, c))
-            .collect();
+        let mut todo: Vec<((i32, i32), &Arc<Chunk>)> = game.world.chunks.iter().filter(|(k, c)| self.packed.get(*k).is_none_or(|p| !Arc::ptr_eq(p, c)) || !npf.has_chunk(k.0, k.1)).map(|(k, c)| (*k, c)).collect();
         let left = todo.len().saturating_sub(PACK_PER_TICK);
         todo.sort_by_key(|(k, _)| {
             let (dx, dz) = (i64::from(k.0 - player.0), i64::from(k.1 - player.1));
@@ -157,13 +151,7 @@ fn stack_facts(game: &Game<'_>, stack: &Option<ItemStack>) -> StackFacts {
             Some((duration, explosions)) => explosions.is_empty().then_some(i32::from(*duration)),
         })
         .flatten();
-    StackFacts {
-        elytra: name == "elytra",
-        damage: st.damage as i32,
-        max_damage: game.items().get(&st.item).map_or(0, |i| i.max_damage as i32),
-        count: st.count as i32,
-        firework_boost,
-    }
+    StackFacts { elytra: name == "elytra", damage: st.damage as i32, max_damage: game.items().get(&st.item).map_or(0, |i| i.max_damage as i32), count: st.count as i32, firework_boost }
 }
 
 /// What one tick of the flight does to the game.

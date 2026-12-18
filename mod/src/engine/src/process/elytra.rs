@@ -5,8 +5,8 @@ use crate::elytra::behavior::{ElytraBehavior, FlightInput, FlightOutput, Phase};
 use crate::elytra::context::NetherPathfinderContext;
 use crate::elytra::flight::FlightWorld;
 use crate::look::Rotation;
-use crate::process::walk_off::{WalkMode, WalkPath, WalkView};
 use crate::pos::Pos;
+use crate::process::walk_off::{WalkMode, WalkPath, WalkView};
 use crate::settings::ElytraSettings;
 use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashSet};
@@ -124,10 +124,7 @@ impl Default for ElytraProcess {
 }
 
 fn is_safe_block_name(name: &str, allow_fortress: bool) -> bool {
-    matches!(
-        name,
-        "netherrack" | "gravel" | "soul_sand" | "soul_soil" | "stone" | "deepslate" | "grass_block" | "sand" | "red_sand" | "terracotta" | "snow" | "ice" | "mycelium" | "podzol" | "dark_oak_leaves" | "jungle_leaves" | "end_stone" | "bedrock" | "obsidian" | "cobblestone"
-    ) || (name == "nether_bricks" && allow_fortress)
+    matches!(name, "netherrack" | "gravel" | "soul_sand" | "soul_soil" | "stone" | "deepslate" | "grass_block" | "sand" | "red_sand" | "terracotta" | "snow" | "ice" | "mycelium" | "podzol" | "dark_oak_leaves" | "jungle_leaves" | "end_stone" | "bedrock" | "obsidian" | "cobblestone") || (name == "nether_bricks" && allow_fortress)
 }
 
 impl ElytraProcess {
@@ -316,7 +313,13 @@ impl ElytraProcess {
         let landing = self.state == State::Landing;
         let behavior = self.behavior.as_mut().unwrap();
         behavior.set_settings(s);
-        behavior.phase = if landing { Phase::Landing } else if self.state == State::GetToJump { Phase::GetToJump } else { Phase::Flying };
+        behavior.phase = if landing {
+            Phase::Landing
+        } else if self.state == State::GetToJump {
+            Phase::GetToJump
+        } else {
+            Phase::Flying
+        };
         let on_tick = behavior.on_tick(input);
         out.flight.messages.extend(on_tick.messages);
         if walk.calc_failed {
@@ -388,10 +391,7 @@ impl ElytraProcess {
             let end = self.landing_spot.or_else(|| self.behavior.as_ref().and_then(|b| b.path_manager.path.last().copied()));
             if let (true, Some(end)) = (input.fall_flying, end) {
                 // this will be overwritten, probably, by the behavior tick
-                let target = Rotation::new(
-                    crate::look::calc_rotation_from_vec3d(crate::look::Vec3::new(input.pos[0], input.pos[1], input.pos[2]), crate::look::Vec3::new(f64::from(end.x) + 0.5, input.pos[1], f64::from(end.z) + 0.5), input.rotation).yaw,
-                    0.0,
-                );
+                let target = Rotation::new(crate::look::calc_rotation_from_vec3d(crate::look::Vec3::new(input.pos[0], input.pos[1], input.pos[2]), crate::look::Vec3::new(f64::from(end.x) + 0.5, input.pos[1], f64::from(end.z) + 0.5), input.rotation).yaw, 0.0);
                 out.flight.rotation = Some(target);
                 if input.pos[1] < f64::from(end.y - self.landing_column_height) {
                     out.flight.messages.push("bad landing spot, trying again...".to_string());

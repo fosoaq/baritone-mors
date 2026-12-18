@@ -1084,10 +1084,7 @@ mod tests {
         // one or two words are ignored, as upstream's `hasExactly(3)` does
         assert!(matches!(tunnel_command(&["5"], f, 0.0, 320), Ok(TunnelAction::Straight(_))));
         // south: 3 high, 1 wide, 20 deep from the feet (width 0 after the decrement)
-        assert_eq!(
-            tunnel_command(&["3", "1", "20"], f, 0.0, 320),
-            Ok(TunnelAction::Clear { corner1: Pos::new(f.x, f.y, f.z), corner2: Pos::new(f.x, f.y + 2, f.z + 20), line: "Creating a tunnel 3 block(s) high, 1 block(s) wide, and 20 block(s) deep".to_string() })
-        );
+        assert_eq!(tunnel_command(&["3", "1", "20"], f, 0.0, 320), Ok(TunnelAction::Clear { corner1: Pos::new(f.x, f.y, f.z), corner2: Pos::new(f.x, f.y + 2, f.z + 20), line: "Creating a tunnel 3 block(s) high, 1 block(s) wide, and 20 block(s) deep".to_string() }));
         // east, 4 wide: z from -1 to +2 around the feet
         assert_eq!(tunnel_corners(f, 1, 0, 2, 3, 5), (Pos::new(f.x, f.y, f.z - 1), Pos::new(f.x + 5, f.y + 2, f.z + 1 + 1 + 0)));
         assert_eq!(tunnel_command(&["1", "1", "20"], f, 0.0, 320), Ok(TunnelAction::BadSize));
