@@ -49,7 +49,7 @@ fn position_seed(x: i32, z: i32) -> i64 {
     mixed.wrapping_mul(mixed).wrapping_mul(42_317_861).wrapping_add(mixed.wrapping_mul(11)) >> 16
 }
 
-/// `BlockState.getOffset`: the jitter of column (x, z) for a block whose offset is at most `max` = (horizontal, vertical), `OffsetType.XZ` or `XYZ`.
+/// The game's block offset (`OffsetType`): the jitter of column (x, z) for a block whose offset is at most `max` = (horizontal, vertical).
 pub fn column_offset((horizontal, vertical): (f32, f32), x: i32, z: i32) -> [f64; 3] {
     if horizontal == 0.0 && vertical == 0.0 {
         return [0.0; 3];
