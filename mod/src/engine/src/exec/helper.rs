@@ -10,7 +10,7 @@ use crate::blocks::Direction;
 use crate::inventory::select_throwaway;
 use crate::look::{block_pos_center, calc_rotation_from_vec3d, Rotation, Vec3};
 use crate::pos::Pos;
-use crate::raytrace::{infer_sneaking_eye_position, ray_trace_towards};
+use crate::raytrace::{infer_sneaking_eye_position, outline_bounds, ray_trace_towards};
 use crate::world::WorldView;
 
 /// Upstream's `MovementHelper.PlaceResult`.
@@ -53,10 +53,10 @@ pub fn reachable_offset<W: WorldView>(env: &Env<'_, W>, pos: Pos, offset_pos: Ve
 }
 
 /// `RotationUtils.reachableCenter(IPlayerContext,BlockPos,double,boolean)`: `reachableOffset` at the middle of the block. Upstream takes
-/// the middle of the block's collision shape (`VecUtils.calculateBlockCenter`); there are no shapes here (docs/deviations.md D25).
+/// the middle of the block's collision shape (`VecUtils.calculateBlockCenter`), the engine the middle of its outline (docs/deviations.md D51).
 pub fn reachable_center<W: WorldView>(env: &Env<'_, W>, pos: Pos, reach: f64, would_sneak: bool) -> Option<Rotation> {
-    // a plant is aimed at where its outline is, not at the middle of its cell (docs/deviations.md D51)
-    let center = crate::raytrace::plant_aim(&env.get(pos).name, pos).unwrap_or_else(|| block_pos_center(pos));
+    let (lo, hi) = outline_bounds(env.get(pos).s, pos);
+    let center = Vec3::new((lo.x + hi.x) * 0.5, (lo.y + hi.y) * 0.5, (lo.z + hi.z) * 0.5);
     reachable_offset(env, pos, center, reach, would_sneak)
 }
 
@@ -87,13 +87,10 @@ pub fn reachable<W: WorldView>(env: &Env<'_, W>, pos: Pos, reach: f64, would_sne
     if let Some(r) = reachable_center(env, pos, reach, would_sneak) {
         return Some(r);
     }
-    // the shape is the whole block: min 0 and max 1 on each axis, so the offset is `1 - multiplier`
+    let (lo, hi) = outline_bounds(env.get(pos).s, pos);
     const BLOCK_SIDE_MULTIPLIERS: [(f64, f64, f64); 6] = [(0.5, 0.0, 0.5), (0.5, 1.0, 0.5), (0.5, 0.5, 0.0), (0.5, 0.5, 1.0), (0.0, 0.5, 0.5), (1.0, 0.5, 0.5)];
     for (mx, my, mz) in BLOCK_SIDE_MULTIPLIERS {
-        let x_diff = 0.0 * mx + 1.0 * (1.0 - mx);
-        let y_diff = 0.0 * my + 1.0 * (1.0 - my);
-        let z_diff = 0.0 * mz + 1.0 * (1.0 - mz);
-        let offset = Vec3::new(f64::from(pos.x) + x_diff, f64::from(pos.y) + y_diff, f64::from(pos.z) + z_diff);
+        let offset = Vec3::new(lo.x * mx + hi.x * (1.0 - mx), lo.y * my + hi.y * (1.0 - my), lo.z * mz + hi.z * (1.0 - mz));
         if let Some(r) = reachable_offset(env, pos, offset, reach, would_sneak) {
             return Some(r);
         }

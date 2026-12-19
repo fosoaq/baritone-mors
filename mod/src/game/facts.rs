@@ -117,6 +117,8 @@ pub fn state_from_horizon(src: &Sources<'_>, id: BlockStateId, land: bool) -> St
             _ => Direction::North,
         },
         door_hinge_left: door && prop("hinge") == Some("left"),
+        outline: f.outline.clone(),
+        outline_offset: if f.outline_offset { f.max_offset().unwrap_or_default() } else { (0.0, 0.0) },
     }
 }
 

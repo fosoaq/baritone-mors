@@ -2,9 +2,9 @@
 // calcLookDirectionFromRotation. LGPL-3.0-or-later, see lib.rs.
 //
 // A ray through the blocks of a `WorldView`, to tell whether an aim reaches a block. Upstream asks the game (`Level.clip` with the
-// block's outline shape). The engine has no shapes, only per-state flags, so here a block is hit when it is not air, not a fluid block
-// and either a full cube or not walkable (docs/deviations.md D25): the ray meets the whole cube of such a block. The game decides the
-// real hit; the glue reports it in `PlayerView::looking_at`, and the movements click on that when they have it.
+// block's outline shape). The engine clips the outlines the glue copies from the game (docs/deviations.md D51); a state without one
+// is a whole cube or nothing (D25). The game decides the real hit; the glue reports it in `PlayerView::looking_at`, and the
+// movements click on that when they have it.
 use crate::blocks::Direction;
 use crate::look::{Rotation, Vec3};
 use crate::movement::helper::Ctx;
@@ -33,58 +33,14 @@ pub fn calc_look_direction_from_rotation(r: Rotation) -> Vec3 {
     Vec3::new(f64::from(flat_x * pitch_base), f64::from(pitch_height), f64::from(flat_z * pitch_base))
 }
 
-/// Whether a ray stops at a block of this state (the engine's stand-in for a non-empty outline shape, with fluids ignored).
+/// Whether a block of this state is in the way of a ray when its outline is not known, and of a flying player (`elytra`): fluids are ignored.
 pub fn blocks_ray(s: &crate::blocks::State) -> bool {
-    !s.air && !s.liquid_block && (s.shape_full || !s.pathfindable || thin_outline(&s.name))
+    !s.air && !s.liquid_block && (s.shape_full || !s.pathfindable || walk_through_crop(&s.name))
 }
 
-/// Plants: nothing stops a body in them, but the crosshair meets their outline, so a ray at a block behind a tuft of grass or a flower ends on the plant
-/// (docs/deviations.md D51). The outline is shifted by the column's jitter (`OffsetType.XZ`, `plant_offset`) and is narrower than the cell, so the engine takes
-/// the real outline for grass, ferns and bushes and for the rest a small core of it, 0.3 wide and half a block high, centred on the shifted middle of the cell (`plant_core`): every real plant box contains it, so the
-/// engine only ends a ray on a plant where the game does too, and an aim at the core's middle (`plant_aim`) is on the plant in the game too.
-fn plant_outline(name: &str) -> bool {
-    matches!(
-        name,
-        "short_grass"
-            | "tall_grass"
-            | "fern"
-            | "large_fern"
-            | "dead_bush"
-            | "bush"
-            | "firefly_bush"
-            | "short_dry_grass"
-            | "tall_dry_grass"
-            | "leaf_litter"
-            | "wildflowers"
-            | "pink_petals"
-            | "dandelion"
-            | "poppy"
-            | "blue_orchid"
-            | "allium"
-            | "azure_bluet"
-            | "red_tulip"
-            | "orange_tulip"
-            | "white_tulip"
-            | "pink_tulip"
-            | "oxeye_daisy"
-            | "cornflower"
-            | "lily_of_the_valley"
-            | "wither_rose"
-            | "torchflower"
-            | "open_eyeblossom"
-            | "closed_eyeblossom"
-            | "sunflower"
-            | "lilac"
-            | "rose_bush"
-            | "peony"
-            | "pitcher_plant"
-            | "brown_mushroom"
-            | "red_mushroom"
-            | "crimson_roots"
-            | "warped_roots"
-            | "nether_sprouts"
-    ) || name.ends_with("_sapling")
-        || name.ends_with("_propagule")
+/// Crops that a body walks through but that fill enough of their cell to count as a block in the way.
+fn walk_through_crop(name: &str) -> bool {
+    matches!(name, "wheat" | "carrots" | "potatoes" | "beetroots" | "nether_wart" | "cocoa" | "sugar_cane" | "bamboo" | "sweet_berry_bush")
 }
 
 /// `Mth.getSeed(x, 0, z)`.
@@ -93,58 +49,32 @@ fn position_seed(x: i32, z: i32) -> i64 {
     mixed.wrapping_mul(mixed).wrapping_mul(42_317_861).wrapping_add(mixed.wrapping_mul(11)) >> 16
 }
 
-/// The jitter of the plants of column (x, z), `OffsetType.XZ` with a largest horizontal offset of 0.25: the shift of the box along x and z.
-fn plant_offset(x: i32, z: i32) -> (f64, f64) {
+/// The game's block offset (`OffsetType`): the jitter of column (x, z) for a block whose offset is at most `max` = (horizontal, vertical).
+pub fn column_offset((horizontal, vertical): (f32, f32), x: i32, z: i32) -> [f64; 3] {
+    if horizontal == 0.0 && vertical == 0.0 {
+        return [0.0; 3];
+    }
     let seed = position_seed(x, z);
     let nibble = |shift: u32| f64::from(((seed >> shift) & 15) as f32 / 15.0);
-    (((nibble(0) - 0.5) * 0.5).clamp(-0.25, 0.25), ((nibble(8) - 0.5) * 0.5).clamp(-0.25, 0.25))
+    let h = f64::from(horizontal);
+    [((nibble(0) - 0.5) * 0.5).clamp(-h, h), (nibble(4) - 1.0) * f64::from(vertical), ((nibble(8) - 0.5) * 0.5).clamp(-h, h)]
 }
 
-/// Where the crosshair is on a plant for sure: the middle of the plant's core, which is the middle of its cell shifted by the column's jitter.
-pub fn plant_aim(name: &str, pos: Pos) -> Option<Vec3> {
-    plant_outline(name).then(|| {
-        let (ox, oz) = plant_offset(pos.x, pos.z);
-        Vec3::new(f64::from(pos.x) + 0.5 + ox, f64::from(pos.y) + 0.25, f64::from(pos.z) + 0.5 + oz)
-    })
+/// The boxes of a block's outline in world space, as (lowest corner, highest corner).
+fn outline_boxes(s: &crate::blocks::State, cell: [i32; 3]) -> impl Iterator<Item = ([f64; 3], [f64; 3])> + '_ {
+    let o = column_offset(s.outline_offset, cell[0], cell[2]);
+    let base = [f64::from(cell[0]) + o[0], f64::from(cell[1]) + o[1], f64::from(cell[2]) + o[2]];
+    s.outline.iter().map(move |b| ([base[0] + b[0], base[1] + b[1], base[2] + b[2]], [base[0] + b[3], base[1] + b[4], base[2] + b[5]]))
 }
 
-/// The box a ray can end on in a cell that is not a full block: a crop (D46, the whole cell up to its height) or the core of a plant.
-fn outline_box(name: &str, cell: [i32; 3]) -> Option<([f64; 3], [f64; 3])> {
-    let lo = [f64::from(cell[0]), f64::from(cell[1]), f64::from(cell[2])];
-    if let Some(h) = thin_height(name) {
-        return Some((lo, [lo[0] + 1.0, lo[1] + h, lo[2] + 1.0]));
-    }
-    plant_outline(name).then(|| {
-        let (ox, oz) = plant_offset(cell[0], cell[2]);
-        let (cx, cz) = (lo[0] + 0.5 + ox, lo[2] + 0.5 + oz);
-        // grass, ferns and bushes: the live crosshair met tall grass on its cell's own edge (x on the cell face, z 0.03 into the cell, though the jitter put
-        // the box 0.1 to the side), so the whole cell up to the plant's height; the rest a core every real box contains
-        let (half, height) = match name {
-            "tall_grass" | "large_fern" => (0.5, 1.0),
-            "short_grass" | "fern" | "dead_bush" | "bush" | "short_dry_grass" | "tall_dry_grass" => (0.5, 0.8),
-            _ => (0.15, 0.5),
-        };
-        let (cx, cz) = if half > 0.4 { (lo[0] + 0.5, lo[2] + 0.5) } else { (cx, cz) };
-        ([cx - half, lo[1], cz - half], [cx + half, lo[1] + height, cz + half])
-    })
-}
-
-/// Blocks that can be walked through but have an outline the crosshair meets: the crops the farm process aims at. They count as whole cubes here, like
-/// every other shape (docs/deviations.md D46).
-fn thin_outline(name: &str) -> bool {
-    thin_height(name).is_some()
-}
-
-/// The height of the box such a crop is taken to fill, as grown as it gets: a ray over it misses (the eye of a player standing in a crop is above it).
-fn thin_height(name: &str) -> Option<f64> {
-    Some(match name {
-        "wheat" => 0.875,
-        "carrots" | "potatoes" | "beetroots" => 0.5,
-        "nether_wart" => 0.8125,
-        "cocoa" => 0.75,
-        "sugar_cane" | "bamboo" | "sweet_berry_bush" => 1.0,
-        _ => return None,
-    })
+/// The box round a block's whole outline (`VoxelShape.bounds`), or the block's cell when the outline is not known: where to aim at the block.
+pub fn outline_bounds(s: &crate::blocks::State, pos: Pos) -> (Vec3, Vec3) {
+    let cell = [pos.x, pos.y, pos.z];
+    let (lo, hi) = outline_boxes(s, cell).reduce(|(al, ah), (bl, bh)| (std::array::from_fn(|i| al[i].min(bl[i])), std::array::from_fn(|i| ah[i].max(bh[i])))).unwrap_or_else(|| {
+        let lo = cell.map(f64::from);
+        (lo, lo.map(|c| c + 1.0))
+    });
+    (Vec3::new(lo[0], lo[1], lo[2]), Vec3::new(hi[0], hi[1], hi[2]))
 }
 
 /// Where the segment meets the box of a cell that is `height` high: the time (0 to 1) and the face it enters by, or `None` when it passes by. A start
@@ -214,7 +144,7 @@ pub fn infer_sneaking_eye_position(x: f64, y: f64, z: f64) -> Vec3 {
     Vec3::new(x, y + 1.27, z)
 }
 
-/// Upstream's `Level.clip` with `ClipContext.Block.OUTLINE` and `ClipContext.Fluid.NONE`, over whole cubes.
+/// Upstream's `Level.clip` with `ClipContext.Block.OUTLINE` and `ClipContext.Fluid.NONE`, over the outlines the glue gives (whole cubes without them).
 fn clip<W: WorldView>(ctx: &Ctx<'_, W>, start: Vec3, end: Vec3) -> Option<BlockHit> {
     let dir = [end.x - start.x, end.y - start.y, end.z - start.z];
     let s = [start.x, start.y, start.z];
@@ -238,8 +168,11 @@ fn clip<W: WorldView>(ctx: &Ctx<'_, W>, start: Vec3, end: Vec3) -> Option<BlockH
     }
     let state_at = |c: [i32; 3]| ctx.get(c[0], c[1], c[2]);
     let hit_at = |c: [i32; 3], t: f64, face: Direction| BlockHit { pos: Pos::new(c[0], c[1], c[2]), face, point: Vec3::new(s[0] + dir[0] * t, s[1] + dir[1] * t, s[2] + dir[2] * t) };
-    if let Some((lo, hi)) = outline_box(&state_at(cell).s.name, cell) {
-        if let Some((t, face)) = clip_aabb(s, dir, lo, hi) {
+    // A cell with a known outline is clipped box by box (the nearest entry wins); water and lava have nothing to meet.
+    let outlined = |b: &crate::blocks::State| !b.air && !b.liquid_block && !b.outline.is_empty();
+    let clip_outline = |b: &crate::blocks::State, c: [i32; 3]| outline_boxes(b, c).filter_map(|(lo, hi)| clip_aabb(s, dir, lo, hi)).min_by(|a, b| a.0.total_cmp(&b.0));
+    if outlined(state_at(cell).s) {
+        if let Some((t, face)) = clip_outline(state_at(cell).s, cell) {
             return Some(hit_at(cell, t, face));
         }
     } else if blocks_ray(state_at(cell).s) {
@@ -270,8 +203,8 @@ fn clip<W: WorldView>(ctx: &Ctx<'_, W>, start: Vec3, end: Vec3) -> Option<BlockH
         }
         cell[axis] += step[axis];
         t_max[axis] += t_delta[axis];
-        if let Some((lo, hi)) = outline_box(&state_at(cell).s.name, cell) {
-            if let Some((t, face)) = clip_aabb(s, dir, lo, hi) {
+        if outlined(state_at(cell).s) {
+            if let Some((t, face)) = clip_outline(state_at(cell).s, cell) {
                 return Some(hit_at(cell, t, face));
             }
         } else if blocks_ray(state_at(cell).s) {
@@ -347,44 +280,57 @@ mod tests {
         assert!(ray_trace_towards(&ctx, Vec3::new(2.5, 2.62, 2.5), Rotation::new(0.0, -90.0), 4.5).is_none());
     }
 
-    #[test]
-    fn a_ray_ends_on_a_plant_in_front_of_the_block_it_aims_at() {
-        // docs/deviations.md D51: stone at (5,1,5), a tuft of grass at (4,1,5), the eye at the height of both, looking east
-        let mut w = world();
+    /// A world with stone at (5,1,5) and state 2: a block that is walked through, with this outline.
+    fn outlined(outline: &[[f64; 6]], offset: (f32, f32)) -> (TestWorld, Fixture) {
         let mut fx = Fixture::new();
-        fx.states.push(crate::blocks::State { name: "short_grass".into(), pathfindable: true, fluid_empty: true, ..crate::blocks::State::default() });
+        fx.states.push(crate::blocks::State { pathfindable: true, fluid_empty: true, outline: outline.into(), outline_offset: offset, ..crate::blocks::State::default() });
         fx.pre = crate::movement::helper::Precomputed::new(&fx.states, &fx.cfg);
         fx.tool.push(1.0);
-        let ctx = fx.ctx(&w);
-        let hit = ray_trace_towards(&ctx, Vec3::new(1.5, 1.5, 5.5), Rotation::new(-90.0, 0.0), 4.5).expect("hit");
-        assert_eq!(hit.pos, Pos::new(5, 1, 5));
+        (world(), fx)
+    }
+
+    const GRASS: [f64; 6] = [0.125, 0.0, 0.125, 0.875, 0.8125, 0.875];
+    /// A vine on the north face of its cell: a plate a sixteenth thick.
+    const VINE: [f64; 6] = [0.0, 0.0, 0.0, 1.0, 1.0, 0.0625];
+
+    #[test]
+    fn a_ray_ends_on_an_outline_in_front_of_the_block_it_aims_at() {
+        // docs/deviations.md D51: the eye at the height of the stone and of a tuft of grass before it, looking east
+        let (mut w, fx) = outlined(&[GRASS], (0.0, 0.0));
+        let ray = |w: &TestWorld, y: f64| ray_trace_towards(&fx.ctx(w), Vec3::new(1.5, y, 5.5), Rotation::new(-90.0, 0.0), 4.5).expect("hit");
+        assert_eq!(ray(&w, 1.5).pos, Pos::new(5, 1, 5));
         w.set(4, 1, 5, 2);
-        let ctx = fx.ctx(&w);
-        let aim = plant_aim("short_grass", Pos::new(4, 1, 5)).expect("a plant");
-        let hit = ray_trace_towards(&ctx, Vec3::new(1.5, aim.y, aim.z), Rotation::new(-90.0, 0.0), 4.5).expect("hit");
-        assert_eq!(hit.pos, Pos::new(4, 1, 5), "the grass is what the crosshair is on");
-        assert_eq!(hit.face, Direction::West);
+        assert_eq!((ray(&w, 1.5).pos, ray(&w, 1.5).face), (Pos::new(4, 1, 5), Direction::West));
+        assert!((ray(&w, 1.5).point.x - 4.125).abs() < 1e-9, "at the box, not at the cell's face");
+        assert_eq!(ray(&w, 1.9).pos, Pos::new(5, 1, 5), "over the grass the ray goes on to the stone");
     }
 
     #[test]
-    fn a_ray_aimed_at_a_plant_core_ends_on_it_and_the_offset_stays_within_a_quarter() {
-        let mut w = world();
-        let mut fx = Fixture::new();
-        fx.states.push(crate::blocks::State { name: "dandelion".into(), pathfindable: true, fluid_empty: true, ..crate::blocks::State::default() });
-        fx.pre = crate::movement::helper::Precomputed::new(&fx.states, &fx.cfg);
-        fx.tool.push(1.0);
+    fn the_jitter_moves_the_outline_and_stays_within_its_limits() {
         for (x, z) in [(-19364, 20730), (0, 0), (7, -3), (123, 456), (-5, -5)] {
-            let (ox, oz) = plant_offset(x, z);
-            assert!(ox.abs() <= 0.25 && oz.abs() <= 0.25, "{x},{z}: {ox} {oz}");
+            let o = column_offset((0.25, 0.2), x, z);
+            assert!(o[0].abs() <= 0.25 && (-f64::from(0.2_f32)..=0.0).contains(&o[1]) && o[2].abs() <= 0.25, "{x},{z}: {o:?}");
         }
-        w.set(4, 1, 5, 2);
-        let ctx = fx.ctx(&w);
-        let aim = plant_aim("dandelion", Pos::new(4, 1, 5)).expect("a plant");
-        let eye = Vec3::new(1.5, aim.y, aim.z);
-        let rot = Rotation::new(-90.0, 0.0);
-        let hit = ray_trace_towards(&ctx, eye, rot, 4.5).expect("hit");
-        assert_eq!(hit.pos, Pos::new(4, 1, 5), "aimed at its core, the ray ends on the plant");
-        assert!(plant_aim("stone", Pos::new(4, 1, 5)).is_none());
+        let (_, fx) = outlined(&[GRASS], (0.25, 0.2));
+        let pos = Pos::new(4, 1, 5);
+        let (lo, hi) = outline_bounds(&fx.states[2], pos);
+        let o = column_offset((0.25, 0.2), pos.x, pos.z);
+        assert!((lo.x - (4.125 + o[0])).abs() < 1e-9 && (hi.y - (1.8125 + o[1])).abs() < 1e-9 && (lo.z - (5.125 + o[2])).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_block_without_a_collision_shape_is_reached_on_its_outline() {
+        // the middle of the cell misses a plate on one face: the middle of the outline is on it
+        for outline in [VINE, GRASS, [0.0, 0.0, 0.0, 1.0, 0.0625, 1.0]] {
+            let (mut w, fx) = outlined(&[outline], (0.25, 0.0));
+            w.set(4, 1, 5, 2);
+            let ctx = fx.ctx(&w);
+            let (lo, hi) = outline_bounds(&fx.states[2], Pos::new(4, 1, 5));
+            let mid = Vec3::new((lo.x + hi.x) * 0.5, (lo.y + hi.y) * 0.5, (lo.z + hi.z) * 0.5);
+            let eye = Vec3::new(2.5, 2.62, 3.5);
+            let hit = ray_trace_towards(&ctx, eye, crate::look::calc_rotation_from_vec3d(eye, mid, Rotation::new(0.0, 0.0)), 4.5);
+            assert_eq!(hit.map(|h| h.pos), Some(Pos::new(4, 1, 5)), "{outline:?}");
+        }
     }
 
     #[test]

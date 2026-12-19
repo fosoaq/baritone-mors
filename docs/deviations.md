@@ -329,13 +329,13 @@ Fields: upstream, ours, why, changes chosen paths, decided by, expectation in th
 - **Changes chosen paths:** no. The costs read `Tables::tool_strength`, which the glue makes with `get_str_vs_block`.
 - **Decided by:** the task for this step.
 
-### D25. Aiming works on whole cubes
+### D25. Aiming at a state with no outline takes it for a whole cube
 
 - **Status:** active, in `raytrace.rs` and `exec/helper.rs`.
 - **Upstream:** `RayTraceUtils.rayTraceTowards` asks `Level.clip` for the first outline shape a ray meets, `RotationUtils.reachable` tries the middle of the block's
   collision shape and then the middle of each face of it (`VecUtils.calculateBlockCenter`), and `Mth.sin` and `Mth.cos` read tables.
-- **Ours:** the engine has no shapes, only the flags of a state. A ray stops at a block that is not air, not a fluid block, and either a full cube or not walkable;
-  it meets the whole cube. The middle of a block is the middle of the cube, and the faces are the faces of the cube. The look vector uses `f32::sin` and `f32::cos`.
+- **Ours:** the ray and the aim use the game's outlines (D51). Without one (the engine's tests) a ray stops at a block that is not air, not a fluid block, and either
+  a full cube or not walkable, and takes it for a whole cube. The look vector uses `f32::sin` and `f32::cos`.
   The first face tried by upstream's `reachable` is the top: its table of side offsets is named down, up, north, south, west, east but is applied as `1 - offset`,
   so "down" is the top. That order is kept. The ray starts at the eye of a sneaking player (1.27) when the movement will sneak.
 - **Why:** shapes would need a new column of the block table, and `facts-compare` checks that table state by state.
@@ -674,7 +674,7 @@ What the mod feeds the engine (`mod/runtime.rs`), where it differs from upstream
 1. **What upstream asks the game about a block it is about to place is a model.** `Block.getStateForPlacement` is `state_for_placement`: the block's default state with `facing` (opposite the player's horizontal look, or the nearest of six for blocks that take up and down), `axis` (from the face clicked), `half` and slab `type` (top below a block or on the upper half of a side), and the 16-step `rotation`. It does not know torches (wall or standing), stair corner `shape`, doors, beds, or anything decided by neighbours. A schematic that needs such a state is placed with the model's guess, and the builder tries it again if the server disagrees. `canSurvive` is not asked. `placementPlausible` asks only whether the player's own box (0.6 by 1.8) is in the cell: other entities do not block a placement here.
 2. **A block item is the block with the same name.** `BlockItem.getBlock` is not asked; items such as buckets or `redstone` (dust) that do not share their block's name place nothing.
 3. **`ORIENTATION_PROPS` goes by property name** (`axis`, `facing`, `half`, `shape`, `north`, `east`, `south`, `west`, `up`, `open`), not by property object. `buildIgnoreDirection` therefore also ignores `half` of a door and of tall plants.
-4. **Shapes are whole cubes.** The aim for placing looks at the faces of the block to place against as full cubes (D25).
+4. **The aim for placing is at the faces of the whole cell** of the block to place against, not of its shape.
 5. **No `allowInventory`.** The builder reads and places from the hotbar; the step that moves a stack from the main inventory to the hotbar (D24) is not there, and `approxPlaceable(36)` sees only the hotbar.
 6. **The search's cost overrides are a trait.** `BuilderCalculationContext` is `Bcc`, which implements `CostHooks` (`costOfPlacingAt` with a y, `breakCostMultiplierAt`, and `patch_config` for the two constructor lines `jumpPenalty += 10` and `backtrackCostFavoringCoefficient = 1`). The hooks travel with the search job and are also the executor's context while the builder is active, as `secretInternalGetCalculationContext` gives the executor the builder's context upstream. `cost_of_placing_at` gained the y of the block, which the default ignores.
 7. **`schematicOrientation*`, `buildSchematicMirror/Rotation`, `buildSubstitutes`, `buildSkipBlocks` exist as `BuildSettings`**; the glue does not map them to `/b set` yet.
@@ -688,7 +688,7 @@ What the mod feeds the engine (`mod/runtime.rs`), where it differs from upstream
 1. **The scan runs on a thread** (as `mine`, D37): `scanChunkRadius(.., farmMaxScanSize, 10, 10)` is a `ScanJob` of kind `Farm`. The process pauses until the first answer; later scans start on the `mineGoalUpdateInterval` and only one is out at a time. The answer is a few seconds old on a big scan, so the live state of each block is read again every tick.
 2. **A dropped item is not asked whether it is on the ground** (`entity.onGround()`): the glue lists only the item and its block.
 3. **A beetroot always takes the bone meal** (`isBonemealSuccess` is 3 in 4 upstream): the process tries again.
-4. **Crops are boxes of their full-grown height for the aim** (`raytrace::thin_height`): wheat, carrots, potatoes, beetroots, nether wart, cocoa, sugar cane, bamboo and sweet berries can be walked through but have an outline the crosshair meets; the box is the whole cell wide and as high as the crop gets (the age is not asked). Without it the farm could not aim at what it breaks or bone-meals; as a whole cube it would block the aim from the cell the player stands in.
+4. **Crops are aimed at on the outline of their age**, as every block with an outline (D51).
 5. **Bone meal and seeds are read from the hotbar** (no `allowInventory`, D45.5).
 6. **A job that fails does not select its item** (upstream's `throwaway(true, ..)` selects before the aim is checked): the process picks the slot only for the job it does, so two jobs that cannot be done do not swap the hand every tick and keep the click from ever coming.
 7. **`farm <range> <waypoint>` answers "No waypoints found"** until waypoints are ported.
@@ -811,35 +811,12 @@ Ported from upstream's `ElytraProcess`, `ElytraBehavior` and `process/elytra/*` 
 - **Changes chosen paths:** no.
 - **Decided by:** the task to find the cause of the stall of `/b sel cleararea` (reported 2026-12-06).
 
-### D51. A ray ends on a plant (grass, a flower, a bush, a sapling)
+### D51. A ray ends on the outline of a block that is walked through (grass, a vine, a torch, a carpet)
 
-- **Status:** active. Engine: `plant_outline` in `raytrace.rs`, read by `blocks_ray`; tests `a_ray_ends_on_a_plant_in_front_of_the_block_it_aims_at` and `a_ray_aimed_at_a_plant_core_ends_on_it_and_the_offset_stays_within_a_quarter`.
-- **Upstream:** `RayTraceUtils.rayTraceTowards` asks `Level.clip` for the first outline shape, and a plant has one (a tuft of grass, a flower), though nothing collides with it. D25 and D46 say the engine has no shapes and takes a block
-  for a whole cube or for nothing; before this entry a plant was nothing, and the crops of D46 were the one kind of plant that had an outline.
-- **Ours:** the plants listed in `plant_outline` (grass and ferns, dead bush, bush, dry grass, the flowers, mushrooms, saplings, roots) stop a ray at a core box 0.3 wide and 0.5 high, centred on the cell's middle shifted by the
-  column's jitter (`plant_offset`, `Mth.getSeed(x,0,z)`, at most 0.25 along x and z). Every real plant box contains the core, so the engine ends a ray on a plant only where the game does. `reachable_center` aims a plant at the
-  middle of its core (`plant_aim`). Not modelled: the vertical drop of grass and ferns (up to 0.2), which the 0.25 aim height tolerates, and the wider real boxes, so a ray that grazes a plant is judged free.
-- **Why:** seen on the HorizonSMP test server (2026-12-06), where the client's block reach is 5.5. `/b sel cleararea` on a hill stood still for tens of seconds. The log of every builder tick (reach 5.5, 586 ticks) showed it: 516 ticks chose a block whose
-  nearest point was 5.3 or more away, and the choice changed every tick (A, B, A, B), because `reachable` takes the aim after the mouse step (`peek_rotation` from the current view) and for a block whose ray meets it a hair inside the
-  reach, a hundredth of a degree of view decides between "reachable" and "not". Each tick the builder turned to the block it had just chosen and did not click (the crosshair was not on it yet or not any more), and because the branch ends the tick
-  with `CancelAndSetGoal` it never reached the code that walks closer. No message: nothing failed. Blocks 4.5 or less away never showed it.
-- **Changes what the game does:** a block is dug from a quarter of a block nearer than upstream digs it; when none is that near, the builder walks first, as it does for a block out of reach.
-- **Changes chosen paths:** no.
-- **Decided by:** the task to find the cause of the stall of `/b sel cleararea` (reported 2026-12-06).
-
-### D51. A ray ends on a plant (grass, a flower, a bush, a sapling)
-
-- **Status:** active. Engine: `plant_outline` in `raytrace.rs`, read by `blocks_ray`; test `a_ray_ends_on_a_plant_in_front_of_the_block_it_aims_at`.
-- **Upstream:** `RayTraceUtils.rayTraceTowards` asks `Level.clip` for the first outline shape, and a plant has one (a tuft of grass, a flower), though nothing collides with it. D25 and D46 say the engine has no shapes and takes a block
-  for a whole cube or for nothing; before this entry a plant was nothing, and the crops of D46 were the one kind of plant that had an outline.
-- **Ours:** the plants listed in `plant_outline` (grass and ferns, dead bush, bush, dry grass, the flowers, mushrooms, saplings, roots) stop a ray, as a whole cube. The real box is smaller, so a ray that passes beside the plant is
-  judged blocked.
-- **Why:** seen on the HorizonSMP test server (2026-12-06). `reachable` found the stone behind a tuft of grass reachable (the engine's ray went through the grass), the game's crosshair was on the grass, `isLookingAt(stone)` was false, and
-  the view could not come nearer to the aim than the mouse step lets it (`isReallyCloseTo` needs 0.01 degrees), so the builder neither clicked nor walked, with no message. The builder log showed `to_break` = the stone at
-  (-19364, 77, 20730), the crosshair on (-19364, 78, 20730) (short grass), `click_left=false`, 907 ticks in a row.
-- **Changes what the game does:** `reachable` (the builder, gates, `mine` and the farm all use it) refuses a block behind a plant, so a plant in the way is broken first when the build wants it gone, or the block is aimed at from elsewhere.
-- **Changes chosen paths:** no.
-- **Decided by:** the task to find the cause of the stall of `/b sel cleararea` (reported 2026-12-06).
+- **Status:** active. Engine: `outline_boxes` in `raytrace.rs`, `reachable_center` and `reachable` in `exec/helper.rs`; tests `a_ray_ends_on_an_outline_in_front_of_the_block_it_aims_at` and `a_block_without_a_collision_shape_is_reached_on_its_outline`.
+- **Upstream:** `RayTraceUtils.rayTraceTowards` asks `Level.clip` for the first outline shape; `reachableCenter` aims at the middle of the collision shape and `reachable` at the faces of the outline's bounds.
+- **Ours:** the glue gives every state the outline the game's crosshair clips (`State::outline`, with its column jitter), and the ray and the aim use it, for full blocks and partial ones alike. The one difference left: the aim is the middle of the outline's bounds, not of the collision shape. A state without an outline (the engine's tests) is a whole cube or nothing (D25).
+- **Why:** with no shapes, a plant, a vine or a carpet was nothing to the ray: it went through to the block behind, so the block was never reachable and never broken, and the builder stood still while the game's crosshair was on a tuft of grass in front of its target (HorizonSMP test server, 2026-12-06).
 
 ### D41. The persistent chunk cache (R2)
 

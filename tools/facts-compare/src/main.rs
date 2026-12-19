@@ -95,6 +95,9 @@ fn fields(s: &State) -> Vec<(&'static str, String)> {
         layers,
         door_facing,
         door_hinge_left,
+        // Horizon's own outline data, the shapes its crosshair clips: taken as they are, the Java dump has no such field.
+        outline: _,
+        outline_offset: _,
     } = s;
     vec![
         ("air", bit(*air)),

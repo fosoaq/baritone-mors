@@ -226,4 +226,9 @@ pub struct State {
     pub layers: i32,
     pub door_facing: Direction,
     pub door_hinge_left: bool,
+    /// The outline the crosshair meets (`getShape`), as `[x0, y0, z0, x1, y1, z1]` boxes in block space before the jitter; empty when the glue
+    /// gives none (the engine's tests), and then a ray takes the block for a whole cube or for nothing (`raytrace::blocks_ray`).
+    pub outline: std::sync::Arc<[[f64; 6]]>,
+    /// The largest jitter of the outline, (horizontal, vertical); zero for a block whose outline stays in its cell (`raytrace::column_offset`).
+    pub outline_offset: (f32, f32),
 }
