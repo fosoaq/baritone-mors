@@ -1751,6 +1751,7 @@ fn help_lines() -> Vec<String> {
     lines.push("/b help - This list".to_string());
     lines.push("/b trace - One log line per tick while a path runs, for bug reports".to_string());
     lines.push("/b goto <block>, /b mine [quantity] <block> [<block>...]: blocks by name (minecraft: is optional), also with properties, as stone or oak_stairs[facing=east]".to_string());
+    lines.push("/b hint <x> <y> <z>...: places where the blocks of mine are expected, also hidden in rock; each call replaces the last list".to_string());
     lines.push("/b follow entities | players | entity <type...> | player <name...>: follow those (entity types by id, as pig or minecraft:pig). /b stop ends it.".to_string());
     lines.push("/b explore [x z]: walk to the closest chunks the cache lacks, around you or around x z. /b explorefilter <file> [invert]: a JSON list [{\"x\":0,\"z\":0},...] of chunks (not blocks) to count as explored, or with invert as the only ones not explored; a relative path is in the mod data folder.".to_string());
     lines.push("/b goto <x> <y> <z> | <x> <z> | <y>, /b goal [x y z | clear], /b set <name> [value] | list | modified | reset | toggle | save | load".to_string());
@@ -1776,6 +1777,7 @@ pub(super) fn on_command(game: &mut Game<'_>, command: &str, ran: &mut bool) {
     match name.as_deref() {
         Some("goto") => cmd_goto(game, rest),
         Some("mine") => cmd_mine(game, rest),
+        Some("hint") => cmd_hint(game, rest),
         Some("follow") => cmd_follow(game, rest),
         Some("explore") => cmd_explore(game, rest),
         Some("explorefilter") => cmd_explore_filter(game, rest),
@@ -1923,6 +1925,19 @@ fn cmd_mine(game: &mut Game<'_>, args: &[&str]) {
         m.pathing.mine(request.quantity, request.filter.clone(), &cfg);
     }
     say(game, &request.message());
+}
+
+/// `/b hint [<x> <y> <z>]...`: places where the blocks `mine` is looking for are expected (Mors sends the ones a world seed predicts). They replace
+/// the last ones. Says nothing when it works, as it is sent again and again.
+fn cmd_hint(game: &mut Game<'_>, args: &[&str]) {
+    let numbers: Option<Vec<i32>> = args.iter().map(|a| a.parse().ok()).collect();
+    let Some(numbers) = numbers.filter(|n| n.len() % 3 == 0) else {
+        say(game, "Usage: /b hint <x> <y> <z> [<x> <y> <z>]...");
+        return;
+    };
+    if let Some(m) = state().as_mut() {
+        m.pathing.mine_hints(numbers.chunks_exact(3).map(|p| Pos::new(p[0], p[1], p[2])).collect());
+    }
 }
 
 /// `/b follow entities | players | entity <type...> | player <name...>`: `FollowProcess`.

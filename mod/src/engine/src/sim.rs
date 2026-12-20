@@ -1667,6 +1667,34 @@ mod mine_tests {
     }
 
     #[test]
+    fn a_hinted_place_in_rock_is_dug_and_other_hints_are_not() {
+        let mut w = open_field();
+        w.set(10, 1, 3, STONE); // hinted: what a server shows instead of a hidden ore
+        w.set(16, 1, 3, AIR); // hinted, but nothing is there
+        let mut r = rig(w, (2, 1, 3));
+        r.exec.mine.explore_for_blocks = false;
+        start_mine(&mut r, 0);
+        r.pathing.mine_hints(vec![Pos::new(16, 1, 3), Pos::new(10, 1, 3)]);
+        let used = r.run_until_idle(2000);
+        assert!(used < 2000, "never ended: {:?}", r.messages);
+        assert_eq!(r.world.state_id(10, 1, 3), AIR as usize, "{:?}", r.messages);
+        assert!(!r.broken.iter().any(|p| p.x == 16 && p.y == 1), "the empty place was not gone to for digging: {:?}", r.broken);
+    }
+
+    #[test]
+    fn hints_end_with_the_mine_they_were_given_to() {
+        let mut w = open_field();
+        w.set(10, 1, 3, STONE);
+        let mut r = rig(w, (2, 1, 3));
+        r.exec.mine.explore_for_blocks = false;
+        // nothing is mining: ignored
+        r.pathing.mine_hints(vec![Pos::new(10, 1, 3)]);
+        start_mine(&mut r, 0);
+        r.tick();
+        assert!(!r.pathing.is_active(), "no hint was kept, so nothing is known: {:?}", r.messages);
+    }
+
+    #[test]
     fn mine_refuses_blocks_it_may_not_break() {
         let cfg = Config { allow_break: false, ..test_config() };
         let mut r = Rig::configured(open_field(), (2, 1, 3), ImmediateRunner::default(), cfg.clone(), false, pick());
