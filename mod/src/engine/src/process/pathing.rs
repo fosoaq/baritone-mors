@@ -436,6 +436,11 @@ impl<R: SearchRunner<S>, S> Pathing<R, S> {
         self.mine.mine(quantity, Some(filter), cfg);
     }
 
+    /// Places where the blocks being mined are expected (`/b hint`): see [`MineProcess::set_hints`].
+    pub fn mine_hints(&mut self, hints: Vec<Pos>) {
+        self.mine.set_hints(hints);
+    }
+
     /// `FollowProcess.follow`, what `/b follow` does once `FollowCommand` has made the filter: from now the follow process wants control whenever an entity passes it.
     pub fn follow(&mut self, filter: FollowFilter) {
         self.last_cancel = None;

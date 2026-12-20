@@ -915,3 +915,13 @@ Ported from upstream's `ElytraProcess`, `ElytraBehavior` and `process/elytra/*` 
 - **U23. The over-full pack queue drops the oldest chunks** (`chunkPackerQueueMaxSize`), and a dropped chunk is cached only if it is packed again. The port keeps the rule and avoids reaching it with `has_room` (D43.5).
 - **U24. The flow vector at a chunk edge counts any non-blocking neighbour**, not only air (see "Open points" in D43). Upstream asks the fluid, so it is right there. **Fixed** (2026-11-08): the port's reading (D3) now counts the same neighbours.
 - **U25. The cache is keyed by a name that can repeat.** Upstream keys a single player world by its folder, which is unique; the game gives the mod only the name (D41.2, D43.3), so a world made again with the same name reads the old cache.
+
+
+### D44. `/b hint`: places to mine that the client does not see
+
+- **Status:** active, `process/mine.rs`, the glue's `cmd_hint`.
+- **Upstream:** `MineProcess` knows only what the loaded world and the cache show.
+- **Ours:** a host may hand the mine process places where a block of its filter is expected (Mors predicts them from the world seed; a server's
+  anti-xray shows rock there). A hinted place counts as known while it holds natural rock (`HOST_ROCKS`), so a wrong hint costs one dug block and
+  never breaks a build. Without hints nothing changes.
+\n

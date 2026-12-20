@@ -23,6 +23,13 @@ use crate::settings::MineSettings;
 use crate::world::WorldView;
 use std::collections::HashSet;
 
+/// The most places [`MineProcess::set_hints`] keeps.
+pub const MAX_HINTS: usize = 256;
+
+/// The rock ores are generated in, and what a server's anti-xray shows instead of a hidden ore: a hinted place is worth digging only while it holds one
+/// of these, so a wrong hint never breaks anything built.
+const HOST_ROCKS: &[&str] = &["netherrack", "basalt", "smooth_basalt", "blackstone", "soul_sand", "soul_soil", "stone", "deepslate", "tuff", "granite", "diorite", "andesite", "end_stone"];
+
 /// Which process asked for a scan: the answer goes back to it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ScanKind {
@@ -120,17 +127,17 @@ fn search_world<W: WorldView>(ctx: &Ctx<'_, W>, ms: &MineSettings, filter: &Bloc
             untracked = true;
         }
     }
-    let mut locs = prune(ctx, ms, locs, filter, max, blacklist, dropped, block_pos);
+    let mut locs = prune(ctx, ms, locs, filter, max, blacklist, &[], dropped, block_pos);
     if untracked || (ms.extend_cache_on_threshold && (locs.len() as i64) < i64::from(max)) {
         locs.extend(scan_chunk_radius(ctx.world, feet, filter, max, 32)); // maxSearchRadius is NOT sq
     }
     locs.extend(already_known.iter().copied());
-    prune(ctx, ms, locs, filter, max, blacklist, dropped, block_pos)
+    prune(ctx, ms, locs, filter, max, blacklist, &[], dropped, block_pos)
 }
 
 /// `MineProcess.prune`: drops the places that are no longer what we want or are not worth going to, sorts the rest by distance from the player and keeps `max`.
 #[allow(clippy::too_many_arguments)]
-fn prune<W: WorldView>(ctx: &Ctx<'_, W>, ms: &MineSettings, locs2: Vec<Pos>, filter: &BlockOptionalMetaLookup, max: i32, blacklist: &[Pos], dropped: &mut Vec<Pos>, block_pos: Pos) -> Vec<Pos> {
+fn prune<W: WorldView>(ctx: &Ctx<'_, W>, ms: &MineSettings, locs2: Vec<Pos>, filter: &BlockOptionalMetaLookup, max: i32, blacklist: &[Pos], hints: &[Pos], dropped: &mut Vec<Pos>, block_pos: Pos) -> Vec<Pos> {
     dropped.retain(|drop| {
         for pos in &locs2 {
             if dist_sq(*pos, *drop) <= 9.0 && filter.has(ctx.get(pos.x, pos.y, pos.z).id) && plausible_to_break(ctx, *pos) {
@@ -143,8 +150,8 @@ fn prune<W: WorldView>(ctx: &Ctx<'_, W>, ms: &MineSettings, locs2: Vec<Pos>, fil
     let mut locs: Vec<Pos> = locs2
         .into_iter()
         .filter(|p| seen.insert(*p)) // distinct, the first of each
-        // remove any that are within loaded chunks that aren't actually what we want
-        .filter(|pos| !ctx.world.contains_loaded_chunk(pos.x, pos.z) || filter.has(ctx.get(pos.x, pos.y, pos.z).id) || dropped.contains(pos))
+        // remove any that are within loaded chunks that aren't actually what we want, unless a hint says rock hides it there
+        .filter(|pos| !ctx.world.contains_loaded_chunk(pos.x, pos.z) || filter.has(ctx.get(pos.x, pos.y, pos.z).id) || dropped.contains(pos) || (hints.contains(pos) && HOST_ROCKS.contains(&ctx.get(pos.x, pos.y, pos.z).s.name.as_str())))
         // remove any that are implausible to mine (encased in bedrock, or touching lava)
         .filter(|pos| plausible_to_break(ctx, *pos))
         .filter(|pos| !ms.allow_only_exposed_ores || is_next_to_air(ctx, ms, *pos))
@@ -191,6 +198,8 @@ pub fn plausible_to_break<W: WorldView>(ctx: &Ctx<'_, W>, pos: Pos) -> bool {
 pub struct MineProcess {
     filter: Option<BlockOptionalMetaLookup>,
     known_ore_locations: Vec<Pos>,
+    /// Places where a block of the filter is expected although the client may not see it: see [`MineProcess::set_hints`].
+    hints: Vec<Pos>,
     blacklist: Vec<Pos>,
     /// Block and the time (ms) until which it counts as a drop to wait for. Upstream's map, in the order the entries were made.
     anticipated_drops: Vec<(Pos, i64)>,
@@ -248,6 +257,7 @@ impl MineProcess {
         }
         self.desired_quantity = quantity;
         self.known_ore_locations = vec![];
+        self.hints = vec![];
         self.blacklist = vec![];
         self.branch_point = None;
         self.branch_point_runaway = None;
@@ -257,6 +267,14 @@ impl MineProcess {
         self.jobs.clear();
         self.initial_scan_pending = self.filter.is_some();
         self.awaiting_first_scan = self.filter.is_some();
+    }
+
+    /// Places where a block of the filter is expected, from outside the game's world (a world seed predicts ores, also those a server hides from the
+    /// client). They replace the last ones. While such a place holds rock it counts as a known location; once dug, or when it holds anything else
+    /// than rock, it does not. Not upstream. Kept until the next `mine` or stop; nothing while the process is not mining.
+    pub fn set_hints(&mut self, mut hints: Vec<Pos>) {
+        hints.truncate(MAX_HINTS);
+        self.hints = if self.is_active() { hints } else { vec![] };
     }
 
     /// `MineProcess.onLostControl`: forgets the filter, the places and the blacklist.
@@ -317,7 +335,7 @@ impl MineProcess {
         if self.filter_filter(cfg).is_none() {
             return;
         }
-        if result.locations.is_empty() && !explore_for_blocks {
+        if result.locations.is_empty() && self.hints.is_empty() && !explore_for_blocks {
             let f = self.filter.clone().map(|f| f.to_string()).unwrap_or_default();
             self.messages.push(format!("No locations for {f} known, cancelling"));
             self.cancel();
@@ -484,9 +502,11 @@ impl MineProcess {
         let ms = &env.set.mine;
         let filter = self.filter_filter(cfg)?;
         let legit = ms.legit_mine;
-        if !self.known_ore_locations.is_empty() {
+        if !self.known_ore_locations.is_empty() || !self.hints.is_empty() {
             let mut dropped = self.dropped_items_scan(ms, inputs);
-            let locs2 = prune(env.ctx, ms, self.known_ore_locations.clone(), &filter, ms.mine_max_ore_locations_count, &self.blacklist, &mut dropped, env.p.block_position());
+            let mut known = self.known_ore_locations.clone();
+            known.extend_from_slice(&self.hints);
+            let locs2 = prune(env.ctx, ms, known, &filter, ms.mine_max_ore_locations_count, &self.blacklist, &self.hints, &mut dropped, env.p.block_position());
             // can't reassign locs, gotta make a new var locs2, because we use it in a lambda right here, and variables you use in a lambda must be effectively final
             let goals: Vec<Goal> = locs2.iter().map(|loc| self.coalesce(*loc, &locs2, env)).collect();
             self.known_ore_locations = locs2;
@@ -598,7 +618,7 @@ impl MineProcess {
             }
         }
         let mut dropped = dropped;
-        self.known_ore_locations = prune(env.ctx, ms, std::mem::take(&mut self.known_ore_locations), &filter, ms.mine_max_ore_locations_count, &self.blacklist, &mut dropped, env.p.block_position());
+        self.known_ore_locations = prune(env.ctx, ms, std::mem::take(&mut self.known_ore_locations), &filter, ms.mine_max_ore_locations_count, &self.blacklist, &[], &mut dropped, env.p.block_position());
         true
     }
 }
@@ -743,7 +763,7 @@ mod tests {
         let env = Env::new(&ctx2, &p, &base, p.feet());
         let m = MineProcess::new();
         let mut dropped = vec![];
-        let kept = prune(env.ctx, &base.mine, vec![Pos::new(40, 1, 8), Pos::new(10, 1, 8), Pos::new(40, 1, 8)], &lookup(&["diamond_ore"]), 64, &[], &mut dropped, p.block_position());
+        let kept = prune(env.ctx, &base.mine, vec![Pos::new(40, 1, 8), Pos::new(10, 1, 8), Pos::new(40, 1, 8)], &lookup(&["diamond_ore"]), 64, &[], &[], &mut dropped, p.block_position());
         assert_eq!(kept, vec![Pos::new(40, 1, 8)], "the unloaded place is kept once, the empty loaded one is dropped");
         let _ = m;
     }
