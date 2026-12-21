@@ -7,6 +7,10 @@
 // EXPECTED lists the differences that are explained. Every other difference fails, and so does an entry that matches nothing.
 // A difference counts as harmless only if the engine's predicates still agree, and the tool checks that.
 
+// The mod's file names the engine as the mod's own crate does, `::baritone::engine`; here that path is this crate.
+extern crate self as baritone;
+pub use baritone_engine as engine;
+
 #[path = "../../../mod/src/game/facts.rs"]
 mod state_facts;
 

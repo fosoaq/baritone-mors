@@ -1,14 +1,14 @@
 {
  "exports": {
-  "block-behaviours.json": "254d3ad616782a145ae7fe73040e51a476c7c48f98b88d1e0451ad99c466cd39",
+  "block-behaviours.json": "e8fa54fe17bc4db94d5272c2c3f0bb7b7e6d79c236f169d2acfcc9e4bf6e493c",
   "block-tags.json": "5e1301e5a9abf7e4de93af5dae3a157e852dbdb4ea345c2eb626305a605d4f98",
   "facts.json": "1d24883ee807b0b71473f0bbf8ed548ddaf712148caeb3fcc7aa13ab973a97b0",
   "gameplay-facts.json": "dc5b038007a46acbed8d93dbb8578a67d67a9bad56376af997d5d315076285cd",
   "mob-data.json": "23fe8263fa109b4080effaecb44a518d0a539f1416955ed00f2b7c23e48c3724"
  },
- "horizon_commit": "66f3981f522b24c250b21523a70080965b940424",
- "injected_errors": "104 errors: 98 caught, 6 missed (0 unlisted), 0 did not build",
- "inputs": "64a00725a0106faef0ed17227dc855f5e2c94d0373edc4572b2fcb5f15f7e59c",
+ "horizon_commit": "2caa52863c3891d15d26ad11c6062d179968d893",
+ "injected_errors": "107 errors: 107 caught, 0 missed (0 unlisted), 0 did not build",
+ "inputs": "134425d9dd1aeb13fc9655b638ae35b155c4d590299b2a41c075500f21890eb5",
  "minecraft_version": "26.3",
  "results": {
   "different": 0,
