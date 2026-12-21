@@ -40,6 +40,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=${GITHUB_REF_NAME#v}
+          # The checkout writes the commit under the tag's name, which drops an annotated tag's message.
+          git fetch -f --no-tags origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
           notes=$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME")
           if [ "$(git cat-file -t "$GITHUB_REF_NAME")" = tag ] && [ -n "$notes" ]; then
             printf '%s\n' "$notes" > notes.md
