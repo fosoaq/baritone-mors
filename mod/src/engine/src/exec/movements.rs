@@ -38,11 +38,23 @@ pub struct MoveRuntime {
     pub valid: Vec<Pos>,
     /// `current.getPath().positions().get(current.getPosition() + 2)`, which swimming turns into early; the executor sets it each tick.
     pub path_after: Option<Pos>,
+    /// `MovementFall`: the click that places the water was given (docs/deviations.md D52).
+    pub bucket_clicked: bool,
+    /// `MovementFall`: pickup clicks given (D52).
+    pub bucket_tries: i32,
+    /// `MovementFall`: ticks until the next pickup click (D52).
+    pub bucket_retry: i32,
+    /// `MovementFall`: ticks spent waiting for the flowing water around the landing cell to drain (D52).
+    pub flow_wait: i32,
+    /// `MovementFall`: ticks spent waiting for the world to show the water the player stands in (D52).
+    pub snapshot_wait: i32,
+    /// `MovementFall`: ticks since the click that places the water (D52).
+    pub bucket_age: i32,
 }
 
 impl MoveRuntime {
     pub fn new(mv: &Movement) -> MoveRuntime {
-        MoveRuntime { state: MoveState::new(), num_ticks: 0, ticks_without_placement: 0, was_the_bridge_block_always_there: true, force_safe_mode: false, valid: valid_positions(mv), path_after: None }
+        MoveRuntime { state: MoveState::new(), num_ticks: 0, ticks_without_placement: 0, was_the_bridge_block_always_there: true, force_safe_mode: false, valid: valid_positions(mv), path_after: None, bucket_clicked: false, bucket_tries: 0, bucket_retry: 0, flow_wait: 0, snapshot_wait: 0, bucket_age: 0 }
     }
 
     /// `Movement.reset`:
@@ -57,8 +69,24 @@ impl MoveRuntime {
         self.ticks_without_placement = 0;
         self.was_the_bridge_block_always_there = true;
         self.force_safe_mode = false;
+        self.bucket_clicked = false;
+        self.bucket_tries = 0;
+        self.bucket_retry = 0;
+        self.flow_wait = 0;
+        self.snapshot_wait = 0;
+        self.bucket_age = 0;
     }
 }
+
+/// D52: how many times, and how many ticks apart, `MovementFall` clicks to pick its water up.
+const BUCKET_PICKUP_TRIES: i32 = 2;
+const BUCKET_PICKUP_RETRY_TICKS: i32 = 25;
+/// D52: the most ticks a fall waits for the flowing water of its own bucket to drain.
+const FLOW_WAIT_TICKS: i32 = 60;
+/// D52: the ticks after its click that a fall stays on the landing cell, whatever the water around it looks like: the placed water spreads after five.
+const BUCKET_SETTLE_TICKS: i32 = 15;
+/// D52: the most ticks a fall waits for the world to show the water its own click placed.
+const SNAPSHOT_WAIT_TICKS: i32 = 20;
 
 /// What a movement reads of the game besides the world, the player and the hotbar.
 #[derive(Clone, Copy, Debug)]
@@ -1191,6 +1219,20 @@ fn will_place_bucket<W: WorldView>(mv: &Movement, env: &Env<'_, W>) -> bool {
     crate::movement::descend::dynamic_fall_cost(ctx, mv.src.y, mv.dest.x, mv.dest.z, 0.0, below, &mut res)
 }
 
+/// D52: whether some cell within two blocks of the landing cell, on its level, holds flowing water (the kind the search does not walk through).
+fn flowing_water_near<W: WorldView>(env: &Env<'_, W>, dest: Pos) -> bool {
+    for dx in -2..=2 {
+        for dz in -2..=2 {
+            let (x, z) = (dest.x.wrapping_add(dx), dest.z.wrapping_add(dz));
+            let state = env.ctx.get(x, dest.y, z);
+            if env.ctx.is_flowing(x, dest.y, z, &state) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 /// `MovementFall.avoid`: the way the ladder below faces, if there is one within 15 blocks under the feet.
 fn fall_avoid<W: WorldView>(env: &Env<'_, W>) -> Option<Direction> {
     for i in 0..15 {
@@ -1209,6 +1251,9 @@ fn fall<W: WorldView>(mv: &Movement, rt: &mut MoveRuntime, env: &Env<'_, W>) {
     base_update_state(mv, rt, env);
     if rt.state.status != MoveStatus::Running {
         return;
+    }
+    if rt.bucket_clicked {
+        rt.bucket_age += 1;
     }
     let st = &mut rt.state;
     let player_feet = env.p.feet();
@@ -1232,6 +1277,7 @@ fn fall<W: WorldView>(mv: &Movement, rt: &mut MoveRuntime, env: &Env<'_, W>) {
             target_rotation = Some(Rotation::new(to_dest.yaw, 90.0));
             if is_looking_at(env.p, dest) || is_looking_at(env.p, dest.below(1)) {
                 st.keys.click_right = true;
+                rt.bucket_clicked = true;
             }
         }
     }
@@ -1248,16 +1294,37 @@ fn fall<W: WorldView>(mv: &Movement, rt: &mut MoveRuntime, env: &Env<'_, W>) {
         // 0.094 because lilypads
         if is_water_dest {
             // only match water, not flowing water (which we cannot pick up with a bucket)
-            if let Some(empty) = find_hotbar_slot(env.inv, "bucket") {
-                st.select = Some(empty);
+            // D52: the click that placed the water emptied the bucket, but the game may show the full one for many more ticks, and the water spreads
+            // meanwhile (flowing water is not walked through, so the next search then finds no path). The water is source water this fall placed,
+            // so the bucket is empty on the server whatever the hotbar says: pick it up with the slot that still shows the full one. One click is
+            // not repeated at once: the game answers late, and a second click after the pickup would place the water again.
+            let shown_empty = find_hotbar_slot(env.inv, "bucket");
+            let stale_full = if shown_empty.is_none() && rt.bucket_clicked { find_hotbar_slot(env.inv, "water_bucket") } else { None };
+            if let Some(slot) = shown_empty.or(stale_full).filter(|_| rt.bucket_tries < BUCKET_PICKUP_TRIES) {
+                st.select = Some(slot);
                 if env.p.vy >= 0.0 {
-                    st.keys.click_right = true;
+                    if rt.bucket_retry <= 0 {
+                        st.keys.click_right = true;
+                        rt.bucket_tries += 1;
+                        rt.bucket_retry = BUCKET_PICKUP_RETRY_TICKS;
+                    } else {
+                        rt.bucket_retry -= 1;
+                    }
                 }
                 return;
             } else if env.p.vy >= 0.0 {
                 st.status = MoveStatus::Success;
                 return;
             } // don't else return state; we need to stay centered because this water might be flowing under the surface
+        } else if rt.bucket_clicked && rt.snapshot_wait < SNAPSHOT_WAIT_TICKS && env.p.in_water {
+            // D52: this fall's click placed water the player is standing in, but the world the engine reads has not caught up with it (the cell
+            // is still air there): done now, the water would be left behind. Wait for the cell to show it, to pick it up.
+            rt.snapshot_wait += 1;
+        } else if rt.bucket_clicked && rt.flow_wait < FLOW_WAIT_TICKS && (rt.bucket_age < BUCKET_SETTLE_TICKS || flowing_water_near(env, dest)) {
+            // D52: the water this fall placed is picked up, but it spreads to its neighbours five ticks after it is placed, and a source picked up in
+            // that window still does. That is flowing water, which the next movement and search do not walk through and which takes up to seven
+            // steps of five ticks to drain: stay on the landing cell until the spreading is over and the water has drained.
+            rt.flow_wait += 1;
         } else {
             st.status = MoveStatus::Success;
             return;

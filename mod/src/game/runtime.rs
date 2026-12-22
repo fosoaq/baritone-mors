@@ -3210,7 +3210,7 @@ fn l3_begin(game: &mut Game<'_>, a: &[&str]) {
         baseline,
         events,
         t: 0,
-        csv: String::from("t,x,y,z,vx,vy,vz,yaw,on_ground,sprinting,forced,forward,health,dead,chat,pathing,calculating,seg,pos,tick_us,water,mk,mcost,msx,msy,msz,mdx,mdy,mdz,dim\n"),
+        csv: String::from("t,x,y,z,vx,vy,vz,yaw,on_ground,sprinting,forced,forward,health,dead,chat,pathing,calculating,seg,pos,tick_us,water,mk,mcost,msx,msy,msz,mdx,mdy,mdz,dim,hand\n"),
         segments: String::new(),
         searches: String::new(),
         snaps: String::new(),
@@ -3341,12 +3341,14 @@ fn l3_row(game: &mut Game<'_>, s: &mut L3Run) -> bool {
     }
     let forced = input().is_some();
     let forward = input().map_or(0.0, |h| h.forward);
+    // The item in the selected slot as the mod sees it: shows how late the client's inventory follows a click (a bucket emptied by the click).
+    let hand = game.inventory.get(game.selected.min(HOTBAR - 1)).and_then(|s| s.as_ref()).filter(|st| st.count > 0).map_or("-".to_string(), |st| st.item.strip_prefix("minecraft:").unwrap_or(&st.item).to_string());
     let dead = game.screen == Screen::Dead || game.player.as_ref().is_some_and(|p| p.health.dead_or_dying());
     if let Some(p) = game.player.as_ref() {
         let health = p.health.health();
         s.min_health = s.min_health.min(health);
         s.csv += &format!(
-            "{t},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.2},{},{},{},{forward},{health:.2},{},{},{},{},{seg},{pos},{},{}{mov},{}\n",
+            "{t},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.2},{},{},{},{forward},{health:.2},{},{},{},{},{seg},{pos},{},{}{mov},{},{hand}\n",
             p.position.x,
             p.position.y,
             p.position.z,

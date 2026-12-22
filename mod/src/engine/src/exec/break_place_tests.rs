@@ -532,6 +532,164 @@ fn landing_in_water_picks_it_up_with_an_empty_bucket_once_it_is_not_sinking() {
 }
 
 #[test]
+fn a_hotbar_that_still_shows_the_full_bucket_after_the_click_does_not_stop_the_pickup() {
+    // D52: the water was placed by this fall's own click and the player no longer sinks, but the game's hotbar has not caught up with the emptied bucket.
+    let t = tables(Config { has_water_bucket: true, ..breaking() });
+    let mut w = TestWorld::flat(10, 12);
+    w.set(3, 1, 3, WATER);
+    let mv = Movement::new(MovementKind::Fall, Pos::new(3, 10, 3), Pos::new(3, 1, 3));
+    let set = ExecSettings::default();
+    let mut full = kit();
+    full.put(2, SlotInfo::of("water_bucket", 1), &[]);
+    let mut p = player(3.5, 1.0, 3.5);
+    p.in_water = true;
+    p.vy = 0.1;
+    let mut rt = MoveRuntime::new(&mv);
+    rt.bucket_clicked = true;
+    // the first try is at once, the next ones twenty-six ticks apart (twenty-five waited), and there are two of them; the movement is not done meanwhile
+    let mut clicks = vec![];
+    for tick in 0..60 {
+        let (s, c) = step(&mv, &mut rt, &t, &w, &p, &set, &full, GameFacts::default());
+        if s == MoveStatus::Success {
+            clicks.push(-tick);
+            break;
+        }
+        assert_eq!(c.select, Some(2));
+        if c.keys.click_right {
+            clicks.push(tick);
+        }
+    }
+    assert_eq!(clicks, vec![0, 26, -27], "two tries, then it gives up and is done as upstream");
+    // the hotbar shows the empty bucket: the click at once, and not again until the game has had time to answer (it would place the water again)
+    let mut empty = kit();
+    empty.put(2, SlotInfo::of("bucket", 1), &[]);
+    let mut rt = MoveRuntime::new(&mv);
+    rt.bucket_clicked = true;
+    let mut clicks = vec![];
+    for tick in 0..27 {
+        let (s, c) = step(&mv, &mut rt, &t, &w, &p, &set, &empty, GameFacts::default());
+        assert_eq!(s, MoveStatus::Running);
+        if c.keys.click_right {
+            clicks.push(tick);
+        }
+    }
+    assert_eq!(clicks, vec![0, 26]);
+    // still sinking: the bucket is held but not used
+    p.vy = -0.1;
+    let mut rt = MoveRuntime::new(&mv);
+    rt.bucket_clicked = true;
+    let (s, c) = step(&mv, &mut rt, &t, &w, &p, &set, &full, GameFacts::default());
+    assert_eq!((s, c.select, c.keys.click_right), (MoveStatus::Running, Some(2), false));
+    // water that was there before the fall (no click of this fall) and a full bucket in the hotbar: done at once, as upstream
+    p.vy = 0.1;
+    let mut rt = MoveRuntime::new(&mv);
+    let (s, _) = step(&mv, &mut rt, &t, &w, &p, &set, &full, GameFacts::default());
+    assert_eq!(s, MoveStatus::Success);
+}
+
+#[test]
+fn a_landing_stays_put_for_a_while_after_the_click_even_with_no_water_in_sight() {
+    // D52: the placed water spreads five ticks after the click, also when it is picked up before that: the fall is not done in the first ticks.
+    let t = tables(Config { has_water_bucket: true, ..breaking() });
+    let w = TestWorld::flat(10, 12);
+    let mv = Movement::new(MovementKind::Fall, Pos::new(3, 10, 3), Pos::new(3, 1, 3));
+    let set = ExecSettings::default();
+    let mut p = player(3.5, 1.0, 3.5);
+    p.vy = 0.0;
+    let mut rt = MoveRuntime::new(&mv);
+    rt.bucket_clicked = true;
+    let mut done_at = None;
+    for tick in 0..40 {
+        let (s, _) = step(&mv, &mut rt, &t, &w, &p, &set, &kit(), GameFacts::default());
+        if s == MoveStatus::Success {
+            done_at = Some(tick);
+            break;
+        }
+    }
+    assert_eq!(done_at, Some(14), "the 15th tick after the click");
+    // a fall that never clicked (a plain landing) is done at once
+    let mut rt = MoveRuntime::new(&mv);
+    let (s, _) = step(&mv, &mut rt, &t, &w, &p, &set, &kit(), GameFacts::default());
+    assert_eq!(s, MoveStatus::Success);
+}
+
+#[test]
+fn a_landing_in_water_the_world_does_not_show_yet_waits_for_it_to_pick_it_up() {
+    // D52: the click placed water and the player stands in it, but the engine's world still has air in the landing cell.
+    let t = tables(Config { has_water_bucket: true, ..breaking() });
+    let mut w = TestWorld::flat(10, 12);
+    let mv = Movement::new(MovementKind::Fall, Pos::new(3, 10, 3), Pos::new(3, 1, 3));
+    let set = ExecSettings::default();
+    let mut full = kit();
+    full.put(2, SlotInfo::of("water_bucket", 1), &[]);
+    let mut p = player(3.5, 1.0, 3.5);
+    p.in_water = true;
+    p.vy = 0.1;
+    let mut rt = MoveRuntime::new(&mv);
+    rt.bucket_clicked = true;
+    for tick in 0..20 {
+        let (s, c) = step(&mv, &mut rt, &t, &w, &p, &set, &full, GameFacts::default());
+        assert_eq!(s, MoveStatus::Running, "tick {tick}");
+        assert!(!c.keys.click_right);
+    }
+    let (s, _) = step(&mv, &mut rt, &t, &w, &p, &set, &full, GameFacts::default());
+    assert_eq!(s, MoveStatus::Success, "the wait ends");
+    // the world shows the water: it is picked up
+    w.set(3, 1, 3, WATER);
+    let mut rt = MoveRuntime::new(&mv);
+    rt.bucket_clicked = true;
+    let (s, c) = step(&mv, &mut rt, &t, &w, &p, &set, &full, GameFacts::default());
+    assert!(s == MoveStatus::Running && c.keys.click_right);
+    // no water on the player and none in the world, long after the click: an ordinary landing
+    w.set(3, 1, 3, 0);
+    p.in_water = false;
+    let mut rt = MoveRuntime::new(&mv);
+    rt.bucket_clicked = true;
+    rt.bucket_age = 99;
+    let (s, _) = step(&mv, &mut rt, &t, &w, &p, &set, &full, GameFacts::default());
+    assert_eq!(s, MoveStatus::Success);
+}
+
+#[test]
+fn a_picked_up_landing_waits_for_the_flowing_water_it_had_spread_to_drain() {
+    // D52: the water is gone from the landing cell, but the cell next to it still holds flowing water, which nothing walks through.
+    let mut states = Fixture::new().states;
+    states.push(State { name: "water".into(), block: Block::Water, fluid: Fluid::Water, fluid_empty: false, fluid_amount: 8, fluid_source: true, liquid_block: true, ..State::default() });
+    states.push(State { name: "flowing_water".into(), block: Block::Water, fluid: Fluid::Water, fluid_empty: false, fluid_amount: 7, fluid_flowing_kind: true, liquid_block: true, ..State::default() });
+    let t = Tables::new(states, Config { has_water_bucket: true, ..breaking() }, vec![1.0, 0.2, 1.0, 1.0]);
+    let mut w = TestWorld::flat(10, 12);
+    w.set(4, 1, 3, 3);
+    let mv = Movement::new(MovementKind::Fall, Pos::new(3, 10, 3), Pos::new(3, 1, 3));
+    let set = ExecSettings::default();
+    let mut empty = kit();
+    empty.put(2, SlotInfo::of("bucket", 1), &[]);
+    let mut p = player(3.5, 1.0, 3.5);
+    p.vy = 0.0;
+    p.in_water = false;
+    // this fall placed the water: it waits, 60 ticks at most
+    let mut rt = MoveRuntime::new(&mv);
+    rt.bucket_clicked = true;
+    for tick in 0..60 {
+        let (s, _) = step(&mv, &mut rt, &t, &w, &p, &set, &empty, GameFacts::default());
+        assert_eq!(s, MoveStatus::Running, "tick {tick}");
+    }
+    let (s, _) = step(&mv, &mut rt, &t, &w, &p, &set, &empty, GameFacts::default());
+    assert_eq!(s, MoveStatus::Success, "the wait ends");
+    // the flow has drained and the settle time is over: done at once
+    let mut rt = MoveRuntime::new(&mv);
+    rt.bucket_clicked = true;
+    rt.bucket_age = 99;
+    w.set(4, 1, 3, 0);
+    let (s, _) = step(&mv, &mut rt, &t, &w, &p, &set, &empty, GameFacts::default());
+    assert_eq!(s, MoveStatus::Success);
+    // flowing water that no click of this fall made: as upstream
+    w.set(4, 1, 3, 3);
+    let mut rt = MoveRuntime::new(&mv);
+    let (s, _) = step(&mv, &mut rt, &t, &w, &p, &set, &empty, GameFacts::default());
+    assert_eq!(s, MoveStatus::Success);
+}
+
+#[test]
 fn placing_decides_by_the_crosshair_and_the_throwaway() {
     let t = tables(Config { has_throwaway: true, ..breaking() });
     let w = bridge_world();
