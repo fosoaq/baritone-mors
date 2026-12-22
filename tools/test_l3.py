@@ -137,7 +137,7 @@ class BlockJudgeTests(unittest.TestCase):
 
 
 class JudgeTests(unittest.TestCase):
-    HEADER = "t,x,y,z,vx,vy,vz,yaw,on_ground,sprinting,forced,forward,health,dead,chat,pathing,calculating,seg,pos,tick_us,water,mk,mcost,msx,msy,msz,mdx,mdy,mdz,dim"
+    HEADER = "t,x,y,z,vx,vy,vz,yaw,on_ground,sprinting,forced,forward,health,dead,chat,pathing,calculating,seg,pos,tick_us,water,mk,mcost,msx,msy,msz,mdx,mdy,mdz,dim,hand"
 
     def write(self, d, name, rows):
         with open(os.path.join(d, name + ".csv"), "w") as f:
@@ -146,7 +146,7 @@ class JudgeTests(unittest.TestCase):
                 f.write(r + "\n")
 
     def row(self, t, x, forced=1, pathing=1, health=20, water=0, dead=0, dim="overworld"):
-        return f"{t},{x},201,0.5,0,0,0,0,1,1,{forced},{forced},{health},{dead},0,{pathing},0,0,{t},5,{water},Traverse,3.564,{t},201,0,{t + 1},201,0,{dim}"
+        return f"{t},{x},201,0.5,0,0,0,0,1,1,{forced},{forced},{health},{dead},0,{pathing},0,0,{t},5,{water},Traverse,3.564,{t},201,0,{t + 1},201,0,{dim},-"
 
     def test_a_stop_is_judged_by_the_keys_at_the_stop_tick(self):
         sc = {"name": "x", "chat": False, "check": {"kind": "stop", "stop_tick": 5, "blocks_changed": 0}}

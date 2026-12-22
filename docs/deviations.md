@@ -925,3 +925,24 @@ Ported from upstream's `ElytraProcess`, `ElytraBehavior` and `process/elytra/*` 
   anti-xray shows rock there). A hinted place counts as known while it holds natural rock (`HOST_ROCKS`), so a wrong hint costs one dug block and
   never breaks a build. Without hints nothing changes.
 \n
+
+### D52. A fall picks its water up although the hotbar still shows the bucket full
+
+- **Status:** active, `exec/movements.rs` (`fall`, `MoveRuntime.bucket_clicked`, `bucket_tries`, `bucket_retry`).
+- **Upstream:** `MovementFall.updateState` lands in the water it placed and, once the player no longer sinks, picks it up with the empty bucket
+  (`findHotbar(BUCKET)`) on every tick until the water is gone, or is done when there is none. Upstream's client shows the emptied bucket at once.
+- **Ours:** the game's inventory follows the click a tick or two later, and in a loaded game much later (twenty ticks were seen), and so does the
+  answer to the pickup click. With no empty bucket to see, the fall was done at once and left its water behind; and when it did wait, the water
+  spread meanwhile. Flowing water is not walked through, so the next search found no path (the L3 scenario `b07_bucket_fall12`, about half of
+  the runs). The water is source water this fall's own click placed, so the bucket is empty on the server whatever the hotbar says: the fall picks
+  the water up with the slot that still shows the full bucket. A pickup click is not repeated for twenty-five ticks (a second click after the pickup
+  would place the water again while the hotbar still lags), at most two are given, then the fall is done as upstream. Water that was there
+  before the fall, and an empty bucket in the hotbar, are as upstream except for that spacing.
+  The water the bucket had already spread (the source feeds its four neighbours five ticks after it is placed) is flowing water that drains in
+  up to thirty-five ticks and that the next movement and the search do not walk through: after the pickup the fall stays on the landing cell
+  while flowing water is within two blocks of it, for at most sixty ticks (`flow_wait`), and only when its own click placed the water.
+  The world the engine reads can also be a few ticks behind the game: the player is standing in the water (the game's own flag) while the landing
+  cell is still air there. The fall then waits, at most twenty ticks (`snapshot_wait`), instead of being done and leaving the water behind.
+  The placed water spreads to its neighbours five ticks after the click, also when it is picked up first, and the pickup can come late; so the
+  fall stays on the landing cell until fifteen ticks after its click (`bucket_age`) and then while flowing water is near (the sixty ticks of
+  `flow_wait` cover both).
