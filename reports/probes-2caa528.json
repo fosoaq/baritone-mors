@@ -1,0 +1,199 @@
+{
+ "horizon_revision": "2caa528",
+ "probes": {
+  "walk-test": {
+   "tool": "walk-test",
+   "ticks": 318,
+   "waypoints_reached": 5,
+   "end": [
+    1012.498,
+    100.0,
+    1012.672
+   ],
+   "status": "pass",
+   "failed_checks": [],
+   "run": "finished",
+   "horizon_revision": "2caa528"
+  },
+  "input-probe": {
+   "tool": "input-probe",
+   "trials": [
+    {
+     "trial": "playing_walk",
+     "speed_bps": 4.32,
+     "moved_blocks": 12.59,
+     "failed_checks": []
+    },
+    {
+     "trial": "playing_sprint_key",
+     "speed_bps": 5.61,
+     "moved_blocks": 16.37,
+     "failed_checks": []
+    },
+    {
+     "trial": "playing_sprint_flag",
+     "speed_bps": 4.32,
+     "moved_blocks": 12.59,
+     "failed_checks": []
+    },
+    {
+     "trial": "chat_idle_control",
+     "speed_bps": 0.0,
+     "moved_blocks": 0.0,
+     "failed_checks": []
+    },
+    {
+     "trial": "chat_walk",
+     "speed_bps": 4.32,
+     "moved_blocks": 12.59,
+     "failed_checks": []
+    },
+    {
+     "trial": "chat_sprint_key",
+     "speed_bps": 5.61,
+     "moved_blocks": 16.37,
+     "failed_checks": []
+    },
+    {
+     "trial": "chat_sprint_flag",
+     "speed_bps": 4.32,
+     "moved_blocks": 12.59,
+     "failed_checks": []
+    },
+    {
+     "trial": "chat_jump_walk",
+     "speed_bps": 3.69,
+     "moved_blocks": 10.55,
+     "failed_checks": []
+    },
+    {
+     "trial": "chat_jump_sprint_key",
+     "speed_bps": 6.45,
+     "moved_blocks": 19.32,
+     "failed_checks": []
+    },
+    {
+     "trial": "chat_sneak_walk",
+     "speed_bps": 1.29,
+     "moved_blocks": 3.86,
+     "failed_checks": []
+    },
+    {
+     "trial": "chat_strafe_left",
+     "speed_bps": 4.32,
+     "moved_blocks": 12.59,
+     "failed_checks": []
+    },
+    {
+     "trial": "chat_west_yaw90_walk",
+     "speed_bps": 4.32,
+     "moved_blocks": 12.59,
+     "failed_checks": []
+    },
+    {
+     "trial": "chat_west_yaw90_sprint_key",
+     "speed_bps": 5.61,
+     "moved_blocks": 16.37,
+     "failed_checks": []
+    },
+    {
+     "trial": "inventory_walk",
+     "speed_bps": 4.32,
+     "moved_blocks": 12.59,
+     "failed_checks": []
+    },
+    {
+     "trial": "inventory_sprint_key",
+     "speed_bps": 5.61,
+     "moved_blocks": 16.37,
+     "failed_checks": []
+    },
+    {
+     "trial": "inventory_sprint_flag",
+     "speed_bps": 4.32,
+     "moved_blocks": 12.59,
+     "failed_checks": []
+    },
+    {
+     "trial": "inventory_idle_control",
+     "speed_bps": 0.0,
+     "moved_blocks": 0.0,
+     "failed_checks": []
+    }
+   ],
+   "status": "pass",
+   "failed_checks": [],
+   "run": "finished",
+   "horizon_revision": "2caa528"
+  },
+  "break-place-probe": {
+   "tool": "break-place-probe",
+   "trials": {
+    "break_dirt_hand_playing": {
+     "client_tick": 16,
+     "server_tick": 17
+    },
+    "break_dirt_hand_chat": {
+     "client_tick": 20,
+     "server_tick": 21
+    },
+    "break_stone_pick_playing": {
+     "client_tick": 14,
+     "server_tick": 15
+    },
+    "break_stone_pick_chat": {
+     "client_tick": 13,
+     "server_tick": 14
+    },
+    "break_stone_hand_playing": {
+     "client_tick": 157,
+     "server_tick": 157
+    },
+    "break_stone_hand_chat": {
+     "client_tick": 156,
+     "server_tick": 157
+    },
+    "place_floor_playing": {
+     "client_tick": 4,
+     "server_tick": 4
+    },
+    "place_floor_chat": {
+     "client_tick": 4,
+     "server_tick": 4
+    },
+    "bucket_playing": {
+     "client_tick": 4,
+     "server_tick": 5
+    },
+    "bucket_chat": {
+     "client_tick": 4,
+     "server_tick": 5
+    },
+    "break_stone_pick_chat_noswap": {
+     "client_tick": null,
+     "server_tick": null
+    },
+    "place_floor_chat_noswap": {
+     "client_tick": null,
+     "server_tick": null
+    },
+    "pillar_chat_noswap": {
+     "client_tick": null,
+     "server_tick": null
+    },
+    "pillar_playing": {
+     "client_tick": 9,
+     "server_tick": 9
+    },
+    "pillar_chat": {
+     "client_tick": 9,
+     "server_tick": 9
+    }
+   },
+   "status": "pass",
+   "failed_checks": [],
+   "run": "finished",
+   "horizon_revision": "2caa528"
+  }
+ }
+}

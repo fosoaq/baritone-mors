@@ -270,6 +270,48 @@ Known limits:
 - Tool strength is checked for a diamond pickaxe and an empty hand, without enchantments. The other tools wait for the glue.
 - The tool reads `mob-data.json` directly. In the mod, the same value comes through `MobData`, which isn't compiled here.
 
+## Probe mods
+
+Three small native mods, each a folder of its own (`horizon-mod.toml`, `Cargo.toml`, `src/lib.rs`, the game's side in `src/game/` and `src/mixins/`), that ask the real game one
+question each. They are not part of Baritone: the launcher builds them on their own, one at a time, against the developer base of the Horizon commit that Mors is on, because they
+write the game's private fields and hook private functions. The manifests carry a commit only as a placeholder; `probes.py build` puts the one it is given in its place.
+
+| Probe | Question | Starts with |
+|---|---|---|
+| `walk-test` | Can a mod walk, sprint and jump along a fixed course with the game's own keys and view angles? A stone platform around (1000, 99, 1000) with a one-block step at (1018, 100, 1024) | `/baritonewalk`; writes `walk.csv` (one row per tick) |
+| `input-probe` | Can a mod walk, jump, sneak and sprint through the movement hook (`mod_movement_keys`, which fires `native_movement_input`) with no screen, the chat and the inventory open? 17 trials of 60 driven ticks | `/baritoneprobe`; writes `probe.csv` (one row per tick: position, speed, sprint flag and speed modifier, what the game itself read, what the hook gave) and `probe-console.txt` |
+| `break-place-probe` | Can a mod switch the hotbar slot, break a block, place one (against a floor and under its own feet while jumping) and use a water bucket, with the chat closed and open? 18 trials; asks the single-player server about each result every tick | `/baritonebp`; writes `probe.csv`, `probe-console.txt` and `summary.txt` (`RESULT` lines with the client and server ticks, `TOOL` lines with the game's own mining numbers) |
+
+A probe does nothing until its environment variable names a folder (`BARITONE_WALK_LOG`, `BARITONE_PROBE_DIR`, `BARITONE_BP_DIR`) and its chat command is given; `probes.py` sets both.
+The game's side is plain Rust where it can be: `game/probe.rs` (`walk.rs`) holds the scenario and the CSV, takes no game types, and compiles on its own
+(`rustc --edition 2024 --crate-type lib --emit=metadata`, which CI does); the helpers in `mixins/` read the game and apply what it returns. The trials ending in `_noswap` of
+`break-place-probe` are the controls: the same buttons with the chat open and the screen left alone, which must do nothing. The trials ending in `_flag` of `input-probe` ask the
+sprint flag alone (`set_sprinting` from the tick hook), the ones ending in `_key` give the game's own sprint input from the movement hook.
+
+```sh
+# Build and play one: the commit, the SDK and the developer base all come from the pin that is given. The three results are judged by the script.
+python3 tools/probes.py build TOOL --launcher BIN --sdk SDK --base developer-<digest> --pin <full commit> [--mixins <commit>] --instance <a spare instance> --stage DIR --versions VERSIONS
+python3 tools/probes.py run TOOL --game <the version folder build printed> --resources <the base's .local/horizon-client/26.3> --out NEWDIR [--report FILE]
+python3 tools/probes.py judge TOOL --out DIR            # judge the files of an earlier run
+```
+
+`run` starts one game offscreen with `horizon-ctl launch` in a new creative world (for its cheats; each probe sets survival) named `probe-<tool>`, in its own home and folder under
+`--out`, builds the platform through the console (`forceload`, `fill`; nothing of a world is committed), stands the player on it, gives the chat command, waits for the probe's last file
+and closes the game by its PID, also on failure. One game at a time on the machine. The pass criteria are `probes.py`'s `judge_*`: `walk-test` reaches its fifth waypoint within
+1200 ticks; `input-probe` runs its hook once every tick, the game itself reads no movement with a screen open, the idle controls do not move, and the speeds are walking 4.32,
+sprinting 5.61 and sneaking 1.29 blocks per second within 12% (a jump trial only has to move; a `_flag` trial is expected to walk); `break-place-probe` breaks, places and uses the bucket within a few ticks
+of the November 2026 measurements in [PLAN.md](../docs/PLAN.md#breaking-and-placing), the server has each result at most two ticks after the client, the controls do nothing and the
+server holds the slots that were set.
+
+Last runs, at Horizon `2caa528` (offscreen, a few minutes each):
+
+- `walk-test`: passes, five of five waypoints in 318 ticks.
+- `input-probe`: passes, 17 of 17 trials. Walking, jumping, sneaking and strafing through the hook work with no screen, the chat and the inventory open, at the same speeds as in November;
+  the game itself reads no movement then. **Sprint changed:** `set_sprinting(true)` from the tick hook no longer holds (4.32 blocks per second, the flag is off again in every row), because a mod that listens to the
+  movement hook owns the sprint and the game stops it each tick (`keys.sprint_suppressed`). Giving `keys.sprint` and clearing `keys.sprint_suppressed` in the hook sprints (5.61) with every screen.
+- `break-place-probe`: passes, 18 of 18 trials, the same numbers as in November to within a tick (dirt by hand 16 and 20 ticks, stone with an iron pickaxe 14 and 13, stone by hand 157 and 156, a floor block and a
+  water bucket 4, the pillar 9, the server one tick later); the controls do nothing.
+
 ## The mod
 
 `mod/` is the native mod (id `baritone`, its data folder `baritone_rs`): the manifest `horizon-mod.toml`; `src/game/` with `runtime.rs` (state, snapshots,
