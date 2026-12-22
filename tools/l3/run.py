@@ -58,8 +58,10 @@ class Game:
     def start(self, timeout_s=240):
         os.makedirs(os.path.join(self.dir, "home"), exist_ok=True)
         log = open(os.path.join(self.dir, "out.log"), "w")
+        # Creative only for its cheats: a world without them answers the scenarios' chat commands (the mod sends its console lines as chat) with
+        # "Unknown command". Every scenario sets survival first.
         # The game keeps its saves, options and the mod's data in its working folder: this run's own.
-        self.launcher = subprocess.Popen([self.ctl_bin, "launch", "--world", self.world, "--seed", str(self.seed), "--wait", "--offscreen", "--resources", self.resources],
+        self.launcher = subprocess.Popen([self.ctl_bin, "launch", "--world", self.world, "--seed", str(self.seed), "--creative", "--wait", "--offscreen", "--resources", self.resources],
                                          cwd=self.dir, env=self.env, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
         started = time.time()
         while time.time() - started < timeout_s:
@@ -228,7 +230,7 @@ def play_scenario(game, sc, timeout_s):
         f.write(events_text(sc["events"]))
     watch = " ".join(str(v) for v in sc["watch"]) if sc.get("watch") else ""
     game.ctl("chat", f"/b l3 begin {name} {sc['end']} {sc['stop_when'] or 'never'} {watch}".rstrip())
-    if not wait_record(game, name, (sc["end"] + 600) / 20 + 120):
+    if not wait_record(game, name, sc["end"] * 3 / 20 + 300):
         return "the mod did not finish the record"
     # Hand everything back for the next scenario: the settings the scenario changed, the chat, the path.
     for c in sc.get("after") or []:

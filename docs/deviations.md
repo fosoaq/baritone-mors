@@ -430,8 +430,8 @@ Fields: upstream, ours, why, changes chosen paths, decided by, expectation in th
   The setting `renderPath` is stored; the path is always drawn. The camera follows `freeLook` (D35).
   The `trace` command and the word `trace` in completion are not upstream's. `/b trace` prints the exact position of the player every tick, whatever `censorCoordinates` says; it is opt-in and off at each start.
   `/b` and `/baritone` are claimed from servers: a server's own command of that name is not sent while the mod is loaded, also when the mod is switched off, and the chat box completes them from the mod. Other commands pass untouched.
-  The test triggers (`BARITONE_RS_L3_SPEC`, `BARITONE_RS_SCENARIO_DIR`) run only in a single-player world whose name starts with `l3-`; `tools/l3/run.py` refuses a name that does not, and a name that already exists.
-  Mod chat lines are also written to the game log, so coordinates in "Going to" are logged unless `censorCoordinates` is on. The note buffer for the test triggers is filled only while a trigger variable is set.
+  The test recorder (`BARITONE_RS_L3_DIR`, `/b l3 begin ...`, hidden: without the variable `l3` is an unknown command) runs only in a single-player world whose name starts with `l3-`; `tools/l3/run.py` refuses a name that does not, and plays in a new game folder of its own.
+  Mod chat lines are also written to the game log, so coordinates in "Going to" are logged unless `censorCoordinates` is on. The note buffer for the test recorder is filled only while a record runs.
 - **Changes chosen paths:** no. A boot with Depth Strider or Frost Walker is not seen, so a player wearing them gets the costs of one who does not.
 - **Decided by:** the task for this step.
 

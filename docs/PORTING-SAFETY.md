@@ -392,7 +392,7 @@ In the second part, an independent review of the break and place code against up
 - A mouse button could stay held after `/b stop` when the stop ran twice before the next input step, or when the step did not run (inventory screen): the let-go now stays pending until a step delivered it (`engine/src/buttons.rs`, five tests).
   The input hook's `RETURN` now puts the chat back only if the step left the screen as `Playing`.
 - `set reset` alone now prints upstream's "Not enough arguments" error after the three explanation lines, and a line of `settings.txt` is judged by upstream's pattern (D33).
-- A test run could wipe an existing world: `tools/l3/run.py` now refuses a world name that does not start with `l3-` or already exists, and the mod's test triggers (`BARITONE_RS_L3_SPEC`, `BARITONE_RS_SCENARIO_DIR`) refuse any single-player
+- A test run could wipe an existing world: `tools/l3/run.py` now refuses a world name that does not start with `l3-` or already exists, and the mod's test recorder (then `BARITONE_RS_L3_SPEC` and `BARITONE_RS_SCENARIO_DIR`, now `BARITONE_RS_L3_DIR`) refuses any single-player
   world whose name does not start with `l3-` (`tools/test_l3.py` tests the name check; the mod's refusal was read and built, and was not provoked in a game).
 
 Recorded, not changed: the pillar digs the block at its feet with the throwaway block in hand (U14, `exec/review_tests.rs` R3, upstream's behaviour), `/b` and `/baritone` are taken from servers, `/b trace` logs exact coordinates whatever `censorCoordinates` says, mod chat lines (with the goal coordinates) go to the game log, `set load` completes no file names, and settings are
