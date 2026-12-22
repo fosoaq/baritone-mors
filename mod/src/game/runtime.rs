@@ -1137,7 +1137,7 @@ fn tick_path(game: &mut Game<'_>) {
     let out = {
         let live = WithCache::new(Live { world: &game.world, registry, falling: falling_positions(game) }, reader.clone());
         let inv = GameInv { items: game.items(), facts: game.res.facts(), hb: &hotbar, main: &game.inventory, main_infos: OnceCell::new() };
-        let facts = GameFacts { reach: game.block_reach, nether: game.dim.id() == "minecraft:the_nether", aim: m.aim };
+        let facts = GameFacts { reach: game.block_interaction_range(), nether: game.dim.id() == "minecraft:the_nether", aim: m.aim };
         let env = TickEnv { tables: &m.tables, world: &live, border, player: &view, exec: &m.exec, inv: &inv, game: facts };
         let mut snapshot = || {
             let began = std::time::Instant::now();
