@@ -36,7 +36,7 @@ Each level answers a different question. Passing one says nothing about the next
 - **L1** covers every block state of `26.3`: [`tools/facts-compare`](../tools/README.md). It compares the table the mod would
   build from Horizon's data with what Java says.
 - **L2** needs a node cap in place of upstream's time limits, which would otherwise make runs differ: [`tools/search-compare`](../tools/README.md).
-- **L3** exists as a first step: [`tools/walk-test`](../tools/README.md) drives a fixed course. A scenario checks arrival,
+- **L3** exists as a first step: [`tools/l3`](../tools/README.md#l3-scenarios) plays fixed scenarios (it began as a fixed course walked by a test mod, removed since). A scenario checks arrival,
   time and blocks changed. It does not claim tick-for-tick equality with Java Minecraft, because nothing compares them
   yet.
 - **L4** runs on anarchy servers that allow utility clients, such as 6b6t.org, as often as useful, at any stage. Each
@@ -254,7 +254,6 @@ Limits of this result:
 - Facts are read over an empty level, so a shape that depends on neighbours or a block entity is only checked there.
 - Tool strength is checked for a diamond pickaxe and an empty hand, without enchantments.
 - `MobData` is not compiled in the tool, which reads the same column of `mob-data.json` itself.
-- The walk test still has not been played on `66f3981`.
 
 Measured effort for S2: about 3.5 hours of work, plus a pause. One Sonnet agent ported the harness (15 minutes, 275,000
 tokens), and most of the waiting was on the injected errors. Running them on 6 workers took about 39 minutes against 104
@@ -376,7 +375,7 @@ corrected, not the checks loosened, and `b04` has two variants for it. `s02`, `s
 walking; the setting is put back afterwards. The bucket fall is allowed by upstream's defaults. `b08` infers that the dig stopped from the block surviving; it does not read the server's dig state.
 The hotbar slot is not restored after the path (upstream never does either, D32), so `run.py` reports start and end slot without judging them (`b01` starts on slot 5 and ends on slot 0, where the pickaxe is).
 
-**The probe (`tools/break-place-probe`).** Before the glue, a separate test mod measured in the real game what a mod can do: switch the slot, break (dirt by hand 16 ticks, stone with an iron pickaxe 14, stone by hand
+**The probe (`tools/break-place-probe`, removed in 2026-12).** Before the glue, a separate test mod measured in the real game what a mod can do: switch the slot, break (dirt by hand 16 ticks, stone with an iron pickaxe 14, stone by hand
 157), place against a floor and under the feet while jumping, and use a water bucket, with the chat closed and open. It found that with the chat open the game's input step does nothing but abort a dig, so the mod swaps the screen
 for that one call; the controls (the same buttons without the swap) did nothing. Details and the break-time formula are in docs/PLAN.md ("Breaking and placing").
 
@@ -393,7 +392,7 @@ In the second part, an independent review of the break and place code against up
 - A mouse button could stay held after `/b stop` when the stop ran twice before the next input step, or when the step did not run (inventory screen): the let-go now stays pending until a step delivered it (`engine/src/buttons.rs`, five tests).
   The input hook's `RETURN` now puts the chat back only if the step left the screen as `Playing`.
 - `set reset` alone now prints upstream's "Not enough arguments" error after the three explanation lines, and a line of `settings.txt` is judged by upstream's pattern (D33).
-- A test run could wipe an existing world: `tools/l3/run.py` now refuses a world name that does not start with `l3-` or already exists, and the mod's test triggers (`BARITONE_RS_L3_SPEC`, `BARITONE_RS_SCENARIO_DIR`) refuse any single-player
+- A test run could wipe an existing world: `tools/l3/run.py` now refuses a world name that does not start with `l3-` or already exists, and the mod's test recorder (then `BARITONE_RS_L3_SPEC` and `BARITONE_RS_SCENARIO_DIR`, now `BARITONE_RS_L3_DIR`) refuses any single-player
   world whose name does not start with `l3-` (`tools/test_l3.py` tests the name check; the mod's refusal was read and built, and was not provoked in a game).
 
 Recorded, not changed: the pillar digs the block at its feet with the throwaway block in hand (U14, `exec/review_tests.rs` R3, upstream's behaviour), `/b` and `/baritone` are taken from servers, `/b trace` logs exact coordinates whatever `censorCoordinates` says, mod chat lines (with the goal coordinates) go to the game log, `set load` completes no file names, and settings are
@@ -803,5 +802,5 @@ top of them.
   steps 1 to 4.
 - Whether Horizon's pinned revision stays at `4aa6854`, or moves to one with `native_movement_input`.
 - How to keep walking with the chat open, which is a requirement: players use Baritone while they talk or type commands.
-  At `4aa6854`, the game ignores movement keys while a screen is open, so `tools/walk-test` stops when the chat opens. L3
+  At `4aa6854`, the game ignores movement keys while a screen is open, so the first walk test (removed since) stops when the chat opens. L3
   needs a scenario for this.

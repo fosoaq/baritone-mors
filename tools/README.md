@@ -270,77 +270,11 @@ Known limits:
 - Tool strength is checked for a diamond pickaxe and an empty hand, without enchantments. The other tools wait for the glue.
 - The tool reads `mob-data.json` directly. In the mod, the same value comes through `MobData`, which isn't compiled here.
 
-## walk-test
-
-A native mod that walks the player along a fixed course from `native_tick`, and writes every tick to a CSV file (the
-path in `BARITONE_WALK_LOG`, or `baritone-walk.csv`). It pins a Horizon revision, because it writes private `Game`
-fields. It expects a stone platform around (1000, 99, 1000) with a one-block step at (1018, 100, 1024).
-
-Build it for a separate instance, so that no other mods are involved:
-
-```sh
-horizon-launcher instance create baritone-test
-horizon-launcher native-build tools/walk-test --instance baritone-test --trust-native-code
-```
-
-Start the course by typing `/baritonewalk` in the chat box. `horizon-ctl chat` and `command` do not reach it, because
-on a connected game they go straight to the server.
-
-## input-probe
-
-A native mod that answers, in the real game, whether a mod can walk, jump, sneak and sprint through the stable
-`native_movement_input` hook with the chat or the inventory open ([PLAN.md](../docs/PLAN.md#walking-with-the-chat-open)).
-It runs by itself: with the environment variable `BARITONE_PROBE_DIR` set to a folder, it waits for the player to be in a
-world, sets up a stone platform at (980..1050, 99, 980..1050) through the single-player server's console (the call
-`horizon-ctl command` makes), teleports the player to a start point, opens the screen itself (`open_chat_method("")`, or
-`Screen::Inventory` set directly), drives the hook for 60 ticks and writes one CSV row per tick (`probe.csv`: position,
-yaw, on-ground, sprint flag and speed modifier, speed, the screen, what the hook saw from the game, what it set) and
-`probe-console.txt` (every console command and its answer, and the server's own position of the player after each
-trial). `runtime.rs` holds the 17 trials. Without the variable it does nothing. It pins a Horizon revision.
-
-```sh
-L=~/Applications/horizon/horizon-launcher-linux-x86_64.AppImage
-$L native-build tools/input-probe --instance baritone-test --trust-native-code       # about 2 to 3 minutes
-mkdir -p OUT
-# The game must not pause when the window has no focus: pauseOnLostFocus:false in the instance's options.txt.
-BARITONE_PROBE_DIR=OUT $L play --instance baritone-test --world SOME-NEW-WORLD-NAME   # creates the world if it is missing
-# Wait for OUT/probe.csv (about two minutes with the world creation), then close the game you started by its PID.
-```
-
-No input is sent to the desktop. The world is created by `play --world`, which needs no clicks. While the game window is
-focused, a real key pressed by someone sitting at the machine goes into the open chat (this happened once in the first
-run, with the probe not yet typing: a single `t` reached the server as a chat message).
-
-## break-place-probe
-
-A native mod that answers, in the real game, whether a mod can switch the hotbar slot, break a block, place a block (against a
-floor, and under its own feet while jumping) and use a water bucket, with the chat closed and open
-([PLAN.md](../docs/PLAN.md#breaking-and-placing)). Like `input-probe` it runs by itself: with `BARITONE_BP_DIR` set to a folder it
-waits for the player to be in a world, builds a stone platform, switches to survival, and runs 18 trials (each from the same
-start, with an empty inventory and then an iron pickaxe, 64 stone and a water bucket), asking the single-player server about the
-result every tick through the owner console. It writes `probe.csv` (one row per tick: feet height, slot, held item, buttons, the
-three watched blocks as the client sees them), `probe-console.txt` (every command and its answer, with milliseconds since the
-trial started) and `summary.txt` (`RESULT` lines with the client and server ticks, `TOOL` lines with the game's own mining
-numbers). `runtime.rs` holds the trials and is plain `std` Rust, so `rustc --edition 2024 --crate-type lib runtime.rs` checks it.
-It hooks the private `remote_handle_input` (a `HEAD` and a `RETURN`), so it pins the Horizon revision. The trials ending in
-`_noswap` are the controls: the same buttons with the chat open and the screen left alone, which must do nothing.
-
-```sh
-L=~/Applications/horizon/horizon-launcher-linux-x86_64.AppImage
-$L native-build tools/break-place-probe --instance baritone-test --trust-native-code       # 2 to 3.5 minutes
-mkdir -p OUT
-BARITONE_BP_DIR=OUT $L play --instance baritone-test --world SOME-NEW-WORLD-NAME
-# Wait for OUT/summary.txt (about 1.5 minutes after the world opens), then close the game you started by its PID.
-```
-
-It replaces the mod built into the instance, so build `mod/` again afterwards. No input goes to the desktop.
-
-## The mod and its scenario trigger
+## The mod
 
 `mod/` is the native mod (id `baritone`, its data folder `baritone_rs`): the manifest `horizon-mod.toml`; `src/game/` with `runtime.rs` (state, snapshots,
-the tick, the commands, the drawing, and the scenario trigger below), `elytra.rs`, and `facts.rs`, which is injected as the module `baritone_facts` and
-is also the file `tools/facts-compare` compiles (one file, no copy); `src/mixins/` with the small hook helpers; and `src/engine` as a crate. It pins
-Horizon `3ef578d`. In the game:
+the tick, the commands, the drawing, and the L3 recorder below), `elytra.rs`, and `facts.rs`, which is injected as the module `baritone_facts` and
+is also the file `tools/facts-compare` compiles (one file, no copy); `src/mixins/` with the small hook helpers; and `src/engine` as a crate. Its manifest pins a Horizon commit, and Mors' build sets it to the one Mors uses. In the game:
 
 - `/b goto <x> <y> <z>`, `/b goto <x> <z>`, `/b goto <y>` (a `~` makes a number relative to the player; `k` and `m` scale), `/b goal [<x> <y> <z> | <x> <z> | <y> | clear]` (no argument: the player's feet),
   `/b path`, `/b eta`, `/b set [list | modified | reset <name|all> | toggle <name> | save | load | <name> [value]]`, `/b stop`, `/b help`, `/b trace`. `/baritone` is the same, and so are `cancel` for `stop` and `setting`/`settings` for `set`.
@@ -356,44 +290,27 @@ Horizon `3ef578d`. In the game:
 - It stops, with the keys the player's again, on `/b stop`, death, a dimension change, the level being dropped, the connection ending, and
   the mod being turned off in Options > Mods.
 
-Build it for the separate instance (about 2 to 3.5 minutes; one build at a time, check `pgrep -a horizon-client; pgrep -af 'cargo|rustc'` first):
+Mors compiles it (the submodule `mods/baritone` there); `python3 tools/pack_hmod.py mod dist` makes the `.hmod` by itself.
 
-```sh
-L=~/Applications/horizon/horizon-launcher-linux-x86_64.AppImage
-$L native-build mod --instance baritone-test --trust-native-code
-```
-
-**Scenario trigger (test only).** With the environment variable `BARITONE_RS_SCENARIO_DIR` set to a folder, the mod runs six fixed walks by
-itself once a single-player world named `l3-...` is open (the mod refuses any other world), and writes there. Without the variable the scenario code returns at once. It sends no input to the desktop. It builds a stone platform (980..1050, 99, 980..1050) through the
-single-player server's console, trying again until the chunks are loaded, then runs, each from (1000.5, 100, 1000.5):
-`smoke` (`b goto 1030 100 1000`), `diagonal` (`b goto ~20 ~ ~20`), `xz` (`b goto 1030 1010`), `stop` (`b stop` after 30 ticks of walking),
-`dimension` (a teleport to the Nether after 30 ticks) and `death` (`kill @p` after 30 ticks). The commands go through `on_command`, the code
-a typed command reaches. Files: `scenario-result.txt` (PASS or FAIL per run, with the numbers), `scenario-log.txt` (console answers and the
-mod's chat lines), and one `<run>.csv` per run with a row for every tick (position, velocity, yaw, on-ground, sprint, whether the keys are
-forced, whether a path or a search runs, dead, dimension).
-
-```sh
-mkdir -p OUT
-# pauseOnLostFocus:false in the instance's options.txt, as for the input probe.
-BARITONE_RS_SCENARIO_DIR=OUT $L play --instance baritone-test --world l3-SOME-NEW-NAME
-# The last line of OUT/scenario-result.txt is "finished" (about 1.5 minutes after launch). Close the game you started, by its PID.
-```
-
-A real typed command, the real keyboard and a connection that really ends are not exercised by this.
-
-**By hand through the control socket.** For a game you started with `play ... --arg --control`, the version's `horizon-ctl` drives it without touching the desktop: `command "give @p minecraft:iron_pickaxe"` and `fill`/`tp` for the setup,
-`chat "/b goto 1010 100 1000"` for the mod's commands (this reaches `native_command` at `66f3981`), `key t tap` to open the chat and `type "/b set allowB"` to type in it, `screen` (`chat_input`, `chat_suggestions`) and
+**By hand through the control socket.** For a game started with `horizon-ctl launch`, `horizon-ctl` drives it without touching the desktop: `command "give @p minecraft:iron_pickaxe"` and `fill`/`tp` for the setup,
+`chat "/b goto 1010 100 1000"` for the mod's commands (this reaches `native_command`), `key t tap` to open the chat and `type "/b set allowB"` to type in it, `screen` (`chat_input`, `chat_suggestions`) and
 `screenshot PATH` to see the suggestion list, `state` and `block X Y Z` to see where the player is and what changed, `inventory`. `key ctrl down`, `key a tap`, `key ctrl up`, `key backspace tap` clears the chat box (`type` has no replace).
 
 ## L3 scenarios
 
-`tools/l3/` plays fixed scenarios in the game and judges them (L3 in [PORTING-SAFETY.md](../docs/PORTING-SAFETY.md)). `scenarios.py` builds
-each world through the single-player server's console (forceload, fill, setblock; nothing of a world is committed) and says what counts as a
-pass. The mod plays the spec (`mod/runtime.rs`, "L3 script player", only when `BARITONE_RS_L3_SPEC` is set), records one row per tick and
-judges nothing; `run.py` starts the game of the instance `baritone-test` with a new world, waits for `finished`, closes the game by its PID
-(also on failure), and applies the criteria: arrived within 1 block, within a tick limit, blocks changed = 0 in a watched box, never died,
-no health lost on drops, plus the checks of each kind (sprinting, a recalculation after a block appears, the stop message and released
-keys for an unreachable goal, keys released at `/b stop`). Most scenarios run with the chat closed and open (`chat` in the name).
+`tools/l3/` plays fixed scenarios in the game and judges them (L3 in [PORTING-SAFETY.md](../docs/PORTING-SAFETY.md)). `scenarios.py` says how to build
+each world through the single-player server's console (forceload, fill, setblock; nothing of a world is committed), what to do in it and what counts as a
+pass. `run.py` starts one game offscreen with `horizon-ctl launch` in a new world named `l3-...` (its own home and folder, under the output folder) and
+plays the scenarios one after the other through the control socket: `command` for the console lines and the teleport, `key t tap` for the chat, `chat "/b l3 begin ..."`
+to start a record. The mod plays the scenario's events (the `/b` commands, console lines, probes) at their ticks from a file `run.py` writes, so that their timing does
+not depend on the socket (a command given through it waits for the next frame, and frames are slow in a big world), and records, only when
+`BARITONE_RS_L3_DIR` is set (`run.py` sets it). `/b l3 begin NAME END STOP_WHEN [x0 y0 z0 x1 y1 z1]` writes one row per tick and ends by itself (`END` ticks,
+20 ticks dead, 10 ticks after "Arrived." with `arrived`, 60 idle ticks with `idle`). The mod refuses all this outside a world whose name starts with `l3-`.
+`run.py` waits for the record's line in `l3-result.txt`, puts the settings back and goes on; it closes the game
+by its PID when the run is over, also on failure, and applies the pass criteria: arrived within 1 block, within a tick limit, blocks changed = 0 in a watched box,
+never died, no health lost on drops, plus the checks of each kind (sprinting, a recalculation after a block appears, the stop message and released keys for an
+unreachable goal, keys released at `/b stop`). Most scenarios run with the chat closed and open (`chat` in the name). `d01_dimension` and `d02_death` end a walk from outside (a teleport to the Nether, `kill @p`): the keys and the path
+must be let go within two ticks.
 `m01` to `m05` (R2) cover `/b mine` and `/b goto <block>`: three iron ores at three depths in a small cave (all broken, 3 raw iron, pickaxe
 damage equal to the blocks broken, unhurt), a quantity reached through the inventory count (2 raw iron in the hotbar, `mine 3` breaks exactly
 one ore), `goto crafting_table` through a wall (ends next to the table, table intact, the table's screen was opened by the right click), and
@@ -410,9 +327,13 @@ cache scenario has its own ground, because the cache keeps the chunks of the wor
 without the visits; they are expected to FAIL (the chest is not found, the first path ends at the loaded edge). `chunkCaching` off is no control: as in
 upstream it only stops the files. Every scenario with an area clears the weather again (a half hour run let snow fall in a cold biome).
 
+Last full run: `reports/l3-2caa528.json` (Horizon `2caa528`, Mors 0.22.3 beside Baritone, 74 scenarios in about 45 minutes): 73 pass. `b07_bucket_fall12_chat0` passes about
+two runs in three: after the twelve block fall the player stands a block past the planned landing (the sprint carries on), and the new path from there ends with "No path to the goal
+was found." instead of walking two blocks on a flat floor beside the bucket's water.
+
 ```sh
-# Build the mod into the instance first (see "The mod and its scenario trigger"); no game or build may run.
-python3 tools/l3/run.py --out OUTDIR [--only s01 s04] [--no-far] [--report reports/l3-66f3981.json]
+# One game at a time on the machine. --game: a Horizon version folder with horizon-ctl, with the mod built in; --resources: its prepared 26.3 game files.
+python3 tools/l3/run.py --game GAMEDIR --resources RESOURCES --out OUTDIR [--only s01 s04] [--no-far] [--seed 1] [--report reports/l3-<pin>.json]
 python3 tools/l3/run.py --out OUTDIR --judge-only          # judge files from an earlier run
 ```
 

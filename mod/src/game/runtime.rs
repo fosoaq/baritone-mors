@@ -13,7 +13,7 @@
 // (`cache_tick`, docs/deviations.md D41) packs them on a thread of its own and saves them to the mod's data folder, as upstream's does.
 //
 // The block table comes from `baritone_rs_facts` (mod/src/game/facts.rs, the file tools/facts-compare also compiles).
-// The test-only scenario trigger at the end does nothing unless BARITONE_RS_SCENARIO_DIR is set.
+// The test-only L3 recorder at the end (tools/l3) does nothing unless BARITONE_RS_L3_DIR is set.
 use super::{Game, Screen};
 use ::baritone::engine::blockmeta::{BlockIndex, StateEntry};
 use ::baritone::engine::blocks::{Direction, State};
@@ -416,9 +416,15 @@ fn on_block_interact(game: &mut Game<'_>, ours: bool) {
     });
 }
 
+/// Chat lines the mod said while an L3 record runs, for its notes.
+static NOTES: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
 fn say(game: &mut Game<'_>, text: &str) {
     game.native_chat(&format!("{PREFIX} {text}"));
     log::info!("{PREFIX} {text}");
+    if L3_ON.load(std::sync::atomic::Ordering::Relaxed) {
+        NOTES.lock().unwrap_or_else(|e| e.into_inner()).push(text.to_string());
+    }
 }
 
 // ---------------------------------------------------------------- the settings
@@ -954,6 +960,7 @@ pub(super) fn on_tick(game: &mut Game<'_>) {
     let began = std::time::Instant::now();
     tick_path(game);
     PATH_TICK_US.store(began.elapsed().as_micros() as u64, std::sync::atomic::Ordering::Relaxed);
+    l3_tick(game);
 }
 
 /// Wall time of the last `tick_path`, in microseconds, and the snapshots taken since the L3 player last looked (tick-independent
@@ -1194,6 +1201,7 @@ fn tick_path(game: &mut Game<'_>) {
     }
     if arrived {
         lines.push("Arrived.".to_string());
+        ARRIVED.store(true, std::sync::atomic::Ordering::SeqCst);
     }
     if let Some(reason) = m.pathing.last_cancel() {
         if m.reported_cancel != Some(reason) {
@@ -1775,6 +1783,7 @@ pub(super) fn on_command(game: &mut Game<'_>, command: &str, ran: &mut bool) {
     let name = args.first().map(|a| a.to_lowercase());
     let rest = args.get(1..).unwrap_or(&[]);
     match name.as_deref() {
+        Some("l3") if l3_dir().is_some() => cmd_l3(game, rest),
         Some("goto") => cmd_goto(game, rest),
         Some("mine") => cmd_mine(game, rest),
         Some("hint") => cmd_hint(game, rest),
@@ -3034,4 +3043,382 @@ fn cmd_sel(game: &mut Game<'_>, args: &[&str]) {
     if let Some(e) = outcome.error {
         say(game, &e);
     }
+}
+
+// ---------------------------------------------------------------- test-only L3 recorder (tools/l3)
+//
+// `tools/l3/run.py` builds each scenario's world and puts the player in place through the game's control socket, then starts a record. With
+// BARITONE_RS_L3_DIR set to a folder, in a single-player world whose name starts with `l3-`, the hidden command
+// `/b l3 begin NAME END STOP_WHEN [x0 y0 z0 x1 y1 z1]` starts it: the mod reads the scenario's events from `NAME.events` in that folder (lines of
+// `TICK<TAB>KIND<TAB>TEXT`; KIND `command` and `set` are `/b` commands given through `on_command`, `console` a server command sent as a chat line,
+// `probe` "X Z" notes whether the game holds that column's chunk, `rebase` takes the watch box as it is for the new start) and plays them at their
+// ticks, so the timing does not depend on the control socket. It records one row for every tick, the paths the mod installs, its searches and
+// snapshots, the chat lines it said and the events it played. The record ends by itself (END ticks, 20 ticks dead, 10 ticks after arriving with
+// STOP_WHEN `arrived`, 60 ticks idle after the command with `idle`) and writes `NAME.csv`, `NAME.segments.txt`, `NAME.searches.txt`,
+// `NAME.snapshots.txt`, `NAME.notes.txt` and one JSON line in `l3-result.txt`. It judges nothing: run.py does. Without the variable none of this exists.
+
+fn l3_dir() -> Option<&'static std::path::PathBuf> {
+    static DIR: OnceLock<Option<std::path::PathBuf>> = OnceLock::new();
+    DIR.get_or_init(|| std::env::var_os("BARITONE_RS_L3_DIR").map(Into::into)).as_ref()
+}
+
+fn l3_write(file: &str, text: &str) {
+    use std::io::Write;
+    let Some(dir) = l3_dir() else { return };
+    let _ = std::fs::create_dir_all(dir);
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join(file)) {
+        let _ = f.write_all(text.as_bytes());
+    }
+}
+
+/// A record is running.
+static L3_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The mod said "Arrived." since the record last looked.
+static ARRIVED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+struct L3Run {
+    name: String,
+    end: u64,
+    stop_when: String,
+    watch: Option<[i32; 6]>,
+    baseline: Vec<u32>,
+    /// (tick, kind, text) of the scenario's events.
+    events: Vec<(u64, String, String)>,
+    t: u64,
+    csv: String,
+    segments: String,
+    searches: String,
+    snaps: String,
+    notes: String,
+    seg_key: Option<(Pos, Pos, usize)>,
+    seg_id: i32,
+    /// The tick of the first command that is not a setting.
+    cmd_t: Option<u64>,
+    ever_busy: bool,
+    idle_run: u64,
+    arrived_at: Option<u64>,
+    min_health: f32,
+    dead_ticks: u64,
+    /// The hotbar and the selected slot when the record began.
+    hotbar_start: String,
+    slot_start: usize,
+    /// Ticks in which a container or a station (a crafting table) was open, for the scenarios that right click a block.
+    container_ticks: u64,
+}
+
+static L3_RUN: Mutex<Option<L3Run>> = Mutex::new(None);
+
+fn l3_run() -> MutexGuard<'static, Option<L3Run>> {
+    L3_RUN.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Whether the open world is a single-player world made for the tests: its name starts with `l3-`. The scenarios clear the inventory and fill large boxes
+/// with blocks, so the recorder refuses any other world, also when its environment variable is set by mistake.
+fn in_test_world(game: &Game<'_>) -> bool {
+    game.integrated.as_ref().is_some_and(|i| i.world_name.starts_with("l3-"))
+}
+
+fn l3_watch(game: &Game<'_>, w: &[i32; 6]) -> Vec<u32> {
+    let mut out = Vec::new();
+    for x in w[0]..=w[3] {
+        for y in w[1]..=w[4] {
+            for z in w[2]..=w[5] {
+                out.push(game.world.block(x, y, z).0);
+            }
+        }
+    }
+    out
+}
+
+/// The hotbar as text for the records: `slot:item xCOUNT dDAMAGE` for the filled slots.
+fn l3_hotbar_text(game: &Game<'_>) -> String {
+    let hb = read_hotbar(game);
+    hb.stacks.iter().enumerate().filter_map(|(i, s)| s.as_ref().map(|st| format!("{i}:{} x{} d{}", st.item.strip_prefix("minecraft:").unwrap_or(&st.item), st.count, st.damage))).collect::<Vec<_>>().join("; ")
+}
+
+fn l3_cell_name(game: &Game<'_>, id: u32) -> String {
+    let registry: &BlockRegistry = game.pack.assets.registry;
+    registry.state(BlockStateId(id)).map_or("?".to_string(), |b| b.name.clone())
+}
+
+fn cmd_l3(game: &mut Game<'_>, args: &[&str]) {
+    if !in_test_world(game) {
+        say(game, "L3: only in a single-player world whose name starts with l3-.");
+        return;
+    }
+    match args.first().copied() {
+        Some("begin") => l3_begin(game, &args[1..]),
+        _ => say(game, "Usage: /b l3 begin NAME END STOP_WHEN [x0 y0 z0 x1 y1 z1]."),
+    }
+}
+
+fn l3_begin(game: &mut Game<'_>, a: &[&str]) {
+    let usage = "Usage: /b l3 begin NAME END STOP_WHEN [x0 y0 z0 x1 y1 z1] (STOP_WHEN: arrived, idle or never).";
+    let (Some(name), Some(end), Some(stop_when)) = (a.first(), a.get(1).and_then(|v| v.parse::<u64>().ok()), a.get(2)) else {
+        say(game, usage);
+        return;
+    };
+    if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-') || !matches!(*stop_when, "arrived" | "idle" | "never") {
+        say(game, usage);
+        return;
+    }
+    let watch = match a.get(3..9) {
+        Some(v) => {
+            let n: Vec<i32> = v.iter().filter_map(|x| x.parse().ok()).collect();
+            let Ok(w) = <[i32; 6]>::try_from(n) else {
+                say(game, usage);
+                return;
+            };
+            Some(w)
+        }
+        None => None,
+    };
+    let baseline = watch.as_ref().map(|w| l3_watch(game, w)).unwrap_or_default();
+    let events: Vec<(u64, String, String)> = l3_dir()
+        .and_then(|d| std::fs::read_to_string(d.join(format!("{name}.events"))).ok())
+        .map(|text| {
+            text.lines()
+                .filter_map(|l| {
+                    let mut p = l.splitn(3, '\t');
+                    Some((p.next()?.parse().ok()?, p.next()?.to_string(), p.next()?.to_string()))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    SNAPSHOTS.lock().unwrap_or_else(|e| e.into_inner()).clear();
+    if let Some(m) = state().as_mut() {
+        let _ = m.pathing.runner_mut().take_log();
+    }
+    NOTES.lock().unwrap_or_else(|e| e.into_inner()).clear();
+    ARRIVED.store(false, std::sync::atomic::Ordering::SeqCst);
+    let run = L3Run {
+        name: (*name).to_string(),
+        end,
+        stop_when: (*stop_when).to_string(),
+        watch,
+        baseline,
+        events,
+        t: 0,
+        csv: String::from("t,x,y,z,vx,vy,vz,yaw,on_ground,sprinting,forced,forward,health,dead,chat,pathing,calculating,seg,pos,tick_us,water,mk,mcost,msx,msy,msz,mdx,mdy,mdz,dim\n"),
+        segments: String::new(),
+        searches: String::new(),
+        snaps: String::new(),
+        notes: String::new(),
+        seg_key: None,
+        seg_id: -1,
+        cmd_t: None,
+        ever_busy: false,
+        idle_run: 0,
+        arrived_at: None,
+        min_health: f32::MAX,
+        dead_ticks: 0,
+        hotbar_start: l3_hotbar_text(game),
+        slot_start: game.selected,
+        container_ticks: 0,
+    };
+    *l3_run() = Some(run);
+    L3_ON.store(true, std::sync::atomic::Ordering::SeqCst);
+    log::info!("{PREFIX} L3 record {name} begins");
+}
+
+/// Once a tick, after the path's own tick: the events of this tick, one row, and the end of the record when its time has come.
+fn l3_tick(game: &mut Game<'_>) {
+    if !L3_ON.load(std::sync::atomic::Ordering::Relaxed) || game.player.is_none() {
+        return;
+    }
+    // Taken out while the tick runs: the commands the events give lock the mod's state and call `say`.
+    let Some(mut s) = l3_run().take() else { return };
+    l3_events(game, &mut s);
+    if l3_row(game, &mut s) {
+        l3_finish(game, &mut s);
+        L3_ON.store(false, std::sync::atomic::Ordering::SeqCst);
+    } else {
+        *l3_run() = Some(s);
+    }
+}
+
+fn l3_events(game: &mut Game<'_>, s: &mut L3Run) {
+    let t = s.t;
+    let due: Vec<(String, String)> = s.events.iter().filter(|e| e.0 == t).map(|e| (e.1.clone(), e.2.clone())).collect();
+    for (kind, text) in due {
+        match kind.as_str() {
+            "console" => {
+                let sent = game.send_chat(&format!("/{text}"));
+                s.notes += &format!("{t}\tconsole\t{text}{}\n", sent.err().map(|e| format!(" (not sent: {e})")).unwrap_or_default());
+            }
+            // A setting is setup: it does not start the clock of the scenario.
+            "set" | "command" => {
+                let mut ran = false;
+                on_command(game, &text, &mut ran);
+                if kind == "command" {
+                    s.cmd_t.get_or_insert(t);
+                }
+                s.notes += &format!("{t}\t{}\t{text}\n", if kind == "set" { "setup" } else { "command" });
+            }
+            "probe" => {
+                // Whether the game holds the chunk of a block column right now (for the cache scenarios: it must have been unloaded).
+                let n: Vec<i32> = text.split_whitespace().filter_map(|v| v.parse().ok()).collect();
+                if let [x, z] = n.as_slice() {
+                    s.notes += &format!("{t}\tprobe\t{x},{z} loaded={}\n", game.world.loaded(*x, *z));
+                }
+            }
+            "rebase" => {
+                if let Some(w) = s.watch {
+                    s.baseline = l3_watch(game, &w);
+                }
+            }
+            _ => s.notes += &format!("{t}\tunknown event\t{kind}\n"),
+        }
+    }
+}
+
+/// Writes this tick's row, and says whether the record is over.
+fn l3_row(game: &mut Game<'_>, s: &mut L3Run) -> bool {
+    use std::sync::atomic::Ordering;
+    let t = s.t;
+    for note in std::mem::take(&mut *NOTES.lock().unwrap_or_else(|e| e.into_inner())) {
+        s.notes += &format!("{t}\tchat\t{note}\n");
+    }
+    if ARRIVED.swap(false, Ordering::SeqCst) && s.arrived_at.is_none() {
+        s.arrived_at = Some(t);
+    }
+    // The path, its movements and the searches, from the mod's state.
+    let mut seg = -1;
+    let mut pos = -1;
+    let mut mov = String::from(",0,0,0,0,0,0,0,0");
+    let mut busy = false;
+    let (mut pathing, mut calculating) = (false, false);
+    if let Some(m) = state().as_mut() {
+        busy = m.busy();
+        pathing = m.pathing.is_pathing();
+        calculating = m.pathing.is_calculating();
+        if let Some(c) = m.pathing.current() {
+            let positions = c.path().positions();
+            let key = (positions.first().copied().unwrap_or(Pos::new(0, 0, 0)), positions.last().copied().unwrap_or(Pos::new(0, 0, 0)), positions.len());
+            if s.seg_key != Some(key) {
+                s.seg_key = Some(key);
+                s.seg_id += 1;
+                let list: Vec<String> = c.movements().iter().map(|mv| format!("{:?}:{},{},{}>{},{},{}:{}", mv.kind, mv.src.x, mv.src.y, mv.src.z, mv.dest.x, mv.dest.y, mv.dest.z, mv.cost.map_or("none".to_string(), |v| format!("{v:.3}")))).collect();
+                // What the path means to break and to place, from the world as it is now (upstream's `toBreak` and `toPlace`).
+                let registry: &BlockRegistry = game.pack.assets.registry;
+                let live = Live { world: &game.world, registry, falling: falling_positions(game) };
+                let [min_x, min_z, max_x, max_z] = game.border.bounds();
+                let ctx = m.tables.ctx(&live, Border { min_x, max_x, min_z, max_z });
+                let cells = |v: Vec<Pos>| v.iter().map(|p| format!("{},{},{}", p.x, p.y, p.z)).collect::<Vec<_>>().join(";");
+                let brk: Vec<Pos> = c.movements().iter().flat_map(|mv| ::baritone::engine::exec::movements::to_break(mv, &ctx)).collect();
+                let plc: Vec<Pos> = c.movements().iter().flat_map(|mv| ::baritone::engine::exec::movements::to_place(mv, &ctx)).collect();
+                s.segments += &format!("segment {} t={} movements={} estimated_ticks={:.3} to_break={} to_place={} movements_list={}\n", s.seg_id, t, c.movements().len(), c.ticks_remaining_from(0), cells(brk), cells(plc), list.join(";"));
+            }
+            seg = s.seg_id;
+            pos = c.position();
+            if let Some(mv) = usize::try_from(pos).ok().and_then(|i| c.movements().get(i)) {
+                mov = format!(",{:?},{:.4},{},{},{},{},{},{}", mv.kind, mv.cost.unwrap_or(f64::NAN), mv.src.x, mv.src.y, mv.src.z, mv.dest.x, mv.dest.y, mv.dest.z);
+            }
+        }
+        for e in m.pathing.runner_mut().take_log() {
+            s.searches += &format!("t={t} generation={} micros={} kind={:?} cancelled={} positions={}\n", e.generation, e.micros, e.kind, e.cancelled, e.path_positions);
+        }
+    }
+    for (us, chunks) in std::mem::take(&mut *SNAPSHOTS.lock().unwrap_or_else(|e| e.into_inner())) {
+        s.snaps += &format!("t={t} micros={us} chunks={chunks}\n");
+    }
+    if busy {
+        s.ever_busy = true;
+    }
+    if container_is_open(game) {
+        s.container_ticks += 1;
+    }
+    let forced = input().is_some();
+    let forward = input().map_or(0.0, |h| h.forward);
+    let dead = game.screen == Screen::Dead || game.player.as_ref().is_some_and(|p| p.health.dead_or_dying());
+    if let Some(p) = game.player.as_ref() {
+        let health = p.health.health();
+        s.min_health = s.min_health.min(health);
+        s.csv += &format!(
+            "{t},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.2},{},{},{},{forward},{health:.2},{},{},{},{},{seg},{pos},{},{}{mov},{}\n",
+            p.position.x,
+            p.position.y,
+            p.position.z,
+            p.velocity.x,
+            p.velocity.y,
+            p.velocity.z,
+            game.yaw,
+            p.ground.on_ground as u8,
+            p.sprinting as u8,
+            forced as u8,
+            dead as u8,
+            (game.screen == Screen::Chat) as u8,
+            pathing as u8,
+            calculating as u8,
+            PATH_TICK_US.load(Ordering::Relaxed),
+            p.fluids.was_touching_water as u8,
+            game.dim.id().strip_prefix("minecraft:").unwrap_or(game.dim.id())
+        );
+    }
+    s.dead_ticks = if dead { s.dead_ticks + 1 } else { 0 };
+    let after_cmd = s.cmd_t.is_some_and(|c| t > c + 5);
+    s.idle_run = if after_cmd && s.ever_busy && !busy && !forced { s.idle_run + 1 } else { 0 };
+    let finished = t >= s.end
+        || s.dead_ticks >= 20
+        || match s.stop_when.as_str() {
+            "arrived" => s.arrived_at.is_some_and(|a| t >= a + 10),
+            "idle" => s.idle_run >= 60,
+            _ => false,
+        };
+    s.t += 1;
+    finished
+}
+
+fn l3_finish(game: &mut Game<'_>, s: &mut L3Run) {
+    let changed = match (&s.watch, s.baseline.is_empty()) {
+        (Some(w), false) => Some(l3_watch(game, w).iter().zip(&s.baseline).filter(|(a, b)| a != b).count()),
+        _ => None,
+    };
+    // Which cells differ, with the block before and after (up to 600), for the checks of tools/l3 and for finding out what changed them.
+    let mut all_changes: Vec<String> = Vec::new();
+    if let (Some(w), true) = (&s.watch, changed.is_some_and(|c| c > 0)) {
+        let mut i = 0;
+        for x in w[0]..=w[3] {
+            for y in w[1]..=w[4] {
+                for z in w[2]..=w[5] {
+                    let now = game.world.block(x, y, z).0;
+                    if s.baseline.get(i).is_some_and(|b| *b != now) && all_changes.len() < 600 {
+                        all_changes.push(format!("{x},{y},{z}: {} -> {}", l3_cell_name(game, s.baseline[i]), l3_cell_name(game, now)));
+                    }
+                    i += 1;
+                }
+            }
+        }
+    }
+    let changed_cells: Vec<String> = all_changes.iter().take(8).cloned().collect();
+    let final_pos = game.player.as_ref().map(|p| [p.position.x, p.position.y, p.position.z]);
+    let meta = serde_json::json!({
+        "name": s.name,
+        "ticks": s.t,
+        "command_tick": s.cmd_t,
+        "arrived_tick": s.arrived_at,
+        "blocks_changed": changed,
+        "changed_cells": changed_cells,
+        "all_changes": all_changes,
+        "slot_start": s.slot_start,
+        "slot_end": game.selected,
+        "hotbar_start": s.hotbar_start,
+        "hotbar_end": l3_hotbar_text(game),
+        "container_open_ticks": s.container_ticks,
+        "watch_cells": s.baseline.len(),
+        "min_health": if s.min_health == f32::MAX { serde_json::Value::Null } else { serde_json::json!(s.min_health) },
+        "died": s.dead_ticks > 0,
+        "final_pos": final_pos,
+        "busy_at_end": state().as_ref().is_some_and(|m| m.busy()),
+        "forced_at_end": input().is_some(),
+    });
+    let name = s.name.clone();
+    l3_write(&format!("{name}.csv"), &s.csv);
+    l3_write(&format!("{name}.segments.txt"), &s.segments);
+    l3_write(&format!("{name}.searches.txt"), &s.searches);
+    l3_write(&format!("{name}.snapshots.txt"), &s.snaps);
+    l3_write(&format!("{name}.notes.txt"), &s.notes);
+    // Last: run.py takes this line as the sign that the files are all there.
+    l3_write("l3-result.txt", &format!("{meta}\n"));
+    log::info!("{PREFIX} L3 record {name} done after {} ticks", s.t);
 }
