@@ -2,12 +2,13 @@
 """The L3 scenarios: how to build each world, what to do in it, and what counts as a pass.
 
 A scenario is generated, never committed as world data. Each one builds its own area high in the sky (stone at y=200, so the
-player stands at y=201), far from the spawn, through the single-player server's console (forceload, fill, setblock). Anything
+player stands at y=201), far from the spawn, through the single-player server's console (`horizon-ctl command`: forceload, fill, setblock). Anything
 the path steps off falls into the void or far down: a path that misjudges an edge ends in a death, which the checks catch.
 
 Scenario 5 and 10 are the exception: natural terrain around the spawn.
 
-Run by run.py. The mod plays the spec it is given (mod/runtime.rs, "L3 script player") and records; the judging is in run.py.
+Run by run.py, which plays the events through the game's control socket; the mod only records (mod/src/game/runtime.rs, "L3 recorder") and the
+judging is in run.py.
 """
 
 SKY = 200          # y of the stone floors; the player's feet are at SKY + 1
@@ -670,6 +671,30 @@ def follow_scenarios():
     return out
 
 
+# ---------------------------------------------------------------- the walk ends from outside: another dimension, a death
+
+def walk_ended_from_outside(name, x0, event, kind):
+    """A 30 block walk on flat stone that something outside the mod ends at tick 40: the mod must let go of the keys and the path within two ticks."""
+    a = Area(x0, 3000, x0 + 60, 3008)
+    a.add(*floor(x0, 3000, x0 + 60, 3008))
+    start = (x0 + 2.5, SKY + 1, 3004.5)
+    return scenario(
+        name, False, a, start,
+        [{"t": 10, "command": f"b goto {x0 + 32} {SKY + 1} 3004"}] + event,
+        end=150, stop_when="never", check={"kind": kind, "event_tick": 40})
+
+
+def outside_scenarios():
+    """The two ends of a walk that the player does not choose (what the first in-game trigger of the port played, with a path of its own)."""
+    # Resistance, so that the Nether's rock around the arrival point does not hurt; back to the start at tick 90.
+    dimension = walk_ended_from_outside("d01_dimension", 15400, [
+        {"t": 20, "console": "effect give @p minecraft:resistance 30 4 true"},
+        {"t": 40, "console": "execute in minecraft:the_nether run tp @p 0 100 0"},
+        {"t": 90, "console": tp(15402.5, SKY + 1, 3004.5)}], "dimension")
+    death = walk_ended_from_outside("d02_death", 15600, [{"t": 40, "console": "kill @p"}], "death")
+    return [dimension, death]
+
+
 # ---------------------------------------------------------------- the chunk cache and explore (R2)
 
 def cache_visits(x0, z0, visits):
@@ -767,4 +792,5 @@ def all_scenarios(include_far=True, controls=False):
     out += mine_scenarios()
     out += cache_scenarios(controls)
     out += follow_scenarios()
+    out += outside_scenarios()
     return out

@@ -1782,7 +1782,6 @@ pub(super) fn on_command(game: &mut Game<'_>, command: &str, ran: &mut bool) {
     let args: Vec<&str> = words.collect();
     let name = args.first().map(|a| a.to_lowercase());
     let rest = args.get(1..).unwrap_or(&[]);
-    l3_note_command(command);
     match name.as_deref() {
         Some("l3") if l3_dir().is_some() => cmd_l3(game, rest),
         Some("goto") => cmd_goto(game, rest),
@@ -3048,13 +3047,15 @@ fn cmd_sel(game: &mut Game<'_>, args: &[&str]) {
 
 // ---------------------------------------------------------------- test-only L3 recorder (tools/l3)
 //
-// `tools/l3/run.py` plays the scenarios through the game's control socket (the world and the player's place come from server commands, `/b ...` is
-// typed as chat) and this records what the mod sees. With BARITONE_RS_L3_DIR set to a folder, in a single-player world whose name starts with `l3-`,
-// the hidden command `/b l3 begin NAME END STOP_WHEN [x0 y0 z0 x1 y1 z1]` starts a record: one row for every tick, the paths the mod installs, its searches
-// and snapshots, the chat lines it said and the commands it was given. The record ends by itself (END ticks, 20 ticks dead, 10 ticks after arriving
-// with STOP_WHEN `arrived`, 60 ticks idle after the command with `idle`) and writes `NAME.csv`, `NAME.segments.txt`, `NAME.searches.txt`,
-// `NAME.snapshots.txt`, `NAME.notes.txt` and one JSON line in `l3-result.txt`. It judges nothing: run.py does. `/b l3 rebase` takes the watch box as it
-// is now for the new start, `/b l3 probe X Z` notes whether the game holds that column's chunk. Without the variable none of this exists.
+// `tools/l3/run.py` builds each scenario's world and puts the player in place through the game's control socket, then starts a record. With
+// BARITONE_RS_L3_DIR set to a folder, in a single-player world whose name starts with `l3-`, the hidden command
+// `/b l3 begin NAME END STOP_WHEN [x0 y0 z0 x1 y1 z1]` starts it: the mod reads the scenario's events from `NAME.events` in that folder (lines of
+// `TICK<TAB>KIND<TAB>TEXT`; KIND `command` and `set` are `/b` commands given through `on_command`, `console` a server command sent as a chat line,
+// `probe` "X Z" notes whether the game holds that column's chunk, `rebase` takes the watch box as it is for the new start) and plays them at their
+// ticks, so the timing does not depend on the control socket. It records one row for every tick, the paths the mod installs, its searches and
+// snapshots, the chat lines it said and the events it played. The record ends by itself (END ticks, 20 ticks dead, 10 ticks after arriving with
+// STOP_WHEN `arrived`, 60 ticks idle after the command with `idle`) and writes `NAME.csv`, `NAME.segments.txt`, `NAME.searches.txt`,
+// `NAME.snapshots.txt`, `NAME.notes.txt` and one JSON line in `l3-result.txt`. It judges nothing: run.py does. Without the variable none of this exists.
 
 fn l3_dir() -> Option<&'static std::path::PathBuf> {
     static DIR: OnceLock<Option<std::path::PathBuf>> = OnceLock::new();
@@ -3081,6 +3082,8 @@ struct L3Run {
     stop_when: String,
     watch: Option<[i32; 6]>,
     baseline: Vec<u32>,
+    /// (tick, kind, text) of the scenario's events.
+    events: Vec<(u64, String, String)>,
     t: u64,
     csv: String,
     segments: String,
@@ -3138,26 +3141,6 @@ fn l3_cell_name(game: &Game<'_>, id: u32) -> String {
     registry.state(BlockStateId(id)).map_or("?".to_string(), |b| b.name.clone())
 }
 
-/// A `/b` command the game gave the mod while a record runs: `setup` for a setting (it does not start the clock), `command` for the rest.
-fn l3_note_command(command: &str) {
-    if !L3_ON.load(std::sync::atomic::Ordering::Relaxed) {
-        return;
-    }
-    let sub = command.split_whitespace().nth(1).map(str::to_lowercase);
-    if sub.as_deref() == Some("l3") {
-        return;
-    }
-    let mut guard = l3_run();
-    let Some(s) = guard.as_mut() else { return };
-    let kind = if matches!(sub.as_deref(), Some("set" | "setting" | "settings")) {
-        "setup"
-    } else {
-        s.cmd_t.get_or_insert(s.t);
-        "command"
-    };
-    s.notes += &format!("{}\t{kind}\t{}\n", s.t, command.trim());
-}
-
 fn cmd_l3(game: &mut Game<'_>, args: &[&str]) {
     if !in_test_world(game) {
         say(game, "L3: only in a single-player world whose name starts with l3-.");
@@ -3165,23 +3148,7 @@ fn cmd_l3(game: &mut Game<'_>, args: &[&str]) {
     }
     match args.first().copied() {
         Some("begin") => l3_begin(game, &args[1..]),
-        Some("rebase") => {
-            let mut guard = l3_run();
-            if let Some(s) = guard.as_mut() {
-                if let Some(w) = s.watch {
-                    s.baseline = l3_watch(game, &w);
-                }
-            }
-        }
-        Some("probe") => {
-            // Whether the game holds the chunk of a block column right now (for the cache scenarios: it must have been unloaded).
-            let n: Vec<i32> = args[1..].iter().filter_map(|v| v.parse().ok()).collect();
-            let mut guard = l3_run();
-            if let (Some(s), [x, z]) = (guard.as_mut(), n.as_slice()) {
-                s.notes += &format!("{}\tprobe\t{x},{z} loaded={}\n", s.t, game.world.loaded(*x, *z));
-            }
-        }
-        _ => say(game, "Usage: /b l3 begin NAME END STOP_WHEN [x0 y0 z0 x1 y1 z1], /b l3 rebase, /b l3 probe X Z."),
+        _ => say(game, "Usage: /b l3 begin NAME END STOP_WHEN [x0 y0 z0 x1 y1 z1]."),
     }
 }
 
@@ -3207,6 +3174,17 @@ fn l3_begin(game: &mut Game<'_>, a: &[&str]) {
         None => None,
     };
     let baseline = watch.as_ref().map(|w| l3_watch(game, w)).unwrap_or_default();
+    let events: Vec<(u64, String, String)> = l3_dir()
+        .and_then(|d| std::fs::read_to_string(d.join(format!("{name}.events"))).ok())
+        .map(|text| {
+            text.lines()
+                .filter_map(|l| {
+                    let mut p = l.splitn(3, '\t');
+                    Some((p.next()?.parse().ok()?, p.next()?.to_string(), p.next()?.to_string()))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
     SNAPSHOTS.lock().unwrap_or_else(|e| e.into_inner()).clear();
     if let Some(m) = state().as_mut() {
         let _ = m.pathing.runner_mut().take_log();
@@ -3219,6 +3197,7 @@ fn l3_begin(game: &mut Game<'_>, a: &[&str]) {
         stop_when: (*stop_when).to_string(),
         watch,
         baseline,
+        events,
         t: 0,
         csv: String::from("t,x,y,z,vx,vy,vz,yaw,on_ground,sprinting,forced,forward,health,dead,chat,pathing,calculating,seg,pos,tick_us,water,mk,mcost,msx,msy,msz,mdx,mdy,mdz,dim\n"),
         segments: String::new(),
@@ -3242,17 +3221,54 @@ fn l3_begin(game: &mut Game<'_>, a: &[&str]) {
     log::info!("{PREFIX} L3 record {name} begins");
 }
 
-/// Once a tick, after the path's own tick: one row, and the end of the record when its time has come.
+/// Once a tick, after the path's own tick: the events of this tick, one row, and the end of the record when its time has come.
 fn l3_tick(game: &mut Game<'_>) {
     if !L3_ON.load(std::sync::atomic::Ordering::Relaxed) || game.player.is_none() {
         return;
     }
-    let mut guard = l3_run();
-    let Some(s) = guard.as_mut() else { return };
-    if l3_row(game, s) {
-        l3_finish(game, s);
-        *guard = None;
+    // Taken out while the tick runs: the commands the events give lock the mod's state and call `say`.
+    let Some(mut s) = l3_run().take() else { return };
+    l3_events(game, &mut s);
+    if l3_row(game, &mut s) {
+        l3_finish(game, &mut s);
         L3_ON.store(false, std::sync::atomic::Ordering::SeqCst);
+    } else {
+        *l3_run() = Some(s);
+    }
+}
+
+fn l3_events(game: &mut Game<'_>, s: &mut L3Run) {
+    let t = s.t;
+    let due: Vec<(String, String)> = s.events.iter().filter(|e| e.0 == t).map(|e| (e.1.clone(), e.2.clone())).collect();
+    for (kind, text) in due {
+        match kind.as_str() {
+            "console" => {
+                let sent = game.send_chat(&format!("/{text}"));
+                s.notes += &format!("{t}\tconsole\t{text}{}\n", sent.err().map(|e| format!(" (not sent: {e})")).unwrap_or_default());
+            }
+            // A setting is setup: it does not start the clock of the scenario.
+            "set" | "command" => {
+                let mut ran = false;
+                on_command(game, &text, &mut ran);
+                if kind == "command" {
+                    s.cmd_t.get_or_insert(t);
+                }
+                s.notes += &format!("{t}\t{}\t{text}\n", if kind == "set" { "setup" } else { "command" });
+            }
+            "probe" => {
+                // Whether the game holds the chunk of a block column right now (for the cache scenarios: it must have been unloaded).
+                let n: Vec<i32> = text.split_whitespace().filter_map(|v| v.parse().ok()).collect();
+                if let [x, z] = n.as_slice() {
+                    s.notes += &format!("{t}\tprobe\t{x},{z} loaded={}\n", game.world.loaded(*x, *z));
+                }
+            }
+            "rebase" => {
+                if let Some(w) = s.watch {
+                    s.baseline = l3_watch(game, &w);
+                }
+            }
+            _ => s.notes += &format!("{t}\tunknown event\t{kind}\n"),
+        }
     }
 }
 

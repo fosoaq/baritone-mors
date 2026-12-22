@@ -51,7 +51,7 @@ mod/                       the native mod bundle
       exec.rs              executor rules, returns intents
       process/             custom goal first, others later
       look.rs              aim model
-tools/                     cost-compare, walk-test, and later comparisons
+tools/                     cost-compare, the L3 scenarios, and later comparisons
 ```
 
 ### Why one crate
@@ -91,7 +91,7 @@ native_tick  read player and hotbar
 
 ## Hooks
 
-Read at Nightly 2026-11-05, revision `66f3981` (`NATIVE_HOOKS_API` 411). `tools/walk-test` compiles against this revision but has not been run on it; the rest has been read, not run.
+Read at Nightly 2026-11-05, revision `66f3981` (`NATIVE_HOOKS_API` 411). The rest has been read, not run.
 
 | Need | How | Stability |
 |---|---|---|
@@ -100,11 +100,11 @@ Read at Nightly 2026-11-05, revision `66f3981` (`NATIVE_HOOKS_API` 411). `tools/
 | Completion of the words after `/b` | A `RETURN` on `horizon_command::Dispatcher::client_suggestions_asking` replaces the tree's list (it has nothing past the name) with the mod's. The mod hands in a function through a small module added to `horizon-command` (`mod/glue/suggest.rs`, `baritone_rs_suggest`), because the chat box (`horizon-client-render`) is below the mod's crate and cannot call it. The block under the crosshair comes from `Registries::target_block`, which the chat fills when it opens | Pinned. Tested in the game (screenshots), [below](#breaking-and-placing-the-glue). `docs/horizon-suggestions/command-argument-completion.md` describes the stable hook we would rather have |
 | Mods list, settings page, HUD | `native_mods`, `native_settings`, `native_hud` | Stable |
 | Drawing the path | `native_world_primitives`: lines and boxes, optionally through walls | Stable |
-| Moving, with or without the chat open | `native_movement_input`: forward, strafe, jump, sneak. See below | Stable. Tested in single player: `tools/input-probe` and the S4 scenario (`tools/README.md`) |
+| Moving, with or without the chat open | `native_movement_input`: forward, strafe, jump, sneak. See below | Stable. Tested in single player: a probe mod (since removed) and the L3 scenarios with the chat open (`tools/README.md`) |
 | Reading blocks | Chunk snapshots from `game.world`, for the worker. `native_level_block_state` and `native_block` exist, but are too slow to copy a window with | Pinned for snapshots |
 | Reading the player | `native_player` has position, yaw and pitch. Velocity, ground state and hotbar come from `game.player`, `game.inventory`, `game.selected` | Partly stable |
 | Turning | `game.yaw`, `game.pitch`, which the movement packet reads. No stable setter | Pinned. Yaw tested at `4aa6854` |
-| Sprinting | `PlayerMotion::set_sprinting`. `keys.sprint` comes from the keyboard and needs `Screen::Playing`, and `run_sprint_tick` may undo a direct set, so this needs checking again | Pinned. Tested by `tools/walk-test` at `4aa6854` only |
+| Sprinting | `PlayerMotion::set_sprinting`. `keys.sprint` comes from the keyboard and needs `Screen::Playing`, and `run_sprint_tick` may undo a direct set, so this needs checking again | Pinned. Tested by a walk test (since removed) at `4aa6854` only; the L3 scenarios walk sprinting now |
 | Slot | Set `game.selected`. `remote_send_state` sends `SetCarriedItem` on the next tick whenever it differs from the last sent slot, with any screen open | Pinned (private field). Tested, [below](#breaking-and-placing) |
 | Breaking, placing | `game.left` and `game.right` are read by `remote_handle_input` (private, in `game/remote.rs`), which only runs its input step with `Screen::Playing`. A pinned `HEAD` and `RETURN` on it set both buttons and put `Screen::Playing` in for that one call. Not `tick_mining` or `use_item_as_player`: those serve the integrated server's own player, not the window's | Pinned. Tested with the chat closed and open, [below](#breaking-and-placing) and [the glue](#breaking-and-placing-the-glue) |
 | Hotbar, tool numbers | `game.inventory[0..9]`, `game.offhand`, `game.items()` (`mining_speed`, `correct_for_drops`, `item_in_tag`), `game.stations().enchantments.attributes(stack)` for efficiency, `game.potions.effects.amplifier("haste")`, `game.res.facts()` for hardness | Pinned (private fields and methods) |
@@ -124,7 +124,7 @@ This is a requirement: players use Baritone while they talk or type commands.
 
 At `66f3981`, `tick_remote` still gives zero movement keys while a screen is open, because `playing` requires `Screen::Playing`. But it then calls `native_movement_input`, with no such condition, and rewrites the keys from what the hook returns before it builds the `PlayerInput` byte for the server. So from reading the code, a mod can walk with the chat open using a stable hook, and the server sees the same keys as the movement. This replaces the `MODIFY_VARIABLE` idea from `4aa6854`.
 
-Measured in the game on 2026-11-06 at `66f3981`, in a single-player world, by `tools/input-probe` (see [its section](../tools/README.md#input-probe)). The mod drove the player from `native_movement_input` (forward, strafe, jump, sneak; yaw through `game.yaw`; sprint through `PlayerMotion::set_sprinting` from `native_tick`), with 60 ticks per trial, and logged every tick. Each row below was measured with the screen named; "game read" is what the game itself gave the hook before it was overwritten, and it was zero in every trial.
+Measured in the game on 2026-11-06 at `66f3981`, in a single-player world, by a probe mod (`tools/input-probe`, removed in 2026-12: the L3 scenarios with the chat open ask the same question of the real mod). The mod drove the player from `native_movement_input` (forward, strafe, jump, sneak; yaw through `game.yaw`; sprint through `PlayerMotion::set_sprinting` from `native_tick`), with 60 ticks per trial, and logged every tick. Each row below was measured with the screen named; "game read" is what the game itself gave the hook before it was overwritten, and it was zero in every trial.
 
 | Screen | Forward | Jump | Sneak | Strafe | Yaw | Sprint | Speed (blocks/s) |
 |---|---|---|---|---|---|---|---|
@@ -144,7 +144,7 @@ The consequences for S4 and the executor: write the input through `native_moveme
 
 ### Breaking and placing
 
-Measured in the game on 2026-11-07 at `66f3981`, in a new single-player world in survival, by `tools/break-place-probe` (see [its section](../tools/README.md#break-place-probe)). Two full runs gave the same results to within one tick; the table is the second. The probe gives the player an iron pickaxe, 64 stone and a water bucket through owner console commands, sets up the blocks the same way, and asks the server about the result (`execute if block`, `data get entity @p SelectedItem`) every tick. "Chat" means the chat screen was open the whole time. Server times are one tick coarser than client times because the server is asked once per tick.
+Measured in the game on 2026-11-07 at `66f3981`, in a new single-player world in survival, by a probe mod (`tools/break-place-probe`, removed in 2026-12: the L3 break and place scenarios with the chat open ask the same question of the real mod). Two full runs gave the same results to within one tick; the table is the second. The probe gives the player an iron pickaxe, 64 stone and a water bucket through owner console commands, sets up the blocks the same way, and asks the server about the result (`execute if block`, `data get entity @p SelectedItem`) every tick. "Chat" means the chat screen was open the whole time. Server times are one tick coarser than client times because the server is asked once per tick.
 
 **Why the chat needs a trick.** `tick_remote_level` calls `remote_handle_input` every tick before the player moves. It turns `game.left` and `game.right` into mining and use, but only when `screen == Screen::Playing`; with any other screen it aborts a running dig (`stop_remote_mining`, which sends the abort packet) and does nothing else. `native_tick` is too late and `remote_mining` is private to `game/remote.rs`. So the probe puts a `HEAD` and a `RETURN` hook on `remote_handle_input` (`input_head.rs`, `input_return.rs`). At the head it sets `game.left` and `game.right` from the mod's intent and, with the chat open, sets `game.screen = Screen::Playing`; at the return it puts `Screen::Chat` back. The game's own code then does everything a real held mouse button does, for the player, the server and the prediction. Aim is `game.yaw` and `game.pitch`, set from `native_tick`; they act in the next tick's input step, and the ray starts from the eye position at the end of the previous tick (the input step runs before the player moves). Opening the chat clears `left` and `right`, so the hook sets them every tick.
 
@@ -185,7 +185,7 @@ gap with and without a floor beside it, pillars up, digs down; the same rules wi
   the game's numbers) and `TickEnv::game` (`GameFacts`: block reach, the Nether, the aim processor). Rebuild `Tables` when the settings or the hotbar change: `Settings::apply_to_config`,
   `Settings::apply_inventory` (sets `has_throwaway` and `has_water_bucket`), the strengths from `inventory::get_str_vs_block`, and `Settings::apply_to_exec` for `ExecSettings`.
 - **From the `Intent`, in `native_tick`:** `select_slot` (set `game.selected`), `rotation` as before, `attack` (hold `game.left` for the input step, with the `remote_handle_input` hooks of
-  `tools/break-place-probe`), `use_item` (one press of `game.right`), `sneak` and `jump` as before. Let go of `left` when `attack` goes true to false and when the mod lets go of the player.
+  the break-place probe, removed since), `use_item` (one press of `game.right`), `sneak` and `jump` as before. Let go of `left` when `attack` goes true to false and when the mod lets go of the player.
   `use_block` is still the door click.
 - **Commands:** `command::goal_command`, `path_command`, `eta_command` (with `Pathing::in_control`, `ticks_remaining_in_segment` and `estimated_ticks_to_goal`), `Settings::run_set`, and
   `command::complete` for the words after `/b`. `Pathing::clear_goal` is `goal clear`.

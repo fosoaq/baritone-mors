@@ -137,7 +137,7 @@ class BlockJudgeTests(unittest.TestCase):
 
 
 class JudgeTests(unittest.TestCase):
-    HEADER = "t,x,y,z,vx,vy,vz,yaw,on_ground,sprinting,forced,forward,health,dead,chat,pathing,calculating,seg,pos,tick_us,water,mk,mcost,msx,msy,msz,mdx,mdy,mdz"
+    HEADER = "t,x,y,z,vx,vy,vz,yaw,on_ground,sprinting,forced,forward,health,dead,chat,pathing,calculating,seg,pos,tick_us,water,mk,mcost,msx,msy,msz,mdx,mdy,mdz,dim"
 
     def write(self, d, name, rows):
         with open(os.path.join(d, name + ".csv"), "w") as f:
@@ -145,8 +145,8 @@ class JudgeTests(unittest.TestCase):
             for r in rows:
                 f.write(r + "\n")
 
-    def row(self, t, x, forced=1, pathing=1, health=20, water=0):
-        return f"{t},{x},201,0.5,0,0,0,0,1,1,{forced},{forced},{health},0,0,{pathing},0,0,{t},5,{water},Traverse,3.564,{t},201,0,{t + 1},201,0"
+    def row(self, t, x, forced=1, pathing=1, health=20, water=0, dead=0, dim="overworld"):
+        return f"{t},{x},201,0.5,0,0,0,0,1,1,{forced},{forced},{health},{dead},0,{pathing},0,0,{t},5,{water},Traverse,3.564,{t},201,0,{t + 1},201,0,{dim}"
 
     def test_a_stop_is_judged_by_the_keys_at_the_stop_tick(self):
         sc = {"name": "x", "chat": False, "check": {"kind": "stop", "stop_tick": 5, "blocks_changed": 0}}
@@ -176,46 +176,67 @@ class JudgeTests(unittest.TestCase):
             self.assertEqual(run.judge(d, sc, dict(base, arrived_tick=None))["status"], "fail")
 
 
-class OwnershipTests(unittest.TestCase):
-    @unittest.skipUnless(os.path.isdir("/proc"), "reads /proc/<pid>/environ: Linux only")
-    def test_only_the_game_started_by_this_run_is_listed(self):
-        import subprocess
-        spec = "spec/some.json"
-        ours = subprocess.Popen(["sleep", "30"], env=dict(os.environ, BARITONE_RS_L3_SPEC=spec))
-        theirs = subprocess.Popen(["sleep", "30"], env={k: v for k, v in os.environ.items() if k != "BARITONE_RS_L3_SPEC"})
-        other_spec = subprocess.Popen(["sleep", "30"], env=dict(os.environ, BARITONE_RS_L3_SPEC="spec/other.json"))
-        procs = (ours, theirs, other_spec)
-        saved = run.running
-        try:
-            run.running = lambda name: [str(p.pid) for p in procs]
-            # A fresh process shows its environment in /proc only a moment after it starts.
-            for _ in range(50):
-                if run.started_by(spec):
-                    break
-                time.sleep(0.1)
-            self.assertEqual(run.started_by(spec), [str(ours.pid)])
-        finally:
-            run.running = saved
-            for p in procs:
-                p.kill()
-                p.wait()
-
-
-class WorldNameTests(unittest.TestCase):
-    def test_only_a_new_l3_world_is_accepted(self):
+    def outside(self, kind, rows, event=6):
+        sc = {"name": "o", "chat": False, "check": {"kind": kind, "event_tick": event}}
+        meta = {"name": "o", "ticks": len(rows), "command_tick": 1, "arrived_tick": None, "blocks_changed": None, "min_health": 20.0, "died": any(r.split(",")[13] == "1" for r in rows),
+                "busy_at_end": False, "forced_at_end": False, "setup_error": None, "watch_cells": 0}
         with tempfile.TemporaryDirectory() as d:
-            saved = run.SAVES
-            run.SAVES = d
-            try:
-                os.makedirs(os.path.join(d, "l3-old"))
-                os.makedirs(os.path.join(d, "New World"))
-                self.assertIsNone(run.check_world_name("l3-fresh"))
-                self.assertIn("already exists", run.check_world_name("l3-old"))
-                self.assertIn("must start with l3-", run.check_world_name("New World"))
-                self.assertIn("must start with l3-", run.check_world_name("l3-../x"))
-                self.assertIn("must start with l3-", run.check_world_name(""))
-            finally:
-                run.SAVES = saved
+            self.write(d, "o", rows)
+            return run.judge(d, sc, meta)
+
+    def test_a_walk_that_ends_in_another_dimension_must_let_go_within_two_ticks(self):
+        walking = [self.row(t, 1 + 0.28 * t) for t in range(0, 8)]
+        released = [self.row(t, 3.2, forced=0, pathing=0, dim="the_nether") for t in range(8, 14)]
+        self.assertEqual(self.outside("dimension", walking + released)["status"], "pass")
+        holding = [self.row(t, 3.2, forced=1, pathing=1, dim="the_nether") for t in range(8, 14)]
+        res = self.outside("dimension", walking + holding)
+        self.assertEqual(res["status"], "fail")
+        self.assertFalse(res["checks"]["two ticks after it: keys released, no path, no search"])
+        # the dimension never changed: a fail too
+        self.assertFalse(self.outside("dimension", walking + [self.row(t, 3.2, forced=0, pathing=0) for t in range(8, 14)])["checks"]["the dimension changed"])
+
+    def test_a_death_is_expected_by_the_death_scenario_and_by_it_only(self):
+        walking = [self.row(t, 1 + 0.28 * t) for t in range(0, 8)]
+        dead = [self.row(t, 3.2, forced=0, pathing=0, dead=1) for t in range(8, 14)]
+        self.assertEqual(self.outside("death", walking + dead)["status"], "pass")
+        res = self.outside("dimension", walking + dead)
+        self.assertFalse(res["checks"]["never died"])
+
+
+class ScriptTests(unittest.TestCase):
+    def test_events_are_written_for_the_mod_in_tick_order(self):
+        events = [{"t": 10, "command": "b goto 1 2 3"}, {"t": 2, "chat": "open"}, {"t": 3, "set": "b set allowBreak false"}, {"t": 10, "console": "fill 1 2 3 4 5 6 minecraft:air"},
+                  {"t": 70, "probe": [10, 20]}, {"t": 70, "rebase": True}]
+        self.assertEqual(run.events_text(events), "3\tset\tb set allowBreak false\n10\tcommand\tb goto 1 2 3\n10\tconsole\tfill 1 2 3 4 5 6 minecraft:air\n70\tprobe\t10 20\n70\trebase\t\n")
+        with self.assertRaises(ValueError):
+            run.events_text([{"t": 1, "chat": "close"}])
+
+    def test_every_event_of_every_scenario_is_one_the_mod_plays(self):
+        for sc in scenarios.all_scenarios():
+            run.events_text(sc["events"])
+
+    def test_the_tick_of_a_stop_comes_from_the_notes_the_mod_wrote(self):
+        notes = [(10, "command", "b goto 5 5 5"), (71, "command", "b stop"), (500, "command", "b stop")]
+        self.assertEqual(run.stop_at({"stop_tick": 70}, notes), 71)
+        self.assertEqual(run.stop_at({"stop_tick": 300}, notes), 300)
+
+    def test_a_record_is_done_when_its_result_line_is_there(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertFalse(run.record_done(d, "a"))
+            with open(os.path.join(d, "l3-result.txt"), "w") as f:
+                f.write(json.dumps({"name": "b"}) + "\n")
+            self.assertFalse(run.record_done(d, "a"))
+            with open(os.path.join(d, "l3-result.txt"), "a") as f:
+                f.write(json.dumps({"name": "a"}) + "\n")
+            self.assertTrue(run.record_done(d, "a"))
+
+    def test_the_mods_rows_have_the_columns_the_judge_reads(self):
+        # The header of mod/src/game/runtime.rs, "L3 recorder": the judge reads the rows by these names.
+        src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mod", "src", "game", "runtime.rs")
+        header = re.search(r'String::from\("(t,x,y,z[^"\\]*)\\n"\)', open(src).read()).group(1)
+        self.assertEqual(header, JudgeTests.HEADER)
+        for name in ("forced", "pathing", "calculating", "dead", "dim", "tick_us", "mk", "mcost"):
+            self.assertIn(name, header.split(","))
 
 
 if __name__ == "__main__":

@@ -2,18 +2,19 @@
 # baritone-rs test tool. LGPL-3.0-or-later, see LICENSE.
 """L3: plays the scenarios of scenarios.py in the game and judges what the mod recorded.
 
-  python3 tools/l3/run.py --out DIR [--only NAME_PREFIX ...] [--no-far] [--world NAME]    play the scenarios, then judge
-  python3 tools/l3/run.py --out DIR --judge-only                                          judge files from an earlier run
+  python3 tools/l3/run.py --game DIR --resources DIR --out DIR [--only NAME_PREFIX ...] [--no-far] [--world NAME]    play the scenarios, then judge
+  python3 tools/l3/run.py --out DIR --judge-only                                                                      judge files from an earlier run
 
-The mod (mod/runtime.rs, "L3 script player") builds each world through the single-player server's console, teleports the player,
-opens the chat when the scenario says so, gives the commands, and writes one row per tick. This script writes the spec, starts the
-game of the instance baritone-test with BARITONE_RS_L3_SPEC set, waits for "finished", closes the game by its PID, and applies the
-pass criteria. No input goes to the desktop. The world is created by `play --world` and is new each time; nothing of it is committed.
+This script starts one game offscreen with `horizon-ctl launch` (--game is the folder of a Horizon version that holds `horizon-ctl` and has
+the mod built in; --resources is the prepared 26.3 game folder), in its own home and folder under <out>/game, with a new world. It builds each
+scenario's area and puts the player in place through the single-player console (`horizon-ctl command`), opens the chat with a key when the
+scenario wants it, and starts a record with `/b l3 begin`. The mod (mod/src/game/runtime.rs, "L3 recorder", only when BARITONE_RS_L3_DIR is
+set) plays the scenario's events at their ticks (read from a file this script writes), records one row per tick and the paths, searches and
+chat lines, and judges nothing; this script applies the pass criteria. The game is closed by its PID when the run is over, also on failure. Nothing goes to the desktop. The world is new each
+time and nothing of it is committed.
 
-The mod must be built into the instance first (tools/README.md, "L3 scenarios"). One game or build at a time: this refuses to start
-while a horizon-client, cargo or rustc process runs.
-
-Writes <out>/judgement.json (everything) and, with --report FILE, a metadata-only summary for reports/.
+One game at a time on the machine; the caller takes care of that. Writes <out>/judgement.json (everything) and, with --report FILE, a
+metadata-only summary for reports/.
 """
 import argparse
 import csv
@@ -22,6 +23,7 @@ import json
 import math
 import os
 import signal
+import re
 import statistics
 import subprocess
 import sys
@@ -30,104 +32,221 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import scenarios  # noqa: E402
 
-LAUNCHER = os.path.expanduser("~/Applications/horizon/horizon-launcher-linux-x86_64.AppImage")
-INSTANCE = "baritone-test"
-SAVES = os.path.expanduser(f"~/.local/share/horizon/instances/{INSTANCE}/saves")
-HORIZON_REVISION = "66f3981"
+REVISION_FROM_FOLDER = re.compile(r"native-([0-9a-f]{7,40})-")
 
 
-# ---------------------------------------------------------------- running the game
+# ---------------------------------------------------------------- driving the game
 
-def running(name):
-    return subprocess.run(["pgrep", "-x", name], capture_output=True, text=True).stdout.split()
+class Game:
+    """One game of the harness: started and closed by this script, driven through `horizon-ctl`.
 
+    The game runs offscreen in its own home and folder under `<out>/game`, with its own control socket: nothing of any other game is touched."""
 
-def started_by(spec_path):
-    """The `horizon-client` PIDs that carry this run's spec path in their environment, i.e. the game this script started.
+    def __init__(self, build, resources, out, world, seed):
+        self.build = os.path.abspath(build)
+        self.ctl_bin = os.path.join(self.build, "horizon-ctl")
+        self.resources = os.path.abspath(resources)
+        self.out = out
+        self.world = world
+        self.seed = seed
+        self.dir = os.path.join(out, "game")
+        self.env = dict(os.environ, HORIZON_HOME=os.path.join(self.dir, "home"), HORIZON_CONTROL=os.path.join(self.dir, "ctl.sock"),
+                        HORIZON_NO_AUDIO="1", BARITONE_RS_L3_DIR=out)
+        self.launcher = None
+        self.pid = None
 
-    The game inherits the environment of `play`. A game that somebody else opened has no such variable, and is never listed."""
-    mine = []
-    for pid in running("horizon-client"):
+    def start(self, timeout_s=240):
+        os.makedirs(os.path.join(self.dir, "home"), exist_ok=True)
+        log = open(os.path.join(self.dir, "out.log"), "w")
+        # The game keeps its saves, options and the mod's data in its working folder: this run's own.
+        self.launcher = subprocess.Popen([self.ctl_bin, "launch", "--world", self.world, "--seed", str(self.seed), "--wait", "--offscreen", "--resources", self.resources],
+                                         cwd=self.dir, env=self.env, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+        started = time.time()
+        while time.time() - started < timeout_s:
+            if self.launcher.poll() not in (None, 0):
+                raise RuntimeError(f"the game did not start (horizon-ctl launch exited with {self.launcher.returncode}); see {self.dir}/out.log")
+            state = self.state(quiet=True)
+            if state and state.get("player"):
+                # The game's own PID, as it reports it: this script closes exactly that process.
+                self.pid = (state.get("launch") or {}).get("pid")
+                return
+            time.sleep(2)
+        raise RuntimeError(f"the game did not answer in {timeout_s} s; see {self.dir}/out.log")
+
+    def ctl(self, *args, timeout=60, quiet=False):
+        """Runs one ctl command; returns its stdout text (the reply, JSON for most), or None when it failed and `quiet` is set."""
         try:
-            with open(f"/proc/{pid}/environ", "rb") as f:
-                env = f.read().split(b"\0")
-        except OSError:
-            continue
-        if f"BARITONE_RS_L3_SPEC={spec_path}".encode() in env:
-            mine.append(pid)
-    return mine
+            r = subprocess.run([self.ctl_bin, "--timeout", str(timeout), *map(str, args)], cwd=self.dir, env=self.env, capture_output=True, text=True, timeout=timeout + 15)
+        except subprocess.TimeoutExpired:
+            if quiet:
+                return None
+            raise
+        text = r.stdout.strip() if r.returncode == 0 else r.stdout.strip() + r.stderr.strip()
+        if r.returncode != 0 and quiet:
+            return None
+        return text
+
+    def state(self, quiet=False):
+        text = self.ctl("state", quiet=quiet)
+        try:
+            return json.loads(text) if text else None
+        except ValueError:
+            return None
+
+    def console(self, line):
+        """A server command through the single-player console (what `horizon-ctl command` does); returns the server's answer."""
+        return self.ctl("command", line)
+
+    def stop(self):
+        """Closes the game this script started: by its own command, then by PID, then by force."""
+        if self.launcher is None:
+            return
+        try:
+            self.ctl("quit", timeout=30, quiet=True)
+        except Exception:
+            pass
+        pids = {int(p) for p in (self.pid, self.launcher.pid) if p}
+        for _ in range(30):
+            if not any(alive(p) for p in pids):
+                break
+            time.sleep(1)
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            for p in pids:
+                if alive(p):
+                    try:
+                        os.kill(p, sig)
+                    except ProcessLookupError:
+                        pass
+            time.sleep(2)
+        try:
+            self.launcher.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            pass
 
 
-def check_world_name(world):
-    """The scenarios clear the inventory and fill large boxes, so they may only run in a world made for them: a name starting with `l3-` that
-    does not exist yet (the mod refuses any other name too). Returns an error text, or None."""
-    if not world.startswith("l3-") or "/" in world or world in (".", ".."):
-        return f"the world name must start with l3- and hold no slash (got {world!r}); nothing was started"
-    if os.path.exists(os.path.join(SAVES, world)):
-        return f"the world {world!r} already exists; the scenarios wipe what is around them, so give a new name; nothing was started"
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
+NOT_READY = ("not loaded", "isn't loaded", "outside of the world", "unloaded")
+
+
+def wait_record(game, name, timeout_s):
+    """Waits until the mod has written the record `name` (its line in l3-result.txt comes last)."""
+    started = time.time()
+    while time.time() - started < timeout_s:
+        if record_done(game.out, name):
+            return True
+        time.sleep(0.5)
+    return False
+
+
+def record_done(out, name):
+    path = os.path.join(out, "l3-result.txt")
+    if not os.path.exists(path):
+        return False
+    with open(path) as f:
+        return any(line.startswith("{") and json.loads(line).get("name") == name for line in f)
+
+
+def events_text(events):
+    """The scenario's events for the mod, one per line: `TICK<TAB>KIND<TAB>TEXT`, in tick order. The mod plays them at their ticks, so their timing
+    does not depend on this script. (The chat is opened before the record starts: see `play_scenario`.)"""
+    lines = []
+    for e in sorted(events, key=lambda e: e["t"]):
+        if "console" in e:
+            lines.append(f"{e['t']}\tconsole\t{e['console']}")
+        elif "set" in e:
+            lines.append(f"{e['t']}\tset\t{e['set']}")
+        elif "command" in e:
+            lines.append(f"{e['t']}\tcommand\t{e['command']}")
+        elif "probe" in e:
+            lines.append(f"{e['t']}\tprobe\t{e['probe'][0]} {e['probe'][1]}")
+        elif e.get("rebase"):
+            lines.append(f"{e['t']}\trebase\t")
+        elif e.get("chat") != "open":
+            raise ValueError(f"an event the mod does not know: {e}")
+    return "\n".join(lines) + ("\n" if lines else "")
+
+
+def play_scenario(game, sc, timeout_s):
+    """Builds the area, puts the player at the start, plays the events. Returns an error text, or None when the mod recorded the run."""
+    name = sc["name"]
+    # Back to a plain state: no screen, the keys up, alive, survival and day (a death or a chat of the last scenario must not carry over).
+    for _ in range(3):
+        st = game.state() or {}
+        if st.get("screen") == "dead":
+            game.ctl("respawn")
+        elif st.get("screen") not in (None, "playing"):
+            game.ctl("close")
+        game.ctl("wait", 5)
+    game.ctl("release")
+    for line in ["difficulty peaceful", "gamemode survival", "time set day", "weather clear"]:
+        game.console(line)
+    # One line at a time. A line the server cannot do yet because the chunks are still being made is tried again.
+    for line in sc["prep"]:
+        for attempt in range(400):
+            answer = game.console(line)
+            if not any(w in answer for w in NOT_READY):
+                break
+            game.ctl("wait", 4)
+        else:
+            return f"prep line never accepted: {line}"
+    game.ctl("wait", 40)
+    game.console("time set day")
+    if sc["tp"]:
+        game.console(sc["tp"])
+    # Calm: on the ground, not sprinting, the screen playing, the chunks of the start loaded; 30 polls in a row.
+    stable = 0
+    for _ in range(900):
+        st = game.state(quiet=True) or {}
+        pl = st.get("player") or {}
+        calm = bool(pl.get("on_ground")) and st.get("screen") == "playing" and chunks_ready(game, sc)
+        stable = stable + 1 if calm else 0
+        if st.get("screen") == "dead":
+            game.ctl("respawn")
+        if stable >= 30:
+            break
+        game.ctl("wait", 2)
+    else:
+        return "the player never stood still on the ground with the chunks loaded"
+    if sc.get("slot") is not None:
+        game.ctl("select", int(sc["slot"]) + 1)
+    if any(e.get("chat") == "open" for e in sc["events"]):
+        # The chat is open when the walk begins (the scenarios say tick 2; nothing in them depends on the difference).
+        game.ctl("key", "t", "tap")
+        game.ctl("wait", 3)
+        if (game.state() or {}).get("screen") != "chat":
+            return "the chat did not open"
+    with open(os.path.join(game.out, name + ".events"), "w") as f:
+        f.write(events_text(sc["events"]))
+    watch = " ".join(str(v) for v in sc["watch"]) if sc.get("watch") else ""
+    game.ctl("chat", f"/b l3 begin {name} {sc['end']} {sc['stop_when'] or 'never'} {watch}".rstrip())
+    if not wait_record(game, name, (sc["end"] + 600) / 20 + 120):
+        return "the mod did not finish the record"
+    # Hand everything back for the next scenario: the settings the scenario changed, the chat, the path.
+    for c in sc.get("after") or []:
+        game.ctl("chat", "/" + c)
+    game.ctl("chat", "/b stop")
+    game.ctl("wait", 5)
     return None
 
 
-SETTINGS_FILE = os.path.expanduser(f"~/.local/share/horizon/instances/{INSTANCE}/horizon-mods/.horizon-mod-data/baritone_rs/settings.txt")
-
-
-def preflight():
-    # `/b set` saves at once, so a setting changed by hand in an earlier session outlives it and silently changes what the scenarios test
-    # (allowPlace false made every bridge and pillar fail with "No path", 2026-11-08).
-    try:
-        bad = [l.strip() for l in open(SETTINGS_FILE) if l.split()[:1] and l.split()[0].startswith("allow") and l.split()[1:] == ["false"]]
-    except OSError:
-        bad = []
-    if bad:
-        sys.exit(f"blocked: {SETTINGS_FILE} turns settings off that the scenarios need ({bad}); put them back with `/b set NAME true`; nothing was started")
-    busy = {n: running(n) for n in ("horizon-client", "cargo", "rustc")}
-    busy = {n: p for n, p in busy.items() if p}
-    if busy:
-        sys.exit(f"blocked: a game or a build is running ({busy}); nothing was started")
-
-
-def play(spec_path, out, world, timeout_s):
-    env = dict(os.environ, BARITONE_RS_L3_SPEC=spec_path)
-    log = open(os.path.join(out, "play.log"), "w")
-    proc = subprocess.Popen([LAUNCHER, "play", "--instance", INSTANCE, "--world", world], env=env, stdout=log, stderr=subprocess.STDOUT,
-                            start_new_session=True)
-    started = time.time()
-    result = os.path.join(out, "l3-result.txt")
-    mine = set()
-    status = "timeout"
-    try:
-        while time.time() - started < timeout_s:
-            time.sleep(5)
-            mine |= set(started_by(spec_path))
-            if os.path.exists(result) and open(result).read().rstrip().endswith("finished"):
-                status = "finished"
-                break
-            if proc.poll() is not None and not started_by(spec_path):
-                status = "the game exited early"
-                break
-            done = open(result).read().count("\n") if os.path.exists(result) else 0
-            print(f"  {int(time.time() - started)} s, {done} scenarios recorded", flush=True)
-    finally:
-        # Close what was started here, by PID, also when something failed.
-        mine |= set(started_by(spec_path))
-        for pid in mine:
-            try:
-                os.kill(int(pid), signal.SIGTERM)
-            except ProcessLookupError:
-                pass
-        for _ in range(30):
-            if not any(os.path.exists(f"/proc/{pid}") for pid in mine):
-                break
-            time.sleep(1)
-        for pid in started_by(spec_path):
-            try:
-                os.kill(int(pid), signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-        if proc.poll() is None:
-            proc.terminate()
-        log.close()
-    return status
+def chunks_ready(game, sc):
+    """The columns the scenario waits for are loaded (`block` says so for any height)."""
+    for x, z in sc.get("wait_loaded") or []:
+        try:
+            if not json.loads(game.ctl("block", int(x), 64, int(z), quiet=True) or "{}").get("loaded"):
+                return False
+        except ValueError:
+            return False
+    return True
 
 
 # ---------------------------------------------------------------- reading what the mod wrote
@@ -165,6 +284,13 @@ def read_kv_lines(path):
         if d:
             rows.append(d)
     return rows
+
+
+def stop_at(chk, notes):
+    """The tick the mod was given `b stop`: the notes have it. The scenario's own tick is where the script meant to send it."""
+    want = chk["stop_tick"]
+    ticks = [t for t, kind, text in notes if kind == "command" and text.split()[1:2] == ["stop"] and want - 5 <= t <= want + 5]
+    return ticks[0] if ticks else want
 
 
 def read_notes(path):
@@ -391,7 +517,7 @@ def judge(out, sc, meta):
         # For `mine` and `goto <block>` the run goes on 60 ticks after the process ended (and a right click on a table replaces the chat screen).
         n_rows = len(rows) - 60 if chk["kind"] in ("mine", "goto_block") else len(rows)
         ok["chat was open during the walk"] = res["chat_open_in_rows"] >= n_rows * 0.9
-    ok["never died"] = not meta["died"]
+    ok["never died"] = not meta["died"] or chk["kind"] == "death"
     if chk.get("probe_unloaded"):
         # The chunk cache scenarios: the chunks of the target must have been out of the game when the command was given.
         probes = [n[2] for n in notes if n[1] == "probe"]
@@ -578,7 +704,7 @@ def judge(out, sc, meta):
         res["distance_walked"] = round(total, 1)
         res["per_movement"] = per_movement(rows)
     elif kind == "stop_dig":
-        ts = chk["stop_tick"]
+        ts = stop_at(chk, notes)
         byt = {int(r["t"]): r for r in rows}
         ok["keys released at the stop tick"] = byt[ts]["forced"] == "0"
         ok["no keys and no path from the stop tick on"] = all(r["forced"] == "0" and r["pathing"] == "0" for r in rows if int(r["t"]) >= ts)
@@ -587,7 +713,7 @@ def judge(out, sc, meta):
         ok["the run went on at least 200 ticks past the stop"] = len(rows) - ts >= 200
         ok["the mod did not move the player after the stop"] = math.hypot(fnum(byt[ts], "x") - fnum(rows[-1], "x"), fnum(byt[ts], "z") - fnum(rows[-1], "z")) < 0.5
     elif kind == "explore":
-        ts = chk["stop_tick"]
+        ts = stop_at(chk, notes)
         byt = {int(r["t"]): r for r in rows}
         sx, sz = fnum(rows[0], "x"), fnum(rows[0], "z")
         dist = {t: math.hypot(fnum(r, "x") - sx, fnum(r, "z") - sz) for t, r in byt.items()}
@@ -605,8 +731,22 @@ def judge(out, sc, meta):
         ok["said 'ok canceled' or similar at the stop"] = any(n[0] >= ts and n[1] == "chat" and "cancel" in n[2].lower() for n in notes)
         a, b = byt[min(ts + 30, len(rows) - 1)], rows[-1]
         ok["stood still from 30 ticks after the stop"] = math.hypot(fnum(a, "x") - fnum(b, "x"), fnum(a, "z") - fnum(b, "z")) < 0.05
+    elif kind in ("dimension", "death"):
+        # The mod is given no command that ends the walk: the dimension changes, or the player dies. Two ticks later it must have let go.
+        byt = {int(r["t"]): r for r in rows}
+        ev = chk["event_tick"]
+        ok["was walking before"] = byt[ev - 1]["forced"] == "1" and speed(byt[ev - 3], byt[ev - 1]) > 0.2
+        if kind == "dimension":
+            at = next((int(r["t"]) for r in rows if r["dim"] != "overworld"), None)
+            ok["the dimension changed"] = at is not None
+        else:
+            at = next((int(r["t"]) for r in rows if r["dead"] == "1"), None)
+            ok["the player died"] = at is not None
+        res["event_seen_at_tick"] = at
+        later = byt.get(at + 2) if at is not None else None
+        ok["two ticks after it: keys released, no path, no search"] = later is not None and later["forced"] == "0" and later["pathing"] == "0" and later["calculating"] == "0"
     elif kind == "stop":
-        ts = chk["stop_tick"]
+        ts = stop_at(chk, notes)
         byt = {int(r["t"]): r for r in rows}
         ok["keys released at the stop tick"] = byt[ts]["forced"] == "0"
         ok["no keys and no path from the stop tick on"] = all(r["forced"] == "0" and r["pathing"] == "0" for r in rows if int(r["t"]) >= ts)
@@ -655,15 +795,48 @@ def summarize(results):
 
 # ---------------------------------------------------------------- main
 
+def play(args, out, world, scs):
+    game = Game(args.game, args.resources, out, world, args.seed)
+    status = "finished"
+    try:
+        game.start()
+        # An offscreen window never has the focus: the game must not pause for that.
+        game.ctl("options-set", "pauseOnLostFocus", "false")
+        for i, sc in enumerate(scs, 1):
+            began = time.time()
+            problem = play_scenario(game, sc, 600)
+            if problem:
+                with open(os.path.join(out, "l3-result.txt"), "a") as f:
+                    f.write(json.dumps({"name": sc["name"], "setup_error": problem}) + "\n")
+                print(f"  {i}/{len(scs)} {sc['name']}: {problem}", flush=True)
+            else:
+                print(f"  {i}/{len(scs)} {sc['name']} recorded in {int(time.time() - began)} s", flush=True)
+            if game.launcher.poll() not in (None, 0):
+                status = "the game exited early"
+                break
+    except Exception as e:  # the game is closed below, whatever happened
+        status = f"failed: {e}"
+    finally:
+        game.stop()
+    return status
+
+
+def read_revision(out):
+    path = os.path.join(out, "revision.txt")
+    return open(path).read().strip() or None if os.path.exists(path) else None
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--out", required=True, help="folder for the recorded files")
+    ap.add_argument("--out", required=True, help="folder for the recorded files (new, or empty)")
+    ap.add_argument("--game", help="the folder of the Horizon version to play: it holds horizon-ctl and horizon-client, with the mod built in")
+    ap.add_argument("--resources", help="the prepared game files of the version (.local/horizon-client/26.3)")
     ap.add_argument("--only", nargs="*", help="run only the scenarios whose name starts with one of these")
     ap.add_argument("--no-far", action="store_true", help="leave out the 1500-block scenario")
-    ap.add_argument("--world", help="name of the new world: must start with l3- and must not exist (default: l3-<time>)")
+    ap.add_argument("--world", help="name of the new world: must start with l3- (default: l3-<time>)")
+    ap.add_argument("--seed", type=int, default=1, help="the world's seed: the natural-terrain scenarios depend on it (default 1)")
     ap.add_argument("--judge-only", action="store_true")
     ap.add_argument("--controls", action="store_true", help="also play the cache scenarios with chunkCaching off; they are expected to fail")
-    ap.add_argument("--timeout", type=int, default=3600, help="seconds to wait for the whole run")
     ap.add_argument("--report", help="write the metadata-only summary here")
     args = ap.parse_args()
     out = os.path.abspath(args.out)
@@ -671,25 +844,28 @@ def main():
     if args.only:
         scs = [s for s in scs if any(s["name"].startswith(p) for p in args.only)]
     status = "judged earlier files"
+    revision = None
     if not args.judge_only:
-        preflight()
+        if not args.game or not args.resources:
+            sys.exit("--game and --resources are needed to play; nothing was started")
+        world = args.world or "l3-" + datetime.datetime.now().strftime("%m%d-%H%M%S")
+        if not world.startswith("l3-") or "/" in world:
+            sys.exit(f"the world name must start with l3- and hold no slash (got {world!r}); nothing was started")
         if os.path.exists(out) and os.listdir(out):
             sys.exit(f"{out} is not empty; use a new folder")
         os.makedirs(out, exist_ok=True)
-        spec = {"out": out, "scenarios": [{k: v for k, v in s.items() if k != "check"} for s in scs]}
-        spec_path = os.path.join(out, "spec.json")
-        with open(spec_path, "w") as f:
-            json.dump(spec, f, indent=1)
-        world = args.world or "l3-" + datetime.datetime.now().strftime("%m%d-%H%M%S")
-        problem = check_world_name(world)
-        if problem:
-            sys.exit(problem)
+        found = REVISION_FROM_FOLDER.search(os.path.basename(os.path.abspath(args.game)))
+        revision = found.group(1) if found else None
+        with open(os.path.join(out, "revision.txt"), "w") as f:
+            f.write((revision or "") + "\n")
         print(f"playing {len(scs)} scenarios in a new world", flush=True)
-        status = play(spec_path, out, world, args.timeout)
+        status = play(args, out, world, scs)
         print("game:", status, flush=True)
+    else:
+        revision = read_revision(out)
     metas = read_meta(out) if os.path.exists(os.path.join(out, "l3-result.txt")) else {}
     results = [judge(out, s, metas.get(s["name"])) for s in scs]
-    summary = {"horizon_revision": HORIZON_REVISION, "run": status, "scenarios": results, "overall_timing": summarize(results)}
+    summary = {"horizon_revision": revision, "run": status, "scenarios": results, "overall_timing": summarize(results)}
     with open(os.path.join(out, "judgement.json"), "w") as f:
         json.dump(summary, f, indent=1)
     for r in results:
@@ -698,7 +874,7 @@ def main():
     if args.report:
         keep = ("scenario", "chat", "status", "ticks", "blocks", "estimated_vs_actual_ticks", "slot_start", "slot_end", "slot_restored_after_the_path", "hotbar_start", "hotbar_end", "ticks_from_command_to_arrival", "command_tick", "arrived_tick", "distance_to_goal_xz", "min_health", "successful_searches", "items_end", "container_open_ticks", "ores_broken", "distance_to_block_xz", "ticks_from_command_to_done", "probes", "distance_walked_after_command", "first_search_positions", "first_search_kind", "explore", "chat_lines", "speed_the_tick_before_the_stop", "ticks_until_still", "coasting_distance_blocks", "follow")
         slim = [{k: r[k] for k in keep if k in r} | {"failed_checks": [k for k, v in r["checks"].items() if not v]} for r in results]
-        rep = {"horizon_revision": HORIZON_REVISION, "instance": INSTANCE, "run": status, "scenarios": slim, "overall_timing": summary["overall_timing"]}
+        rep = {"horizon_revision": revision, "run": status, "scenarios": slim, "overall_timing": summary["overall_timing"]}
         with open(args.report, "w") as f:
             json.dump(rep, f, indent=1)
             f.write("\n")
