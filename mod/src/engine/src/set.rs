@@ -428,6 +428,9 @@ fn table() -> Vec<Setting> {
         s("chunkPackerQueueMaxSize", Int(2000)),
         s("cachedChunksExpirySeconds", Long(-1)),
         s("repackOnAnyBlockChange", Bool(true)),
+        // drawing the cached chunks (docs/deviations.md D41, D49): the glue reads them
+        s("renderCachedChunks", Bool(false)),
+        s("cachedChunksOpacity", Float(0.5)),
         // the follow process: `FollowSettings`
         s("followOffsetDistance", Double(0.0)),
         s("followOffsetDirection", Float(0.0)),

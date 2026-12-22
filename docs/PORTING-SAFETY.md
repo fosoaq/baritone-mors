@@ -740,7 +740,7 @@ Fixed (D43), each with a test that fails without it:
 **Limits, kept or left open** (D43 "Open points", U22 to U25). D3 looks at air only; the dimension folder carries only the logical height; a world made again with the same name reads the old cache; no bound on disk and memory growth; quitting on a server saves on a
 detached thread (up to 10 minutes can be lost); quitting from a single player world freezes the server thread for the save; a chunk is not packed when it unloads and a change more than 5 chunks from the player is missed (D41.4); file permissions are the default.
 
-**What is left out.** Rendering of cached chunks (`renderCachedChunks`), `pathThroughCachedOnly`, `find`, `saveall`, `reloadall`, waypoints, `FasterWorldScanner.repack` and `scanChunk`, `notificationOnExploreFinished` (D41.10, D42.7).
+**What is left out.** `pathThroughCachedOnly`, `find`, `saveall`, `reloadall`, waypoints, `FasterWorldScanner.repack` and `scanChunk`, `notificationOnExploreFinished` (D41.10, D42.7).
 
 **Not verified.**
 

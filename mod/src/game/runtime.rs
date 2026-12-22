@@ -76,7 +76,8 @@ pub struct Snapshot {
 
 impl Snapshot {
     fn take(world: &World, limit: usize) -> Snapshot {
-        let chunks = world.chunks.iter().map(|(k, c)| (*k, Arc::clone(c))).collect();
+        // a column the mod draws from the cache (`renderCachedChunks`) is not loaded: the cache under the snapshot says the same, and the search keeps asking it
+        let chunks = world.chunks.iter().filter(|(_, c)| c.client_only == 0).map(|(k, c)| (*k, Arc::clone(c))).collect();
         Snapshot { chunks, min_y: world.bottom_y(), height: world.top_y() - world.bottom_y(), air: world.air.0 as usize, limit }
     }
 }
@@ -1332,6 +1333,9 @@ struct ActiveCache {
     settings_rev: u64,
     opened: std::time::Instant,
     ticks: u64,
+    /// `renderCachedChunks`: the alpha the client-only columns are drawn with now, and the columns still to be shown, the nearest last.
+    shown_alpha: u8,
+    to_show: Vec<(i32, i32)>,
 }
 
 struct CacheHost {
@@ -1426,6 +1430,7 @@ fn cache_tick(game: &mut Game<'_>) {
     let dimension = Dimension::from_id(dim, min_y, height);
     let rev = SETTINGS_REV.load(std::sync::atomic::Ordering::SeqCst);
     let cache_settings = with_settings(game, |st, _| (st.cache_settings(), st.get_bool("allowWalkOnMagmaBlocks")));
+    let render_cached = with_settings(game, |st, _| (st.get_bool("renderCachedChunks"), st.get_float("cachedChunksOpacity")));
     let data_dir = game.native_data_dir(ID).join("cache");
     let mut guard = cache_host();
     let host = guard.get_or_insert_with(|| CacheHost { provider: WorldProvider::new(), active: None });
@@ -1445,7 +1450,7 @@ fn cache_tick(game: &mut Game<'_>) {
             Ok(data) => {
                 log::info!("{PREFIX} cache opened for {key} {dim}: {} regions in memory", data.world.region_count());
                 let waypoints = WaypointCollection::new(&data.world.directory().with_file_name("waypoints"));
-                host.active = Some(ActiveCache { key: key.clone(), dim, data, waypoints, deleted_waypoints: vec![], tracked: HashMap::new(), settings_rev: 0, opened: std::time::Instant::now(), ticks: 0 });
+                host.active = Some(ActiveCache { key: key.clone(), dim, data, waypoints, deleted_waypoints: vec![], tracked: HashMap::new(), settings_rev: 0, opened: std::time::Instant::now(), ticks: 0, shown_alpha: 0, to_show: Vec::new() });
             }
             Err(e) => {
                 log::warn!("{PREFIX} the chunk cache cannot start its threads: {e}");
@@ -1471,13 +1476,13 @@ fn cache_tick(game: &mut Game<'_>) {
     let air = game.world.air.0 as usize;
     let now = std::time::Instant::now();
     let queue = |data: &WorldData, key: (i32, i32), chunk: &Arc<Chunk>, world: &World| {
-        let next = [(key.0 - 1, key.1), (key.0 + 1, key.1), (key.0, key.1 - 1), (key.0, key.1 + 1)].map(|k| world.chunks.get(&k).cloned());
+        let next = [(key.0 - 1, key.1), (key.0 + 1, key.1), (key.0, key.1 - 1), (key.0, key.1 + 1)].map(|k| world.chunks.get(&k).filter(|c| c.client_only == 0).cloned());
         data.queue_for_packing(PackJob { chunk_x: key.0, chunk_z: key.1, source: Box::new(GlueChunk { chunk: Arc::clone(chunk), min_y, air, limit, next }) });
     };
     // chunks that came (`ChunkEvent` post populate)
     for (k, c) in game.world.chunks.iter() {
-        if c.min_y() != min_y {
-            continue; // the chunk of another dimension, while the level is being replaced
+        if c.min_y() != min_y || c.client_only != 0 {
+            continue; // the chunk of another dimension, while the level is being replaced; or a cached one the mod draws itself (`renderCachedChunks`)
         }
         if !active.tracked.contains_key(k) {
             if !active.data.has_room() {
@@ -1495,7 +1500,7 @@ fn cache_tick(game: &mut Game<'_>) {
             for dx in -REPACK_RADIUS..=REPACK_RADIUS {
                 for dz in -REPACK_RADIUS..=REPACK_RADIUS {
                     let k = (pcx + dx, pcz + dz);
-                    if let (Some(c), Some(t)) = (game.world.chunks.get(&k), active.tracked.get_mut(&k)) {
+                    if let (Some(c), Some(t)) = (game.world.chunks.get(&k).filter(|c| c.client_only == 0), active.tracked.get_mut(&k)) {
                         if now.duration_since(*t) >= REPACK_EVERY {
                             queue(&active.data, k, c, &game.world);
                             *t = now;
@@ -1505,7 +1510,8 @@ fn cache_tick(game: &mut Game<'_>) {
             }
         }
     }
-    active.tracked.retain(|k, _| game.world.chunks.contains_key(k));
+    active.tracked.retain(|k, _| game.world.chunks.get(k).is_some_and(|c| c.client_only == 0));
+    render_cached_chunks(game, active, render_cached.0, render_cached.1);
     for note in active.data.world.take_notes() {
         log::info!("{PREFIX} {note}");
     }
@@ -1530,6 +1536,80 @@ fn cache_tick(game: &mut Game<'_>) {
             CACHE_TICK_MAX_US.load(std::sync::atomic::Ordering::Relaxed),
             active.opened.elapsed().as_secs()
         );
+    }
+}
+
+/// `renderCachedChunks`: the chunks of the cache within the render distance that the server has not sent are shown as client-only columns (the fork's
+/// `native_set_client_only_column`), at `cachedChunksOpacity`, and taken away when a real chunk comes, the cache no longer holds them or the setting goes
+/// off. Upstream replaces the chunk the client drops; here the columns come from the cache itself, so what the player saw once is drawn beyond the
+/// server's view distance too (docs/deviations.md D49). The game thread works on at most a few columns a tick and for at most 2 ms.
+fn render_cached_chunks(game: &mut Game<'_>, active: &mut ActiveCache, render: bool, opacity: f32) {
+    const BUDGET: std::time::Duration = std::time::Duration::from_millis(2);
+    let shown_now = game.native_client_only_columns();
+    if !render {
+        if !shown_now.is_empty() {
+            for (x, z) in shown_now {
+                game.native_set_client_only_column(x, z, None, 0);
+            }
+        }
+        active.to_show.clear();
+        active.shown_alpha = 0;
+        return;
+    }
+    let alpha = (opacity.clamp(0.0, 1.0) * 255.0).round().max(1.0) as u8;
+    if alpha != active.shown_alpha {
+        if !shown_now.is_empty() {
+            game.native_set_client_only_alpha(alpha);
+        }
+        active.shown_alpha = alpha;
+    }
+    let Some(p) = game.player.as_ref() else { return };
+    let (pcx, pcz) = ((p.position.x.floor() as i32) >> 4, (p.position.z.floor() as i32) >> 4);
+    let radius = game.settings.render_distance.clamp(2, 32);
+    let in_range = |(x, z): (i32, i32)| (x - pcx) * (x - pcx) + (z - pcz) * (z - pcz) <= radius * radius;
+    let world = &active.data.world;
+    if active.ticks % 10 == 0 {
+        // what should be shown: cached, in range, and nobody's real column there
+        let shown: std::collections::HashSet<(i32, i32)> = shown_now.iter().copied().collect();
+        for &k in &shown_now {
+            if !in_range(k) || !world.has_chunk(k.0, k.1) {
+                game.native_set_client_only_column(k.0, k.1, None, 0);
+            }
+        }
+        for rx in ((pcx - radius) >> 5)..=((pcx + radius) >> 5) {
+            for rz in ((pcz - radius) >> 5)..=((pcz + radius) >> 5) {
+                if world.get_region(rx, rz).is_none() {
+                    world.try_load_from_disk_async(rx, rz);
+                }
+            }
+        }
+        let mut want = Vec::new();
+        for x in pcx - radius..=pcx + radius {
+            for z in pcz - radius..=pcz + radius {
+                if in_range((x, z)) && !shown.contains(&(x, z)) && !game.world.chunks.contains_key(&(x, z)) && world.has_chunk(x, z) {
+                    want.push((x, z));
+                }
+            }
+        }
+        want.sort_by_key(|&(x, z)| std::cmp::Reverse((x - pcx) * (x - pcx) + (z - pcz) * (z - pcz)));
+        active.to_show = want;
+    }
+    let began = std::time::Instant::now();
+    let layout_low = game.world.layout().min_y();
+    let below = ((world.dimension.min_y - layout_low) / 16).max(0) as usize;
+    while let Some((x, z)) = active.to_show.pop() {
+        if game.world.chunks.contains_key(&(x, z)) {
+            continue;
+        }
+        if let Some(mut states) = world.chunk_states(x, z) {
+            // the game's column may start lower than the dimension does
+            let mut sections = vec![Vec::new(); below];
+            sections.append(&mut states);
+            game.native_set_client_only_column(x, z, Some(&sections), alpha);
+        }
+        if began.elapsed() >= BUDGET {
+            break;
+        }
     }
 }
 
@@ -2136,11 +2216,11 @@ fn repack_around(game: &Game<'_>, radius: i32) -> usize {
     let (limit, air) = (game.pack.assets.registry.len(), game.world.air.0 as usize);
     let mut n = 0;
     for key in ::baritone::engine::scan::get_chunk_range(pcx, pcz, radius) {
-        let Some(chunk) = game.world.chunks.get(&key) else { continue };
+        let Some(chunk) = game.world.chunks.get(&key).filter(|c| c.client_only == 0) else { continue };
         if chunk.min_y() != min_y {
             continue;
         }
-        let next = [(key.0 - 1, key.1), (key.0 + 1, key.1), (key.0, key.1 - 1), (key.0, key.1 + 1)].map(|k| game.world.chunks.get(&k).cloned());
+        let next = [(key.0 - 1, key.1), (key.0 + 1, key.1), (key.0, key.1 - 1), (key.0, key.1 + 1)].map(|k| game.world.chunks.get(&k).filter(|c| c.client_only == 0).cloned());
         active.data.queue_for_packing(PackJob { chunk_x: key.0, chunk_z: key.1, source: Box::new(GlueChunk { chunk: Arc::clone(chunk), min_y, air, limit, next }) });
         n += 1;
     }
