@@ -25,12 +25,18 @@ jobs:
           # The mod's crate needs the game to build, so its files are checked one by one (rustfmt follows their modules).
           cargo fmt --all --check
           git ls-files 'mod/src/game/*.rs' 'mod/src/mixins/*.rs' 'mod/src/lib.rs' | xargs rustfmt --check --edition 2024
+          # The probe mods of tools/ (walk-test, input-probe, break-place-probe) are built by the launcher, not by cargo here.
+          git ls-files 'tools/walk-test/src' 'tools/input-probe/src' 'tools/break-place-probe/src' | grep '\.rs$' | xargs rustfmt --check --edition 2024
       - name: Clippy
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - name: Tests (the engine, the comparisons and the tools)
         run: |
           cargo test --locked --workspace
           python3 -m unittest discover -s tools -p 'test_*.py'
+          # The probes' game logic is plain std Rust: it compiles on its own, without the game.
+          for f in tools/walk-test/src/game/walk.rs tools/input-probe/src/game/probe.rs tools/break-place-probe/src/game/probe.rs; do
+            rustc --edition 2024 --crate-type lib --emit=metadata -D warnings --out-dir "$(mktemp -d)" "$f"
+          done
           # The mutation tools match source text: every pattern must still occur exactly once.
           python3 tools/cost-compare/mutate.py . --where > /dev/null
           python3 tools/search-compare/mutate.py . --where

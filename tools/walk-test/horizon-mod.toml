@@ -1,0 +1,40 @@
+id = "baritone_walk"
+name = "Baritone walk test"
+version = "0.0.0"
+description = "Test only: /baritonewalk walks the player along a fixed course and writes every tick to a CSV file."
+authors = ["fosoaq"]
+license = "LGPL-3.0-or-later"
+api = "0.2"
+side = "client"
+capabilities = ["registries"]
+
+# The test writes the game's private state (the keys, the view angles, the player), so it builds only on the commit named
+# here. `tools/probes/build.py` puts the commit of the pin it is given in place of this one.
+[native]
+game = "26.3"
+horizon = "2caa52863c3891d15d26ad11c6062d179968d893"
+mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
+
+[[native.module]]
+id = "walk"
+file = "crates/horizon-client/src/game.rs"
+name = "baritone_walk"
+source = "src/game/walk.rs"
+
+[[native.mixin]]
+id = "tick"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::client_tick_post::Game<'_>::native_client_tick_post"
+helper = "src/mixins/tick.rs"
+bindings = [{ name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" }]
+
+[[native.mixin]]
+id = "command"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_command"
+helper = "src/mixins/command.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "command", ty = "&str", value = "command" },
+  { name = "ran", ty = "&mut bool", value = "&mut *ran" },
+]

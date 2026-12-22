@@ -1,0 +1,14 @@
+[package]
+name = "baritone-bp-probe"
+version = "0.0.0"
+edition = "2024"
+license = "LGPL-3.0-or-later"
+publish = false
+description = "Test only: breaks and places blocks."
+
+# The mod's crate. The `[[native.mixin]]` helpers (`src/mixins/`) and the game module (`src/game/`) are compiled into the game's
+# function copies, not into this crate.
+[dependencies]
+horizon-mod-api = { path = ".horizon/sdk/api/crates/horizon-mod-api" }
+
+[workspace]

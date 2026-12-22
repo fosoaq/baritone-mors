@@ -1,0 +1,66 @@
+id = "baritone_bp"
+name = "Baritone break and place probe"
+version = "0.0.0"
+description = "Test only: /baritonebp switches the hotbar slot, breaks and places blocks and uses a water bucket through the game's own input step, with the chat closed and open."
+authors = ["fosoaq"]
+license = "LGPL-3.0-or-later"
+api = "0.2"
+side = "client"
+capabilities = ["registries"]
+
+# The test writes the game's private state (the screen, the slot, the buttons, the view angles) and hooks the private `remote_handle_input`, so it builds only on the commit named
+# here. `tools/probes/build.py` puts the commit of the pin it is given in place of this one.
+[native]
+game = "26.3"
+horizon = "2caa52863c3891d15d26ad11c6062d179968d893"
+mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
+
+[[native.module]]
+id = "probe"
+file = "crates/horizon-client/src/game.rs"
+name = "baritone_bp"
+source = "src/game/probe.rs"
+
+[[native.mixin]]
+id = "tick"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::client_tick_post::Game<'_>::native_client_tick_post"
+helper = "src/mixins/tick.rs"
+bindings = [{ name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" }]
+
+# Only the jump, for the pillar trial.
+[[native.mixin]]
+id = "movement"
+kind = "RETURN"
+target = "horizon_client::game::native_hooks::movement_input::Game<'_>::mod_movement_keys"
+helper = "src/mixins/movement.rs"
+bindings = [{ name = "keys", ty = "horizon_client::sprint::Keys", value = "$value" }]
+
+[[native.mixin]]
+id = "command"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_command"
+helper = "src/mixins/command.rs"
+bindings = [
+  { name = "command", ty = "&str", value = "command" },
+  { name = "ran", ty = "&mut bool", value = "&mut *ran" },
+]
+
+# The game's own input step (the buttons into mining and use). It only runs with Screen::Playing; the probe makes the screen Playing for
+# exactly this call, with the chat's screen put back at its end.
+[[native.mixin]]
+id = "input_head"
+kind = "HEAD"
+target = "horizon_client::game::remote::Game<'_>::remote_handle_input"
+helper = "src/mixins/input_head.rs"
+bindings = [{ name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" }]
+
+[[native.mixin]]
+id = "input_return"
+kind = "RETURN"
+target = "horizon_client::game::remote::Game<'_>::remote_handle_input"
+helper = "src/mixins/input_return.rs"
+bindings = [
+  { name = "value", ty = "()", value = "$value" },
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+]

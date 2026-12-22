@@ -1,0 +1,47 @@
+id = "baritone_probe"
+name = "Baritone input probe"
+version = "0.0.0"
+description = "Test only: /baritoneprobe walks a fixed scenario through the movement hook with no screen, the chat and the inventory open, and writes a CSV file."
+authors = ["fosoaq"]
+license = "LGPL-3.0-or-later"
+api = "0.2"
+side = "client"
+capabilities = ["registries"]
+
+# The probe reads and writes the game's private state (the player, the screen, the view angles) and calls its chat helpers, so it builds only on the commit named
+# here. `tools/probes/build.py` puts the commit of the pin it is given in place of this one.
+[native]
+game = "26.3"
+horizon = "2caa52863c3891d15d26ad11c6062d179968d893"
+mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
+
+[[native.module]]
+id = "probe"
+file = "crates/horizon-client/src/game.rs"
+name = "baritone_probe"
+source = "src/game/probe.rs"
+
+[[native.mixin]]
+id = "tick"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::client_tick_post::Game<'_>::native_client_tick_post"
+helper = "src/mixins/tick.rs"
+bindings = [{ name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" }]
+
+# The keys the game read, then what the probe wants instead (the same hook Baritone uses).
+[[native.mixin]]
+id = "movement"
+kind = "RETURN"
+target = "horizon_client::game::native_hooks::movement_input::Game<'_>::mod_movement_keys"
+helper = "src/mixins/movement.rs"
+bindings = [{ name = "keys", ty = "horizon_client::sprint::Keys", value = "$value" }]
+
+[[native.mixin]]
+id = "command"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_command"
+helper = "src/mixins/command.rs"
+bindings = [
+  { name = "command", ty = "&str", value = "command" },
+  { name = "ran", ty = "&mut bool", value = "&mut *ran" },
+]
