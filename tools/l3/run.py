@@ -305,6 +305,10 @@ def read_notes(path):
     return notes
 
 
+# Blocks per tick above which a driven tick counts as sprinting (walking 0.216, sprinting 0.281).
+SPRINT_TICK_MIN = 0.25
+
+
 def speed(a, b):
     return math.hypot(fnum(b, "x") - fnum(a, "x"), fnum(b, "z") - fnum(a, "z"))
 
@@ -557,10 +561,15 @@ def judge(out, sc, meta):
         ok["within 1 block of the goal"] = near
         ok[f"within {chk['limit_ticks']} ticks"] = took is not None and took <= chk["limit_ticks"]
         if "sprint_min_fraction" in chk:
-            moving = [r for r in rows if r["forced"] == "1" and int(r["t"]) > (cmd or 0) + 3]
-            frac = sum(1 for r in moving if r["sprinting"] == "1") / max(1, len(moving))
+            # Judged by the speed the player really had, not by his sprint flag (Issue 34: the flag was set while the game kept him at a walk).
+            # Walking is 0.216 blocks per tick (4.32 blocks per second), sprinting 0.281 (5.61): 0.25 splits them. The first ticks (speeding up) are left out.
+            moving = [(a, b) for a, b in zip(rows, rows[1:]) if a["forced"] == "1" and b["forced"] == "1" and int(a["t"]) > (cmd or 0) + 8]
+            fast = sum(1 for a, b in moving if speed(a, b) >= SPRINT_TICK_MIN)
+            frac = fast / max(1, len(moving))
             res["sprint_fraction_of_driven_ticks"] = round(frac, 2)
-            ok["sprinting most of the way"] = frac >= chk["sprint_min_fraction"]
+            res["flag_sprinting_fraction_of_driven_ticks"] = round(sum(1 for a, _ in moving if a["sprinting"] == "1") / max(1, len(moving)), 2)
+            res["mean_speed_blocks_per_second"] = round(20 * sum(speed(a, b) for a, b in moving) / max(1, len(moving)), 2)
+            ok["sprinting most of the way (by speed)"] = frac >= chk["sprint_min_fraction"]
         searches = read_kv_lines(os.path.join(out, name + ".searches.txt"))
         good = [s for s in searches if s["cancelled"] == "false" and s["kind"] in ("SuccessToGoal", "SuccessSegment")]
         res["successful_searches"] = len(good)

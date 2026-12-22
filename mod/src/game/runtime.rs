@@ -278,6 +278,8 @@ struct Held {
     strafe: f32,
     jump: bool,
     sneak: bool,
+    /// The path wants a sprint: the hook gives the sprint key and lifts the game's suppression (`on_keys`).
+    sprint: bool,
 }
 
 static INPUT: Mutex<Option<Held>> = Mutex::new(None);
@@ -1049,7 +1051,7 @@ fn tick_path(game: &mut Game<'_>) {
                     WalkMode::Path => m.pathing.walk_off_path(),
                 }
                 if a.out.walk == WalkMode::Off {
-                    *input() = Some(Held { forward: 0.0, strafe: 0.0, jump: a.jump, sneak: a.sneak });
+                    *input() = Some(Held { forward: 0.0, strafe: 0.0, jump: a.jump, sneak: a.sneak, sprint: false });
                     set_buttons(false, a.use_item);
                     m.was_active = true;
                     let y = game.player.as_ref().map_or(0.0, |p| p.position.y);
@@ -1212,7 +1214,7 @@ fn tick_path(game: &mut Game<'_>) {
 
     // Apply the intent. The keys go to the next tick's movement; the view and the sprint are the player's now.
     let intent = &out.intent;
-    *input() = intent.active.then(|| Held { forward: intent.forward_impulse(), strafe: intent.strafe_impulse(), jump: intent.jump, sneak: intent.sneak });
+    *input() = intent.active.then(|| Held { forward: intent.forward_impulse(), strafe: intent.strafe_impulse(), jump: intent.jump, sneak: intent.sneak, sprint: intent.sprint });
     // Free look (docs/deviations.md D35): the rotation is the player's own view (mode client), or is put in for the next player tick only.
     swap().plan = None;
     if let Some(plan) = m.look.plan(&m.look_settings, intent.rotation, intent.look_target, intent.look_force) {
@@ -1640,6 +1642,15 @@ pub(super) fn on_keys(mut keys: horizon_client::sprint::Keys) -> horizon_client:
     keys.right = h.strafe < 0.0;
     keys.jump = h.jump;
     keys.shift = h.sneak;
+    // While a mod listens to this hook the game suppresses the sprint (`keys.sprint_suppressed`, `SprintState::tick`), and a `set_sprinting(true)` from the
+    // tick is undone on the next one (measured by `tools/input-probe`, Issue 34). Sprinting is the key with the suppression lifted: the game's own sprint
+    // rules then run (they stop it on a collision, without forward, or without food). Without the intent the suppression stays as the game set it.
+    if h.sprint {
+        keys.sprint = true;
+        keys.sprint_suppressed = false;
+    } else {
+        keys.sprint = false;
+    }
     keys.analog = None;
     keys
 }
