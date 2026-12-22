@@ -1,0 +1,2021 @@
+{
+ "horizon_revision": "2caa528",
+ "run": "finished",
+ "scenarios": [
+  {
+   "scenario": "s05_natural300_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 1780,
+   "ticks_from_command_to_arrival": 1759,
+   "command_tick": 10,
+   "arrived_tick": 1769,
+   "distance_to_goal_xz": 0.35,
+   "min_health": 20.0,
+   "successful_searches": 2,
+   "chat_lines": [
+    "Going to: GoalXZ{x=467,z=164}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "c03_explore_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 1451,
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "distance_walked_after_command": 229.5,
+   "explore": {
+    "walked": 229.3,
+    "max_distance_first_400_ticks": 66.3,
+    "max_distance_after": 133.7,
+    "distance_at_stop": 133.7,
+    "distance_every_200_ticks": [
+     0.0,
+     29.7,
+     64.1,
+     101.4,
+     96.4,
+     110.5,
+     133.1,
+     133.7
+    ]
+   },
+   "chat_lines": [
+    "Exploring from GoalXZ{x=377,z=214}",
+    "ok canceled"
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "c03_explore_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 1451,
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "distance_walked_after_command": 211.2,
+   "explore": {
+    "walked": 211.1,
+    "max_distance_first_400_ticks": 60.2,
+    "max_distance_after": 152.1,
+    "distance_at_stop": 130.7,
+    "distance_every_200_ticks": [
+     0.0,
+     22.0,
+     58.3,
+     87.3,
+     107.9,
+     136.6,
+     132.6,
+     130.5
+    ]
+   },
+   "chat_lines": [
+    "Exploring from GoalXZ{x=332,z=267}",
+    "ok canceled"
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "s10_far1500_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 8480,
+   "ticks_from_command_to_arrival": 8459,
+   "command_tick": 10,
+   "arrived_tick": 8469,
+   "distance_to_goal_xz": 0.72,
+   "min_health": 20.0,
+   "successful_searches": 10,
+   "chat_lines": [
+    "Going to: GoalXZ{x=309,z=1896}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "s01_flat_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 254,
+   "ticks_from_command_to_arrival": 233,
+   "command_tick": 10,
+   "arrived_tick": 243,
+   "distance_to_goal_xz": 0.14,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=3052,y=201,z=3004}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "s02_wall_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 177,
+   "ticks_from_command_to_arrival": 156,
+   "command_tick": 10,
+   "arrived_tick": 166,
+   "distance_to_goal_xz": 0.38,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Successfully set allowBreak to false",
+    "Old value: true",
+    "Going to: GoalBlock{x=3230,y=201,z=3003}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "s03_steps_diagonals_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 189,
+   "ticks_from_command_to_arrival": 168,
+   "command_tick": 10,
+   "arrived_tick": 178,
+   "distance_to_goal_xz": 0.31,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=3424,y=209,z=3013}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "s04_drops_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 116,
+   "ticks_from_command_to_arrival": 95,
+   "command_tick": 10,
+   "arrived_tick": 105,
+   "distance_to_goal_xz": 0.04,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=3621,y=205,z=3002}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "s01_flat_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 254,
+   "ticks_from_command_to_arrival": 233,
+   "command_tick": 10,
+   "arrived_tick": 243,
+   "distance_to_goal_xz": 0.14,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=3052,y=201,z=3004}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "s02_wall_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 176,
+   "ticks_from_command_to_arrival": 155,
+   "command_tick": 10,
+   "arrived_tick": 165,
+   "distance_to_goal_xz": 0.38,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Successfully set allowBreak to false",
+    "Old value: true",
+    "Going to: GoalBlock{x=3230,y=201,z=3003}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "s03_steps_diagonals_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 190,
+   "ticks_from_command_to_arrival": 169,
+   "command_tick": 10,
+   "arrived_tick": 179,
+   "distance_to_goal_xz": 0.31,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=3424,y=209,z=3013}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "s04_drops_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 116,
+   "ticks_from_command_to_arrival": 95,
+   "command_tick": 10,
+   "arrived_tick": 105,
+   "distance_to_goal_xz": 0.04,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=3621,y=205,z=3002}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "s07_block_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 232,
+   "ticks_from_command_to_arrival": 211,
+   "command_tick": 10,
+   "arrived_tick": 221,
+   "distance_to_goal_xz": 0.44,
+   "min_health": 20.0,
+   "successful_searches": 2,
+   "chat_lines": [
+    "Successfully set allowBreak to false",
+    "Old value: true",
+    "Going to: GoalBlock{x=4045,y=201,z=3004}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "s09_ladder_water_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 187,
+   "ticks_from_command_to_arrival": 166,
+   "command_tick": 10,
+   "arrived_tick": 176,
+   "distance_to_goal_xz": 0.08,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=4420,y=210,z=3002}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "s08_stop_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 171,
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "chat_lines": [
+    "Going to: GoalBlock{x=4285,y=201,z=3004}",
+    "ok canceled"
+   ],
+   "speed_the_tick_before_the_stop": 0.216,
+   "ticks_until_still": 7,
+   "coasting_distance_blocks": 0.256,
+   "failed_checks": []
+  },
+  {
+   "scenario": "s11_slab_floor_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 173,
+   "ticks_from_command_to_arrival": 152,
+   "command_tick": 10,
+   "arrived_tick": 162,
+   "distance_to_goal_xz": 0.32,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=4632,y=202,z=3009}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "s07_block_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 232,
+   "ticks_from_command_to_arrival": 211,
+   "command_tick": 10,
+   "arrived_tick": 221,
+   "distance_to_goal_xz": 0.44,
+   "min_health": 20.0,
+   "successful_searches": 2,
+   "chat_lines": [
+    "Successfully set allowBreak to false",
+    "Old value: true",
+    "Going to: GoalBlock{x=4045,y=201,z=3004}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "s09_ladder_water_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 188,
+   "ticks_from_command_to_arrival": 167,
+   "command_tick": 10,
+   "arrived_tick": 177,
+   "distance_to_goal_xz": 0.08,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=4420,y=210,z=3002}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "s08_stop_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 171,
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "chat_lines": [
+    "Going to: GoalBlock{x=4285,y=201,z=3004}",
+    "ok canceled"
+   ],
+   "speed_the_tick_before_the_stop": 0.216,
+   "ticks_until_still": 7,
+   "coasting_distance_blocks": 0.256,
+   "failed_checks": []
+  },
+  {
+   "scenario": "s11_slab_floor_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 173,
+   "ticks_from_command_to_arrival": 152,
+   "command_tick": 10,
+   "arrived_tick": 162,
+   "distance_to_goal_xz": 0.32,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=4632,y=202,z=3009}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "s06_sealed_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 213,
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "chat_lines": [
+    "Successfully set allowBreak to false",
+    "Old value: true",
+    "Going to: GoalBlock{x=3826,y=201,z=3005}",
+    "No path to the goal was found."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "s06_sealed_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 177,
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "chat_lines": [
+    "Successfully set allowBreak to false",
+    "Old value: true",
+    "Going to: GoalBlock{x=3826,y=201,z=3005}",
+    "No path to the goal was found."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b01_break_stone_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 98,
+   "blocks": {
+    "broken": 1,
+    "placed": 0,
+    "water_cells": 0,
+    "other": [],
+    "segments": 1
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 61.09,
+    "actual": 75,
+    "ratio": 1.228
+   },
+   "slot_start": 5,
+   "slot_end": 0,
+   "slot_restored_after_the_path": false,
+   "hotbar_start": "0:iron_pickaxe x1 d0",
+   "hotbar_end": "0:iron_pickaxe x1 d1; 1:cobblestone x1 d0",
+   "ticks_from_command_to_arrival": 77,
+   "command_tick": 10,
+   "arrived_tick": 87,
+   "distance_to_goal_xz": 0.17,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=4826,y=201,z=3004}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b02_break_dirt_hand_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 105,
+   "blocks": {
+    "broken": 1,
+    "placed": 0,
+    "water_cells": 0,
+    "other": [],
+    "segments": 1
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 68.59,
+    "actual": 82,
+    "ratio": 1.195
+   },
+   "slot_start": 3,
+   "slot_end": 0,
+   "slot_restored_after_the_path": false,
+   "hotbar_start": "",
+   "hotbar_end": "0:dirt x1 d0",
+   "ticks_from_command_to_arrival": 84,
+   "command_tick": 10,
+   "arrived_tick": 94,
+   "distance_to_goal_xz": 0.17,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=5026,y=201,z=3004}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b03_bridge_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 96,
+   "blocks": {
+    "broken": 0,
+    "placed": 3,
+    "water_cells": 0,
+    "other": [],
+    "segments": 1
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 131.04,
+    "actual": 73,
+    "ratio": 0.557
+   },
+   "slot_start": 6,
+   "slot_end": 0,
+   "slot_restored_after_the_path": false,
+   "hotbar_start": "0:cobblestone x64 d0",
+   "hotbar_end": "0:cobblestone x61 d0",
+   "ticks_from_command_to_arrival": 75,
+   "command_tick": 10,
+   "arrived_tick": 85,
+   "distance_to_goal_xz": 0.17,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=5218,y=201,z=3002}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b04_pillar_ledge_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 82,
+   "blocks": {
+    "broken": 0,
+    "placed": 5,
+    "water_cells": 0,
+    "other": [],
+    "segments": 1
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 136.01,
+    "actual": 59,
+    "ratio": 0.434
+   },
+   "slot_start": 4,
+   "slot_end": 0,
+   "slot_restored_after_the_path": false,
+   "hotbar_start": "0:cobblestone x64 d0",
+   "hotbar_end": "0:cobblestone x59 d0",
+   "ticks_from_command_to_arrival": 61,
+   "command_tick": 10,
+   "arrived_tick": 71,
+   "distance_to_goal_xz": 0.05,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=5408,y=207,z=3006}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b04_pillar_shaft_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 73,
+   "blocks": {
+    "broken": 0,
+    "placed": 6,
+    "water_cells": 0,
+    "other": [],
+    "segments": 1
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 150.98,
+    "actual": 50,
+    "ratio": 0.331
+   },
+   "slot_start": 4,
+   "slot_end": 0,
+   "slot_restored_after_the_path": false,
+   "hotbar_start": "0:cobblestone x64 d0",
+   "hotbar_end": "0:cobblestone x58 d0",
+   "ticks_from_command_to_arrival": 52,
+   "command_tick": 10,
+   "arrived_tick": 62,
+   "distance_to_goal_xz": 0.0,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=6606,y=207,z=3006}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b05_dig_down5_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 99,
+   "blocks": {
+    "broken": 5,
+    "placed": 0,
+    "water_cells": 0,
+    "other": [],
+    "segments": 1
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 75.57,
+    "actual": 76,
+    "ratio": 1.006
+   },
+   "slot_start": 7,
+   "slot_end": 0,
+   "slot_restored_after_the_path": false,
+   "hotbar_start": "0:iron_pickaxe x1 d0",
+   "hotbar_end": "0:iron_pickaxe x1 d5; 1:cobblestone x5 d0",
+   "ticks_from_command_to_arrival": 78,
+   "command_tick": 10,
+   "arrived_tick": 88,
+   "distance_to_goal_xz": 0.0,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=5604,y=196,z=3004}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b06_wall_allowbreakon_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 106,
+   "blocks": {
+    "broken": 2,
+    "placed": 0,
+    "water_cells": 0,
+    "other": [],
+    "segments": 1
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 62.83,
+    "actual": 83,
+    "ratio": 1.321
+   },
+   "slot_start": 2,
+   "slot_end": 0,
+   "slot_restored_after_the_path": false,
+   "hotbar_start": "0:iron_pickaxe x1 d0",
+   "hotbar_end": "0:iron_pickaxe x1 d2; 1:cobblestone x2 d0",
+   "ticks_from_command_to_arrival": 85,
+   "command_tick": 10,
+   "arrived_tick": 95,
+   "distance_to_goal_xz": 0.11,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=5826,y=201,z=3004}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b06_wall_allowbreakoff_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 133,
+   "blocks": {
+    "broken": 0,
+    "placed": 0,
+    "water_cells": 0,
+    "other": [],
+    "segments": 1
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 86.04,
+    "actual": 110,
+    "ratio": 1.279
+   },
+   "slot_start": 2,
+   "slot_end": 2,
+   "slot_restored_after_the_path": true,
+   "hotbar_start": "0:iron_pickaxe x1 d0",
+   "hotbar_end": "0:iron_pickaxe x1 d0",
+   "ticks_from_command_to_arrival": 112,
+   "command_tick": 10,
+   "arrived_tick": 122,
+   "distance_to_goal_xz": 0.27,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Successfully set allowBreak to false",
+    "Old value: true",
+    "Going to: GoalBlock{x=5826,y=201,z=3004}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b07_bucket_fall12_chat0",
+   "chat": false,
+   "status": "fail",
+   "ticks": 701,
+   "blocks": {
+    "broken": 0,
+    "placed": 0,
+    "water_cells": 0,
+    "other": [],
+    "segments": 1
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 57.76,
+    "actual": 44,
+    "ratio": 0.762
+   },
+   "slot_start": 3,
+   "slot_end": 0,
+   "slot_restored_after_the_path": false,
+   "hotbar_start": "0:water_bucket x1 d0",
+   "hotbar_end": "0:water_bucket x1 d0",
+   "ticks_from_command_to_arrival": null,
+   "command_tick": 10,
+   "arrived_tick": null,
+   "distance_to_goal_xz": 2.39,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=6009,y=201,z=3006}",
+    "No path to the goal was found."
+   ],
+   "failed_checks": [
+    "arrived (the mod said so)",
+    "within 1 block of the goal",
+    "within 400 ticks"
+   ]
+  },
+  {
+   "scenario": "b08_stop_dig_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 301,
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "chat_lines": [
+    "Going to: GoalBlock{x=6226,y=201,z=3004}",
+    "ok canceled"
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b09_dig_stone_hand_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 217,
+   "blocks": {
+    "broken": 1,
+    "placed": 0,
+    "water_cells": 0,
+    "other": [],
+    "segments": 1
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 189.34,
+    "actual": 194,
+    "ratio": 1.025
+   },
+   "slot_start": 0,
+   "slot_end": 0,
+   "slot_restored_after_the_path": true,
+   "hotbar_start": "",
+   "hotbar_end": "",
+   "ticks_from_command_to_arrival": 196,
+   "command_tick": 10,
+   "arrived_tick": 206,
+   "distance_to_goal_xz": 0.15,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=6426,y=201,z=3004}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b10_head_sand_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 303,
+   "ticks_from_command_to_arrival": 282,
+   "command_tick": 10,
+   "arrived_tick": 292,
+   "distance_to_goal_xz": 0.14,
+   "min_health": 19.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Successfully set allowBreak to false",
+    "Old value: true",
+    "Going to: GoalBlock{x=6862,y=201,z=3004}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b11_door_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 107,
+   "ticks_from_command_to_arrival": 86,
+   "command_tick": 10,
+   "arrived_tick": 96,
+   "distance_to_goal_xz": 0.09,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Successfully set allowBreak to false",
+    "Old value: true",
+    "Going to: GoalBlock{x=7020,y=201,z=3004}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b12_gate_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 107,
+   "ticks_from_command_to_arrival": 86,
+   "command_tick": 10,
+   "arrived_tick": 96,
+   "distance_to_goal_xz": 0.09,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Successfully set allowBreak to false",
+    "Old value: true",
+    "Going to: GoalBlock{x=7220,y=201,z=3004}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b01_break_stone_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 98,
+   "blocks": {
+    "broken": 1,
+    "placed": 0,
+    "water_cells": 0,
+    "other": [],
+    "segments": 1
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 61.09,
+    "actual": 75,
+    "ratio": 1.228
+   },
+   "slot_start": 5,
+   "slot_end": 0,
+   "slot_restored_after_the_path": false,
+   "hotbar_start": "0:iron_pickaxe x1 d0",
+   "hotbar_end": "0:iron_pickaxe x1 d1; 1:cobblestone x1 d0",
+   "ticks_from_command_to_arrival": 77,
+   "command_tick": 10,
+   "arrived_tick": 87,
+   "distance_to_goal_xz": 0.17,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=4826,y=201,z=3004}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b02_break_dirt_hand_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 105,
+   "blocks": {
+    "broken": 1,
+    "placed": 0,
+    "water_cells": 0,
+    "other": [],
+    "segments": 1
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 68.59,
+    "actual": 82,
+    "ratio": 1.195
+   },
+   "slot_start": 3,
+   "slot_end": 0,
+   "slot_restored_after_the_path": false,
+   "hotbar_start": "",
+   "hotbar_end": "0:dirt x1 d0",
+   "ticks_from_command_to_arrival": 84,
+   "command_tick": 10,
+   "arrived_tick": 94,
+   "distance_to_goal_xz": 0.17,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=5026,y=201,z=3004}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b03_bridge_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 97,
+   "blocks": {
+    "broken": 0,
+    "placed": 3,
+    "water_cells": 0,
+    "other": [],
+    "segments": 1
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 131.04,
+    "actual": 73,
+    "ratio": 0.557
+   },
+   "slot_start": 6,
+   "slot_end": 0,
+   "slot_restored_after_the_path": false,
+   "hotbar_start": "0:cobblestone x64 d0",
+   "hotbar_end": "0:cobblestone x61 d0",
+   "ticks_from_command_to_arrival": 76,
+   "command_tick": 10,
+   "arrived_tick": 86,
+   "distance_to_goal_xz": 0.17,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=5218,y=201,z=3002}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b04_pillar_ledge_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 82,
+   "blocks": {
+    "broken": 0,
+    "placed": 5,
+    "water_cells": 0,
+    "other": [],
+    "segments": 1
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 136.01,
+    "actual": 59,
+    "ratio": 0.434
+   },
+   "slot_start": 4,
+   "slot_end": 0,
+   "slot_restored_after_the_path": false,
+   "hotbar_start": "0:cobblestone x64 d0",
+   "hotbar_end": "0:cobblestone x59 d0",
+   "ticks_from_command_to_arrival": 61,
+   "command_tick": 10,
+   "arrived_tick": 71,
+   "distance_to_goal_xz": 0.05,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=5408,y=207,z=3006}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b04_pillar_shaft_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 73,
+   "blocks": {
+    "broken": 0,
+    "placed": 6,
+    "water_cells": 0,
+    "other": [],
+    "segments": 1
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 150.98,
+    "actual": 50,
+    "ratio": 0.331
+   },
+   "slot_start": 4,
+   "slot_end": 0,
+   "slot_restored_after_the_path": false,
+   "hotbar_start": "0:cobblestone x64 d0",
+   "hotbar_end": "0:cobblestone x58 d0",
+   "ticks_from_command_to_arrival": 52,
+   "command_tick": 10,
+   "arrived_tick": 62,
+   "distance_to_goal_xz": 0.0,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=6606,y=207,z=3006}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b05_dig_down5_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 99,
+   "blocks": {
+    "broken": 5,
+    "placed": 0,
+    "water_cells": 0,
+    "other": [],
+    "segments": 1
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 75.57,
+    "actual": 76,
+    "ratio": 1.006
+   },
+   "slot_start": 7,
+   "slot_end": 0,
+   "slot_restored_after_the_path": false,
+   "hotbar_start": "0:iron_pickaxe x1 d0",
+   "hotbar_end": "0:iron_pickaxe x1 d5; 1:cobblestone x5 d0",
+   "ticks_from_command_to_arrival": 78,
+   "command_tick": 10,
+   "arrived_tick": 88,
+   "distance_to_goal_xz": 0.0,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=5604,y=196,z=3004}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b06_wall_allowbreakon_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 106,
+   "blocks": {
+    "broken": 2,
+    "placed": 0,
+    "water_cells": 0,
+    "other": [],
+    "segments": 1
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 62.83,
+    "actual": 83,
+    "ratio": 1.321
+   },
+   "slot_start": 2,
+   "slot_end": 0,
+   "slot_restored_after_the_path": false,
+   "hotbar_start": "0:iron_pickaxe x1 d0",
+   "hotbar_end": "0:iron_pickaxe x1 d2; 1:cobblestone x2 d0",
+   "ticks_from_command_to_arrival": 85,
+   "command_tick": 10,
+   "arrived_tick": 95,
+   "distance_to_goal_xz": 0.11,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=5826,y=201,z=3004}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b06_wall_allowbreakoff_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 133,
+   "blocks": {
+    "broken": 0,
+    "placed": 0,
+    "water_cells": 0,
+    "other": [],
+    "segments": 1
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 86.04,
+    "actual": 110,
+    "ratio": 1.279
+   },
+   "slot_start": 2,
+   "slot_end": 2,
+   "slot_restored_after_the_path": true,
+   "hotbar_start": "0:iron_pickaxe x1 d0",
+   "hotbar_end": "0:iron_pickaxe x1 d0",
+   "ticks_from_command_to_arrival": 112,
+   "command_tick": 10,
+   "arrived_tick": 122,
+   "distance_to_goal_xz": 0.27,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Successfully set allowBreak to false",
+    "Old value: true",
+    "Going to: GoalBlock{x=5826,y=201,z=3004}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b07_bucket_fall12_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 78,
+   "blocks": {
+    "broken": 0,
+    "placed": 0,
+    "water_cells": 0,
+    "other": [],
+    "segments": 1
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 64.89,
+    "actual": 55,
+    "ratio": 0.848
+   },
+   "slot_start": 3,
+   "slot_end": 0,
+   "slot_restored_after_the_path": false,
+   "hotbar_start": "0:water_bucket x1 d0",
+   "hotbar_end": "0:water_bucket x1 d0",
+   "ticks_from_command_to_arrival": 57,
+   "command_tick": 10,
+   "arrived_tick": 67,
+   "distance_to_goal_xz": 0.07,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=6009,y=201,z=3006}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b08_stop_dig_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 301,
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "chat_lines": [
+    "Going to: GoalBlock{x=6226,y=201,z=3004}",
+    "ok canceled"
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b09_dig_stone_hand_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 219,
+   "blocks": {
+    "broken": 1,
+    "placed": 0,
+    "water_cells": 0,
+    "other": [],
+    "segments": 1
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 189.34,
+    "actual": 194,
+    "ratio": 1.025
+   },
+   "slot_start": 0,
+   "slot_end": 0,
+   "slot_restored_after_the_path": true,
+   "hotbar_start": "",
+   "hotbar_end": "",
+   "ticks_from_command_to_arrival": 198,
+   "command_tick": 10,
+   "arrived_tick": 208,
+   "distance_to_goal_xz": 0.15,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Going to: GoalBlock{x=6426,y=201,z=3004}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b10_head_sand_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 304,
+   "ticks_from_command_to_arrival": 283,
+   "command_tick": 10,
+   "arrived_tick": 293,
+   "distance_to_goal_xz": 0.15,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Successfully set allowBreak to false",
+    "Old value: true",
+    "Going to: GoalBlock{x=6862,y=201,z=3004}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b11_door_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 107,
+   "ticks_from_command_to_arrival": 86,
+   "command_tick": 10,
+   "arrived_tick": 96,
+   "distance_to_goal_xz": 0.09,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Successfully set allowBreak to false",
+    "Old value: true",
+    "Going to: GoalBlock{x=7020,y=201,z=3004}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "b12_gate_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 107,
+   "ticks_from_command_to_arrival": 86,
+   "command_tick": 10,
+   "arrived_tick": 96,
+   "distance_to_goal_xz": 0.09,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "chat_lines": [
+    "Successfully set allowBreak to false",
+    "Old value: true",
+    "Going to: GoalBlock{x=7220,y=201,z=3004}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "m01_mine_cave3_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 418,
+   "blocks": {
+    "broken": 9,
+    "placed": 1,
+    "water_cells": 0,
+    "other": [],
+    "segments": 3
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 270.83,
+    "actual": 323,
+    "ratio": 1.193
+   },
+   "slot_start": 5,
+   "slot_end": 0,
+   "slot_restored_after_the_path": false,
+   "hotbar_start": "0:iron_pickaxe x1 d0",
+   "hotbar_end": "0:iron_pickaxe x1 d9; 1:cobblestone x5 d0; 2:raw_iron x3 d0",
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "successful_searches": 3,
+   "items_end": {
+    "raw_iron": 3
+   },
+   "container_open_ticks": 0,
+   "ticks_from_command_to_done": 348,
+   "chat_lines": [
+    "Mining [BlockOptionalMeta{block=Block{minecraft:iron_ore},properties={}}]",
+    "Have 3 valid items"
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "m02_mine_quantity_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 130,
+   "blocks": {
+    "broken": 1,
+    "placed": 0,
+    "water_cells": 0,
+    "other": [],
+    "segments": 2
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 43.02,
+    "actual": 50,
+    "ratio": 1.162
+   },
+   "slot_start": 5,
+   "slot_end": 0,
+   "slot_restored_after_the_path": false,
+   "hotbar_start": "0:iron_pickaxe x1 d0; 1:raw_iron x2 d0",
+   "hotbar_end": "0:iron_pickaxe x1 d1; 1:raw_iron x3 d0",
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "successful_searches": 2,
+   "items_end": {
+    "raw_iron": 3
+   },
+   "container_open_ticks": 0,
+   "ores_broken": 1,
+   "ticks_from_command_to_done": 60,
+   "chat_lines": [
+    "Mining [BlockOptionalMeta{block=Block{minecraft:iron_ore},properties={}}]",
+    "Have 3 valid items"
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "m03_goto_table_wall_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 198,
+   "blocks": {
+    "broken": 1,
+    "placed": 0,
+    "water_cells": 0,
+    "other": [],
+    "segments": 1
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 64.66,
+    "actual": 80,
+    "ratio": 1.237
+   },
+   "slot_start": 5,
+   "slot_end": 0,
+   "slot_restored_after_the_path": false,
+   "hotbar_start": "0:iron_pickaxe x1 d0",
+   "hotbar_end": "0:iron_pickaxe x1 d1; 1:cobblestone x1 d0",
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "items_end": {},
+   "container_open_ticks": 60,
+   "distance_to_block_xz": 1.09,
+   "ticks_from_command_to_done": 128,
+   "chat_lines": [],
+   "failed_checks": []
+  },
+  {
+   "scenario": "m04_stop_mine_walking_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 301,
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "chat_lines": [
+    "Mining [BlockOptionalMeta{block=Block{minecraft:gold_block},properties={}}]",
+    "ok canceled"
+   ],
+   "speed_the_tick_before_the_stop": 0.216,
+   "ticks_until_still": 7,
+   "coasting_distance_blocks": 0.256,
+   "failed_checks": []
+  },
+  {
+   "scenario": "m05_stop_mine_scanning_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 261,
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "chat_lines": [
+    "Mining [BlockOptionalMeta{block=Block{minecraft:iron_ore},properties={}}]",
+    "ok canceled"
+   ],
+   "speed_the_tick_before_the_stop": 0.0,
+   "ticks_until_still": 1,
+   "coasting_distance_blocks": 0.0,
+   "failed_checks": []
+  },
+  {
+   "scenario": "m01_mine_cave3_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 421,
+   "blocks": {
+    "broken": 9,
+    "placed": 1,
+    "water_cells": 0,
+    "other": [],
+    "segments": 3
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 270.83,
+    "actual": 325,
+    "ratio": 1.2
+   },
+   "slot_start": 5,
+   "slot_end": 0,
+   "slot_restored_after_the_path": false,
+   "hotbar_start": "0:iron_pickaxe x1 d0",
+   "hotbar_end": "0:iron_pickaxe x1 d9; 1:cobblestone x4 d0; 2:raw_iron x3 d0",
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "successful_searches": 3,
+   "items_end": {
+    "raw_iron": 3
+   },
+   "container_open_ticks": 0,
+   "ticks_from_command_to_done": 351,
+   "chat_lines": [
+    "Mining [BlockOptionalMeta{block=Block{minecraft:iron_ore},properties={}}]",
+    "Have 3 valid items"
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "m02_mine_quantity_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 133,
+   "blocks": {
+    "broken": 1,
+    "placed": 0,
+    "water_cells": 0,
+    "other": [],
+    "segments": 1
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 39.45,
+    "actual": 48,
+    "ratio": 1.217
+   },
+   "slot_start": 5,
+   "slot_end": 0,
+   "slot_restored_after_the_path": false,
+   "hotbar_start": "0:iron_pickaxe x1 d0; 1:raw_iron x2 d0",
+   "hotbar_end": "0:iron_pickaxe x1 d1; 1:raw_iron x3 d0",
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "items_end": {
+    "raw_iron": 3
+   },
+   "container_open_ticks": 0,
+   "ores_broken": 1,
+   "ticks_from_command_to_done": 63,
+   "chat_lines": [
+    "Mining [BlockOptionalMeta{block=Block{minecraft:iron_ore},properties={}}]",
+    "Have 3 valid items"
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "m03_goto_table_wall_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 204,
+   "blocks": {
+    "broken": 1,
+    "placed": 0,
+    "water_cells": 0,
+    "other": [],
+    "segments": 1
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 64.66,
+    "actual": 80,
+    "ratio": 1.237
+   },
+   "slot_start": 5,
+   "slot_end": 0,
+   "slot_restored_after_the_path": false,
+   "hotbar_start": "0:iron_pickaxe x1 d0",
+   "hotbar_end": "0:iron_pickaxe x1 d1; 1:cobblestone x1 d0",
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "items_end": {},
+   "container_open_ticks": 60,
+   "distance_to_block_xz": 1.09,
+   "ticks_from_command_to_done": 134,
+   "chat_lines": [],
+   "failed_checks": []
+  },
+  {
+   "scenario": "m04_stop_mine_walking_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 301,
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "chat_lines": [
+    "Mining [BlockOptionalMeta{block=Block{minecraft:gold_block},properties={}}]",
+    "ok canceled"
+   ],
+   "speed_the_tick_before_the_stop": 0.216,
+   "ticks_until_still": 7,
+   "coasting_distance_blocks": 0.256,
+   "failed_checks": []
+  },
+  {
+   "scenario": "m05_stop_mine_scanning_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 261,
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "chat_lines": [
+    "Mining [BlockOptionalMeta{block=Block{minecraft:iron_ore},properties={}}]",
+    "ok canceled"
+   ],
+   "speed_the_tick_before_the_stop": 0.0,
+   "ticks_until_still": 1,
+   "coasting_distance_blocks": 0.0,
+   "failed_checks": []
+  },
+  {
+   "scenario": "c01_goto_chest_cached_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 2168,
+   "blocks": {
+    "broken": 0,
+    "placed": 0,
+    "water_cells": 0,
+    "other": [],
+    "segments": 3
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 1382.75,
+    "actual": 1797,
+    "ratio": 1.3
+   },
+   "slot_start": 5,
+   "slot_end": 5,
+   "slot_restored_after_the_path": true,
+   "hotbar_start": "0:iron_pickaxe x1 d0",
+   "hotbar_end": "0:iron_pickaxe x1 d0",
+   "command_tick": 300,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "items_end": {},
+   "container_open_ticks": 60,
+   "distance_to_block_xz": 1.1,
+   "ticks_from_command_to_done": 1808,
+   "probes": [
+    "12006,3004 loaded=false"
+   ],
+   "distance_walked_after_command": 387.9,
+   "chat_lines": [],
+   "failed_checks": []
+  },
+  {
+   "scenario": "c02_goto_across_cached_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 2511,
+   "ticks_from_command_to_arrival": 1900,
+   "command_tick": 600,
+   "arrived_tick": 2500,
+   "distance_to_goal_xz": 0.43,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "probes": [
+    "14320,3004 loaded=false",
+    "14400,3001 loaded=false"
+   ],
+   "distance_walked_after_command": 408.9,
+   "first_search_positions": 399,
+   "first_search_kind": "SuccessToGoal",
+   "chat_lines": [
+    "Successfully set allowBreak to false",
+    "Old value: true",
+    "Going to: GoalBlock{x=14400,y=201,z=3001}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "c01_goto_chest_cached_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 2167,
+   "blocks": {
+    "broken": 0,
+    "placed": 0,
+    "water_cells": 0,
+    "other": [],
+    "segments": 3
+   },
+   "estimated_vs_actual_ticks": {
+    "estimated": 1382.75,
+    "actual": 1797,
+    "ratio": 1.3
+   },
+   "slot_start": 5,
+   "slot_end": 5,
+   "slot_restored_after_the_path": true,
+   "hotbar_start": "0:iron_pickaxe x1 d0",
+   "hotbar_end": "0:iron_pickaxe x1 d0",
+   "command_tick": 300,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "items_end": {},
+   "container_open_ticks": 60,
+   "distance_to_block_xz": 1.1,
+   "ticks_from_command_to_done": 1807,
+   "probes": [
+    "12606,3004 loaded=false"
+   ],
+   "distance_walked_after_command": 387.9,
+   "chat_lines": [],
+   "failed_checks": []
+  },
+  {
+   "scenario": "c02_goto_across_cached_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 2508,
+   "ticks_from_command_to_arrival": 1897,
+   "command_tick": 600,
+   "arrived_tick": 2497,
+   "distance_to_goal_xz": 0.43,
+   "min_health": 20.0,
+   "successful_searches": 1,
+   "probes": [
+    "14920,3004 loaded=false",
+    "15000,3001 loaded=false"
+   ],
+   "distance_walked_after_command": 408.9,
+   "first_search_positions": 399,
+   "first_search_kind": "SuccessToGoal",
+   "chat_lines": [
+    "Successfully set allowBreak to false",
+    "Old value: true",
+    "Going to: GoalBlock{x=15000,y=201,z=3001}",
+    "Arrived."
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "f01_follow_route_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 801,
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "chat_lines": [
+    "Following these types of entities:",
+    "minecraft:villager",
+    "ok canceled"
+   ],
+   "follow": {
+    "reach": 4.5,
+    "steps": [
+     {
+      "from_tick": 10,
+      "to_tick": 199,
+      "catch_up_ticks": 66,
+      "distance_at_end": 3.11,
+      "hold_min": 3.11,
+      "hold_max": 3.11
+     },
+     {
+      "from_tick": 200,
+      "to_tick": 399,
+      "catch_up_ticks": 166,
+      "distance_at_end": 3.21,
+      "hold_min": 3.21,
+      "hold_max": 3.21
+     },
+     {
+      "from_tick": 400,
+      "to_tick": 599,
+      "catch_up_ticks": 175,
+      "distance_at_end": 3.2,
+      "hold_min": 3.2,
+      "hold_max": 3.56
+     },
+     {
+      "from_tick": 600,
+      "to_tick": 800,
+      "catch_up_ticks": 111,
+      "distance_at_end": 3.25,
+      "hold_min": 3.25,
+      "hold_max": 3.25
+     }
+    ],
+    "max_distance": 38.99,
+    "longest_jump": 35.9,
+    "max_speed_blocks_per_tick": 0.216
+   },
+   "failed_checks": []
+  },
+  {
+   "scenario": "f02_follow_only_pig_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 561,
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "chat_lines": [
+    "Following these types of entities:",
+    "minecraft:pig",
+    "ok canceled"
+   ],
+   "follow": {
+    "reach": 4.5,
+    "steps": [
+     {
+      "from_tick": 10,
+      "to_tick": 260,
+      "catch_up_ticks": 146,
+      "distance_at_end": 3.06,
+      "hold_min": 3.06,
+      "hold_max": 3.06
+     },
+     {
+      "from_tick": 261,
+      "to_tick": 560,
+      "catch_up_ticks": 139,
+      "distance_at_end": 3.26,
+      "hold_min": 3.26,
+      "hold_max": 3.26
+     }
+    ],
+    "max_distance": 35.0,
+    "longest_jump": 35.23,
+    "distance_to_decoy_at_step_ends": [
+     41.94,
+     30.92
+    ],
+    "max_speed_blocks_per_tick": 0.216
+   },
+   "failed_checks": []
+  },
+  {
+   "scenario": "f02_follow_only_villager_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 561,
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "chat_lines": [
+    "Following these types of entities:",
+    "minecraft:villager",
+    "ok canceled"
+   ],
+   "follow": {
+    "reach": 4.5,
+    "steps": [
+     {
+      "from_tick": 10,
+      "to_tick": 260,
+      "catch_up_ticks": 145,
+      "distance_at_end": 3.06,
+      "hold_min": 3.06,
+      "hold_max": 3.06
+     },
+     {
+      "from_tick": 261,
+      "to_tick": 560,
+      "catch_up_ticks": 142,
+      "distance_at_end": 3.26,
+      "hold_min": 3.26,
+      "hold_max": 3.26
+     }
+    ],
+    "max_distance": 35.0,
+    "longest_jump": 35.23,
+    "distance_to_decoy_at_step_ends": [
+     41.94,
+     30.92
+    ],
+    "max_speed_blocks_per_tick": 0.216
+   },
+   "failed_checks": []
+  },
+  {
+   "scenario": "f04_stop_follow_chat0",
+   "chat": false,
+   "status": "pass",
+   "ticks": 301,
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "chat_lines": [
+    "Following these types of entities:",
+    "minecraft:villager",
+    "ok canceled"
+   ],
+   "speed_the_tick_before_the_stop": 0.216,
+   "ticks_until_still": 7,
+   "coasting_distance_blocks": 0.256,
+   "failed_checks": []
+  },
+  {
+   "scenario": "f01_follow_route_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 801,
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "chat_lines": [
+    "Following these types of entities:",
+    "minecraft:villager",
+    "ok canceled"
+   ],
+   "follow": {
+    "reach": 4.5,
+    "steps": [
+     {
+      "from_tick": 10,
+      "to_tick": 199,
+      "catch_up_ticks": 66,
+      "distance_at_end": 3.11,
+      "hold_min": 3.11,
+      "hold_max": 3.11
+     },
+     {
+      "from_tick": 200,
+      "to_tick": 399,
+      "catch_up_ticks": 167,
+      "distance_at_end": 3.21,
+      "hold_min": 3.21,
+      "hold_max": 3.21
+     },
+     {
+      "from_tick": 400,
+      "to_tick": 599,
+      "catch_up_ticks": 174,
+      "distance_at_end": 3.2,
+      "hold_min": 3.2,
+      "hold_max": 3.39
+     },
+     {
+      "from_tick": 600,
+      "to_tick": 800,
+      "catch_up_ticks": 109,
+      "distance_at_end": 3.25,
+      "hold_min": 3.25,
+      "hold_max": 3.25
+     }
+    ],
+    "max_distance": 38.99,
+    "longest_jump": 35.9,
+    "max_speed_blocks_per_tick": 0.216
+   },
+   "failed_checks": []
+  },
+  {
+   "scenario": "f02_follow_only_pig_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 561,
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "chat_lines": [
+    "Following these types of entities:",
+    "minecraft:pig",
+    "ok canceled"
+   ],
+   "follow": {
+    "reach": 4.5,
+    "steps": [
+     {
+      "from_tick": 10,
+      "to_tick": 260,
+      "catch_up_ticks": 151,
+      "distance_at_end": 3.06,
+      "hold_min": 3.06,
+      "hold_max": 3.06
+     },
+     {
+      "from_tick": 261,
+      "to_tick": 560,
+      "catch_up_ticks": 145,
+      "distance_at_end": 3.26,
+      "hold_min": 3.26,
+      "hold_max": 3.26
+     }
+    ],
+    "max_distance": 35.0,
+    "longest_jump": 35.23,
+    "distance_to_decoy_at_step_ends": [
+     41.94,
+     30.92
+    ],
+    "max_speed_blocks_per_tick": 0.216
+   },
+   "failed_checks": []
+  },
+  {
+   "scenario": "f02_follow_only_villager_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 561,
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "chat_lines": [
+    "Following these types of entities:",
+    "minecraft:villager",
+    "ok canceled"
+   ],
+   "follow": {
+    "reach": 4.5,
+    "steps": [
+     {
+      "from_tick": 10,
+      "to_tick": 260,
+      "catch_up_ticks": 146,
+      "distance_at_end": 3.06,
+      "hold_min": 3.06,
+      "hold_max": 3.06
+     },
+     {
+      "from_tick": 261,
+      "to_tick": 560,
+      "catch_up_ticks": 142,
+      "distance_at_end": 3.26,
+      "hold_min": 3.26,
+      "hold_max": 3.26
+     }
+    ],
+    "max_distance": 35.0,
+    "longest_jump": 35.23,
+    "distance_to_decoy_at_step_ends": [
+     41.94,
+     30.92
+    ],
+    "max_speed_blocks_per_tick": 0.216
+   },
+   "failed_checks": []
+  },
+  {
+   "scenario": "f04_stop_follow_chat1",
+   "chat": true,
+   "status": "pass",
+   "ticks": 301,
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "chat_lines": [
+    "Following these types of entities:",
+    "minecraft:villager",
+    "ok canceled"
+   ],
+   "speed_the_tick_before_the_stop": 0.216,
+   "ticks_until_still": 7,
+   "coasting_distance_blocks": 0.256,
+   "failed_checks": []
+  },
+  {
+   "scenario": "d01_dimension",
+   "chat": false,
+   "status": "pass",
+   "ticks": 151,
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 20.0,
+   "chat_lines": [
+    "Going to: GoalBlock{x=15432,y=201,z=3004}"
+   ],
+   "failed_checks": []
+  },
+  {
+   "scenario": "d02_death",
+   "chat": false,
+   "status": "pass",
+   "ticks": 62,
+   "command_tick": 10,
+   "arrived_tick": null,
+   "min_health": 0.0,
+   "chat_lines": [
+    "Going to: GoalBlock{x=15632,y=201,z=3004}",
+    "Stopped: the player died."
+   ],
+   "failed_checks": []
+  }
+ ],
+ "overall_timing": {
+  "search_micros": {
+   "max": 2301530.0,
+   "median_of_medians": 5745.5,
+   "runs": 74
+  },
+  "snapshot_micros": {
+   "max": 100855.0,
+   "median_of_medians": 81.2,
+   "runs": 74
+  },
+  "snapshot_chunks": {
+   "max": 637.0,
+   "median_of_medians": 637.0,
+   "runs": 74
+  },
+  "mod_tick_micros": {
+   "max": 147415.0,
+   "median_of_medians": 43.0,
+   "runs": 74
+  }
+ }
+}

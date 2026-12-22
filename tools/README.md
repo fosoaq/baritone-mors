@@ -327,6 +327,10 @@ cache scenario has its own ground, because the cache keeps the chunks of the wor
 without the visits; they are expected to FAIL (the chest is not found, the first path ends at the loaded edge). `chunkCaching` off is no control: as in
 upstream it only stops the files. Every scenario with an area clears the weather again (a half hour run let snow fall in a cold biome).
 
+Last full run: `reports/l3-2caa528.json` (Horizon `2caa528`, Mors 0.22.3 beside Baritone, 74 scenarios in about 45 minutes): 73 pass. `b07_bucket_fall12_chat0` passes about
+two runs in three: after the twelve block fall the player stands a block past the planned landing (the sprint carries on), and the new path from there ends with "No path to the goal
+was found." instead of walking two blocks on a flat floor beside the bucket's water.
+
 ```sh
 # One game at a time on the machine. --game: a Horizon version folder with horizon-ctl, with the mod built in; --resources: its prepared 26.3 game files.
 python3 tools/l3/run.py --game GAMEDIR --resources RESOURCES --out OUTDIR [--only s01 s04] [--no-far] [--seed 1] [--report reports/l3-<pin>.json]
