@@ -1554,6 +1554,7 @@ fn render_cached_chunks(game: &mut Game<'_>, active: &mut ActiveCache, render: b
         }
         active.to_show.clear();
         active.shown_alpha = 0;
+        game.native_set_client_only_reach(0);
         return;
     }
     let alpha = (opacity.clamp(0.0, 1.0) * 255.0).round().max(1.0) as u8;
@@ -1566,6 +1567,8 @@ fn render_cached_chunks(game: &mut Game<'_>, active: &mut ActiveCache, render: b
     let Some(p) = game.player.as_ref() else { return };
     let (pcx, pcz) = ((p.position.x.floor() as i32) >> 4, (p.position.z.floor() as i32) >> 4);
     let radius = game.settings.render_distance.clamp(2, 32);
+    // the fog and the view reach as far as the columns do
+    game.native_set_client_only_reach(if shown_now.is_empty() { 0 } else { radius });
     let in_range = |(x, z): (i32, i32)| (x - pcx) * (x - pcx) + (z - pcz) * (z - pcz) <= radius * radius;
     let world = &active.data.world;
     if active.ticks % 10 == 0 {
