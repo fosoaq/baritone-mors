@@ -547,7 +547,7 @@ pub(super) mod tests {
         assert_eq!(at(3, 134 - 128, 4), CHEST);
         assert_eq!(at(3, 135 - 128, 4), STONE);
         // a solid block under the top of its column is drawn as the dimension's stone, the top one as itself, and the air stays air
-        assert_eq!(at(9, 130 - 128, 2), env.palette.stone as usize);
+        assert_eq!(at(9, 130 - 128, 2), env.palette.stone);
         assert_eq!(at(9, 131 - 128, 2), DIRT);
         assert_eq!(at(0, 0, 0), env.palette.air);
     }
