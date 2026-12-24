@@ -795,7 +795,7 @@ Ported from upstream's `ElytraProcess`, `ElytraBehavior` and `process/elytra/*` 
 - **Ours, the same as upstream:** `LOCATE_JUMP` searches a path to `GoalYLevel(31)` with `WalkOffCalculationContext` (nothing placed or broken, falls of 8 or more, into lava too, no limit on the height) and stands still; the first fall of that path gives the midpoint the elytra search starts from; `GET_TO_JUMP` walks the path, and in the fall with a vertical speed below -0.377 the segment is cancelled and jump is pressed.
 - **Differs:** upstream gives the manager a `CalculationContext` object; here the same rules are the hooks of the context. `PAUSE` is a manager mode of its own (`WalkMode::Pause`), because a tick with no process answering would cancel the path.
 - **`render`** is F3+A (`native_reload_chunks`, a hook of the fork). **`click`**: Horizon gives a mod no screen with a mouse pointer over the world, so the pick is the crosshair's: the block you look at becomes the goal (on top of it) and the path starts. No drag selection.
-- **`renderCachedChunks`:** not ported. On a server, Horizon draws the far terrain from the chunks it kept itself (`server_terrain.rs`), beyond the view distance; Baritone's cache is not drawn, and `cachedChunksOpacity` has no effect.
+- **`renderCachedChunks`** and `cachedChunksOpacity`: see D53.
 - **Changes chosen paths:** no (the settings are off by default; with `elytraAutoJump` on, the walk is a path of its own).
 
 ### D50. The builder asks for a rotation a quarter of a block short of the reach
@@ -845,7 +845,7 @@ Ported from upstream's `ElytraProcess`, `ElytraBehavior` and `process/elytra/*` 
      tasks do. `chunkCaching` off stops the files, not the packing, as upstream.
   9. **Saving.** The regions of a world are saved one after the other (upstream: a parallel stream), and a region is locked only while its bytes are made, not while they are compressed and written. The files are written to a temporary name and renamed over the old one. The save when a world is left runs on a thread of its own and can be
      cut off if the game quits at once. Quitting from a single player world saves everything on the server thread before the process ends (the hook `native_server_stopping`); quitting from a server does not have such a hook, so what that save had not written is lost (the 10 minute save is what is left).
-  10. **Not ported:** `renderCachedChunks` and `cachedChunksOpacity` (the cached chunks are not drawn), `pathThroughCachedOnly` (the wrapper has `cached_only`, no setting reaches it), `FindCommand`, `SaveAllCommand`, `ReloadAllCommand`, `WaypointCollection` and the waypoints, `FasterWorldScanner.repack` and `scanChunk`, and
+  10. **Not ported:** `pathThroughCachedOnly` (the wrapper has `cached_only`, no setting reaches it), `FindCommand`, `SaveAllCommand`, `ReloadAllCommand`, `WaypointCollection` and the waypoints, `FasterWorldScanner.repack` and `scanChunk`, and
      nothing else of the cache: `regionLoaded` and `tryLoadFromDisk(Async)` are ported with the explore process (D42).
 - **Changes chosen paths:** yes, as upstream's cache does: the search plans through chunks the game does not have loaded. D1 to D3 change what the cached blocks say. Nothing in the search or the costs changed.
 - **Decided by:** the task for this step; D1 to D4 chosen on purpose.
@@ -946,3 +946,16 @@ Ported from upstream's `ElytraProcess`, `ElytraBehavior` and `process/elytra/*` 
   The placed water spreads to its neighbours five ticks after the click, also when it is picked up first, and the pickup can come late; so the
   fall stays on the landing cell until fifteen ticks after its click (`bucket_age`) and then while flowing water is near (the sixty ticks of
   `flow_wait` cover both).
+
+### D53. The cached chunks are drawn as client-only columns (`renderCachedChunks`, `cachedChunksOpacity`)
+
+- **Status:** active. Engine: `CachedChunk::section_states` (`cache/chunk.rs`) and `CachedWorld::{chunk_states, has_chunk}` (`cache/world.rs`), the two settings in `set.rs`. Glue: `render_cached_chunks` in `runtime.rs`, called by `cache_tick`. Needs a hook of the fork (`Game::native_set_client_only_column`, `native_client_only_columns`, `native_set_client_only_alpha`).
+- **Upstream:** `renderCachedChunks` (off) keeps a chunk the client drops by replacing it with the one `ChunkPacker.toPacketChunk` builds from the cache, and `cachedChunksOpacity` (0.5) draws those chunks translucent.
+- **Ours, the same as upstream:** the settings and their defaults; what is drawn is the cache's own blocks (`CachedChunk.getBlock`: the top block of each column as it was, stone, water, lava for what the path costs avoid, special blocks as themselves, the dimension's solid block elsewhere); a column the server sends replaces the cached one.
+- **Differs:**
+  1. **Where the columns come from.** Upstream replaces a chunk the client drops. Here a column is drawn for every cached chunk within the render distance that the client does not hold, so a chunk packed in an earlier visit shows too, beyond the server's view distance (Horizon's own far terrain, `server_terrain.rs`, draws the server's chunks at a lower detail; the two do not overlap, as a column drawn here counts as a resident chunk for it).
+  2. **How.** The fork keeps these columns in the level's chunk map under a mark (`Chunk::client_only`, the alpha), meshes them like any column with every quad in the translucent pass, never sends anything to the server and drops them for the server's own column, a leave or a new level. They are never packed back into the cache, and the search's snapshot does not count them as loaded (the cache under it says the same). A few columns are made each tick (at most 2 ms of the game thread), the nearest first, and the region files near the player are read on a thread of their own.
+  3. **Light.** The columns are lit by the sky everywhere, so caves and the night side look bright.
+  4. **Collision.** The client's own collision sees these blocks as it sees a server's. They lie beyond the chunks the server sends, so the player does not reach them before the server's columns take their place.
+- **Changes chosen paths:** no.
+- **Decided by:** the task for this step (Issue 7).

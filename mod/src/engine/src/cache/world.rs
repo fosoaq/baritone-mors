@@ -125,6 +125,19 @@ impl CachedWorld {
         self.regions.read().unwrap_or_else(|e| e.into_inner()).get(&Self::region_id(region_x, region_z)).cloned()
     }
 
+    /// The cached chunk `(chunk_x, chunk_z)` as blocks to draw (`CachedChunk::section_states`), if the region is in memory and holds it. Never reads a file.
+    pub fn chunk_states(&self, chunk_x: i32, chunk_z: i32) -> Option<Vec<Vec<u32>>> {
+        let region = self.get_region(chunk_x >> 5, chunk_z >> 5)?;
+        let region = region.read().unwrap_or_else(|e| e.into_inner());
+        let chunk = region.chunk(chunk_x & 31, chunk_z & 31)?;
+        Some(chunk.section_states(&self.dimension, &self.env))
+    }
+
+    /// Whether the chunk `(chunk_x, chunk_z)` is cached and its region in memory.
+    pub fn has_chunk(&self, chunk_x: i32, chunk_z: i32) -> bool {
+        self.get_region(chunk_x >> 5, chunk_z >> 5).is_some_and(|r| r.read().unwrap_or_else(|e| e.into_inner()).chunk(chunk_x & 31, chunk_z & 31).is_some())
+    }
+
     /// `CachedWorld.isCached`: upstream's method.
     pub fn is_cached(&self, block_x: i32, block_z: i32) -> bool {
         match self.get_region(block_x >> 9, block_z >> 9) {

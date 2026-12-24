@@ -198,6 +198,34 @@ impl CachedChunk {
         }
     }
 
+    /// The chunk as blocks, for drawing it (`renderCachedChunks`; upstream's `ChunkPacker.toPacketChunk`): the states `get_block` gives, 4,096 per section in the order
+    /// `y << 8 | z << 4 | x`, counted up from the dimension's lowest section, and an empty list for a section of air. A cell `get_block` says nothing about is air.
+    pub fn section_states(&self, dim: &Dimension, env: &CacheEnv) -> Vec<Vec<u32>> {
+        let air = env.palette.air as u32;
+        let sections = (dim.height / 16).max(0) as usize;
+        let top = self.height_map.iter().copied().max().unwrap_or(0).max(0) as usize;
+        let mut out = Vec::with_capacity(sections);
+        for section in 0..sections {
+            if section * 16 > top {
+                break;
+            }
+            let mut states = vec![air; 4096];
+            let mut any = false;
+            for ly in 0..16 {
+                for z in 0..16 {
+                    for x in 0..16 {
+                        let state = self.get_block(x, (section * 16) as i32 + ly, z, dim, env).map_or(air, |s| s as u32);
+                        any |= state != air;
+                        states[(ly << 8 | z << 4 | x) as usize] = state;
+                    }
+                }
+            }
+            out.push(if any { states } else { Vec::new() });
+        }
+        out.resize(sections, Vec::new());
+        out
+    }
+
     /// `CachedChunk.getOverview`: the state of the top block of each column.
     pub fn overview(&self) -> &[usize] {
         &self.overview
@@ -495,6 +523,33 @@ pub(super) mod tests {
         assert_ne!(p.get_block(3, 134, 4, &dim, &env), Some(env.palette.stone));
         // and at the cell 64 below nothing special is found
         assert_eq!(p.get_block(3, 70, 4, &dim, &env), Some(env.palette.air));
+    }
+
+    /// `renderCachedChunks` (D49): the chunk as blocks to draw, section by section, the same states `get_block` answers and nothing for a section of air.
+    #[test]
+    fn a_cached_chunk_comes_back_as_blocks_to_draw() {
+        let env = env();
+        let dim = overworld();
+        let mut c = Cells::new(384);
+        c.set(3, 134, 4, CHEST); // world y 70, section 8 of 24, then a stone above it
+        c.set(3, 135, 4, STONE);
+        c.set(9, 130, 2, DIRT);
+        c.set(9, 131, 2, DIRT);
+        let p = pack(&c, 0, 0, &dim, &env, false, 0);
+        let sections = p.section_states(&dim, &env);
+        assert_eq!(sections.len(), 24, "one entry for each section of the dimension");
+        assert!(sections[..8].iter().all(|s| s.is_empty()), "the sections below hold air only");
+        assert!(sections[9..].iter().all(|s| s.is_empty()), "and the ones above");
+        let section = &sections[8];
+        assert_eq!(section.len(), 4096);
+        let at = |x: i32, y: i32, z: i32| section[(y << 8 | z << 4 | x) as usize] as usize;
+        // cell 134 is world y 70: the chest; the stone above it is its column's top block, drawn as itself
+        assert_eq!(at(3, 134 - 128, 4), CHEST);
+        assert_eq!(at(3, 135 - 128, 4), STONE);
+        // a solid block under the top of its column is drawn as the dimension's stone, the top one as itself, and the air stays air
+        assert_eq!(at(9, 130 - 128, 2), env.palette.stone);
+        assert_eq!(at(9, 131 - 128, 2), DIRT);
+        assert_eq!(at(0, 0, 0), env.palette.air);
     }
 
     /// D2: below world Y -59 a solid block in a natural dimension is obsidian.
