@@ -13,10 +13,11 @@ pub const VERSION: &str = "0.3.3";
 #[derive(Default)]
 struct Mod;
 
-/// Empty listeners: the game fires these hooks (whose native twins the mod hooks) only while some mod listens to them.
+/// Empty listeners: the game fires these hooks (whose native twins the mod hooks) only while some mod listens to them. The movement hook is not
+/// one of them: its mixin (`on_keys`) runs without a listener, and a listener makes the game hold the sprint off every tick (`keys.sprint_suppressed`),
+/// which kills the double tap on forward and the sprint that goes on after the key is let go.
 #[mod_api::horizon_mod]
 impl mod_api::Hooks for Mod {
-    fn movement_input(&self, _host: &dyn mod_api::ClientHost, _event: &mut mod_api::MovementInputEvent) {}
     /// The chat box colours and completes `/b ...` and `/baritone ...`: each command is a word, then the rest of the line (what
     /// follows is Baritone's own to read, as before: the line still reaches the mod's command hook first).
     fn register_client_commands(&self, _host: &mut dyn mod_api::ClientHost, event: &mut mod_api::RegisterClientCommandsEvent<'_>) {

@@ -1725,14 +1725,14 @@ pub(super) fn on_keys(mut keys: horizon_client::sprint::Keys) -> horizon_client:
     keys.right = h.strafe < 0.0;
     keys.jump = h.jump;
     keys.shift = h.sneak;
-    // While a mod listens to this hook the game suppresses the sprint (`keys.sprint_suppressed`, `SprintState::tick`), and a `set_sprinting(true)` from the
-    // tick is undone on the next one (measured by `tools/input-probe`, Issue 34). Sprinting is the key with the suppression lifted: the game's own sprint
-    // rules then run (they stop it on a collision, without forward, or without food). Without the intent the suppression stays as the game set it.
+    // While a path runs the sprint is the path's: the key with the game's own sprint rules (they stop it on a collision, without forward, or without
+    // food), or held off. Outside a path this is not reached and the game's sprint (the double tap, the key) is left alone.
     if h.sprint {
         keys.sprint = true;
         keys.sprint_suppressed = false;
     } else {
         keys.sprint = false;
+        keys.sprint_suppressed = true;
     }
     keys.analog = None;
     keys
